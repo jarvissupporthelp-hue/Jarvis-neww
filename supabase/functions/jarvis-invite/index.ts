@@ -43,6 +43,16 @@ Deno.serve(async (request: Request) => {
   if (membershipError) return result("Could not verify admin permissions.", 503);
   if (member?.role !== "admin" || member?.status !== "active") return result("Active admin access required.", 403);
 
+  // getUser validated this exact bearer token; an active admin must also
+  // have completed MFA before this directly callable endpoint can invite users.
+  try {
+    const payload = authorization.slice(7).split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
+    const claims = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(payload.padEnd(Math.ceil(payload.length / 4) * 4, "=")), c => c.charCodeAt(0))));
+    if (claims?.aal !== "aal2") return result("Administrator two-factor verification required.", 403);
+  } catch {
+    return result("Administrator two-factor verification required.", 403);
+  }
+
   const input = await request.json().catch(() => null);
   const email = typeof input?.email === "string" ? input.email.trim().toLowerCase() : "";
   const role = input?.role;

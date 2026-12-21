@@ -39,10 +39,11 @@ export async function POST(request: Request) {
     return reply("Enter a valid email, role and student group.", 400);
   }
 
-  // Edge fallback keeps the service-role key in Supabase, not Vercel.
-  if (!secret) {
+  // The edge fallback uses Supabase's own service-role key. Only retry an
+  // unauthorized approval write: it could not have saved or sent an invitation.
+  async function inviteViaEdge() {
     try {
-      const response = await fetch(new URL("/functions/v1/jarvis-invite", url), {
+      const response = await fetch(new URL("/functions/v1/jarvis-invite", url!), {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -62,14 +63,17 @@ export async function POST(request: Request) {
     }
   }
 
+  if (!secret) return inviteViaEdge();
+
   const supabase = createClient(url, secret, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
 
-  const { error: approvalError } = await supabase.from("account_invitations").upsert(
+  const { error: approvalError, status: approvalStatus } = await supabase.from("account_invitations").upsert(
     { email, role, student_group_id: group },
     { onConflict: "email", ignoreDuplicates: true },
   );
+  if (approvalError && approvalStatus === 401 && publishable) return inviteViaEdge();
   if (approvalError?.code === "23503") return reply("Student group does not exist.", 400);
   if (approvalError) return reply("Could not save the approval.", 503);
 
