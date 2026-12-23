@@ -56,7 +56,9 @@ test("menu entries point at pages that exist", () => {
 
 test("workspace sidebar only prefetches when a user hovers or focuses a destination", () => {
   assert.match(shell, /prefetch=\{false\} onMouseEnter=\{\(\) => warm\(item\)\} onFocus=\{\(\) => warm\(item\)\}/);
-  assert.match(shell, /if \(current !== item\) router\.prefetch\(item\.href\)/);
+  assert.match(shell, /if \(current !== item\) router\.prefetch\(destination\(item\)\)/);
+  assert.match(shell, /href=\{destination\(item\)\}/);
+  assert.match(shell, /\$\{item.href\}\?lang=\$\{language\}/);
   assert.doesNotMatch(shell, /prefetchedRoutes/);
 });
 
@@ -64,4 +66,27 @@ test("guest language is stored in the URL and the home link preserves it", () =>
   assert.match(shell, /window\.location\.assign\(`\/\?lang=\$\{event\.target\.value\}`\)/);
   assert.match(shell, /href=\{`\/\?lang=\$\{language\}`\} className="jarvis-brand"/);
   assert.doesNotMatch(shell, /guestChoice/);
+});
+
+test("UFAR menus distinguish personal tasks, teaching and administration", () => {
+  const students = links("studentNav");
+  const lecturers = links("lecturerNav");
+  const admins = links("adminNav");
+  for (const menu of [students, lecturers]) {
+    assert.ok(menu.includes("/academics/assignments"));
+    assert.ok(menu.includes("/academics/courses"));
+    assert.ok(menu.includes("/account/calendar"));
+    assert.ok(!menu.some(path => path.startsWith("/account/admin/")));
+  }
+  assert.ok(students.includes("/account/tasks"));
+  assert.ok(!students.includes("/lecturer"));
+  assert.ok(lecturers.includes("/lecturer"));
+  assert.ok(lecturers.includes("/resources"));
+  assert.ok(!lecturers.includes("/account/tasks"));
+  for (const key of ["users", "group", "semester", "course", "offering", "timetable", "audit"]) {
+    assert.ok(admins.includes("/account/admin/" + key));
+  }
+  assert.ok(!admins.includes("/academics/assignments"));
+  const portal = readFileSync(new URL("../modules/academics/portal.tsx", import.meta.url), "utf8");
+  assert.ok(!portal.includes("/academics/demo/"));
 });
