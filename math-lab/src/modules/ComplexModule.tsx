@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import TabBar from '../components/ui/TabBar';
 import GlassPanel from '../components/ui/GlassPanel';
 import SliderRow from '../components/ui/SliderRow';
-import { worldToCanvas, canvasToWorld } from '../utils/math';
+import { worldToCanvas, canvasToWorld } from '../utils/canvas';
 
 const TABS = [{ id: 'practical', label: 'Argand Plane' }, { id: 'theory', label: 'Theory' }];
 

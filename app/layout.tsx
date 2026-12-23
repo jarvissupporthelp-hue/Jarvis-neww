@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
+import type { WorkspaceLanguage } from "@/lib/workspace-language";
 import { WorkspaceShell } from "./components/workspace-shell";
 import "./globals.css";
 
@@ -11,6 +12,6 @@ export const metadata: Metadata = {
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const preferred = (await headers()).get("x-jarvis-locale") ?? "en";
-  const locale = ["hy","en","fr","ru"].includes(preferred) ? preferred : "en";
+  const locale: WorkspaceLanguage = preferred === "hy" || preferred === "fr" || preferred === "ru" ? preferred : "en";
   return <html lang={locale} suppressHydrationWarning><body><WorkspaceShell initialLanguage={locale}>{children}</WorkspaceShell></body></html>;
 }

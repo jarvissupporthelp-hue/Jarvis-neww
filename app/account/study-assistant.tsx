@@ -10,6 +10,7 @@ import { ChatPlanStarter } from "./chat-plan-starter";
 import { StudyContextSummary } from "./study-context-summary";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { getAccessToken, getClient } from "@/lib/browser-supabase";
+import { requestIdentity } from "@/lib/browser-identity";
 import { MAX_STUDY_PROMPT } from "@/lib/study-chat-limits";
 
 type Thread = { id: string; title: string };
@@ -100,11 +101,11 @@ export function StudyAssistant({ offeringId, initialPdfMode = false }: { offerin
       try {
         const token = await getAccessToken();
         if (!token) { if (!controller.signal.aborted) setNeedsSignIn(true); return; }
-        const response = await fetch("/api/me", {
-          signal: controller.signal, headers: { Authorization: `Bearer ${token}` },
-        });
+        if (controller.signal.aborted) return;
+        const response = await requestIdentity(token);
+        if (controller.signal.aborted) return;
         if (!response.ok && response.status !== 401 && response.status !== 403) throw new Error();
-        if (!response.ok || (await response.json()).role !== "student") {
+        if (!response.ok || response.body?.role !== "student") {
           if (!controller.signal.aborted) setNeedsSignIn(true);
           return;
         }

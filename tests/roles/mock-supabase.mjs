@@ -41,7 +41,9 @@ export function startMockSupabase(port, { demoPassword } = {}) {
     if (url.pathname === "/rest/v1/memberships") {
       const wanted = url.searchParams.get("user_id")?.replace(/^eq\./, "");
       const match = Object.values(identities).find((item) => item.id === wanted && item.active);
-      return send(200, match ? [{ role: match.role }] : []);
+      const includeProfile = url.searchParams.get("select")?.includes("profile:profiles!memberships_user_id_fkey(display_name)");
+      return send(200, match && identity?.id === wanted ? [{ role: match.role,
+        ...(includeProfile ? { profile: { display_name: "Role Test" } } : {}) }] : []);
     }
     if (url.pathname === "/rest/v1/profiles") return send(200, (request.headers.accept ?? "").includes("pgrst.object") ? { display_name: "Role Test" } : [{ display_name: "Role Test" }]);
     if (url.pathname.startsWith("/rest/v1/rpc/")) return send(200, null);

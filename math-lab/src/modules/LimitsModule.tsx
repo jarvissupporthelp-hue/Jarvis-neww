@@ -3,7 +3,8 @@ import { motion } from 'framer-motion';
 import TabBar from '../components/ui/TabBar';
 import GlassPanel from '../components/ui/GlassPanel';
 import SliderRow from '../components/ui/SliderRow';
-import { safeEval, plotFunction, drawGrid, worldToCanvas } from '../utils/math';
+import { safeEval, plotFunction } from '../utils/math';
+import { drawGrid, worldToCanvas } from '../utils/canvas';
 
 const TABS = [{ id: 'practical', label: 'Limit Explorer' }, { id: 'theory', label: 'Theory' }];
 

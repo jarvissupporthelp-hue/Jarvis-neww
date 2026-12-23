@@ -21,10 +21,22 @@ test("UI and functionality routes respond successfully", async (t) => {
   }
 });
 
-test("merged landing offers both new academic modules and account login", async () => {
-  const html = await (await fetch(origin)).text();
-  for (const href of ['/account', '/academics', '/learning', '/chat']) {
-    assert.ok(html.includes('href="' + href + '"'), "missing landing link " + href);
+test("public landing offers all modules and keeps the selected language", async () => {
+  const modules = ["/account", "/academics", "/learning", "/arena", "/campus", "/career", "/chat"];
+  for (const lang of ["en", "hy", "fr", "ru"]) {
+    const html = await (await fetch(origin + "?lang=" + lang)).text();
+    for (const href of modules) {
+      assert.ok(html.includes(`href="${href}?lang=${lang}"`), `missing ${lang} landing link ${href}`);
+    }
+    assert.ok(html.includes('id="jarvis-explore-title"'), "missing accessible module heading");
+  }
+  for (const [lang, appearance, dark] of [
+    ["en", "Appearance", "Dark"], ["hy", "Տեսք", "Մուգ"], ["fr", "Apparence", "Sombre"], ["ru", "Оформление", "Тёмная"],
+  ]) {
+    const html = await (await fetch(origin + "?lang=" + lang)).text();
+    assert.ok(html.includes(`href="/?lang=${lang}"`), "home link lost language");
+    assert.ok(html.includes(`aria-label="${appearance}"`), "appearance group not translated");
+    assert.ok(html.includes(`aria-label="${dark}"`), "theme button not translated");
   }
 });
 

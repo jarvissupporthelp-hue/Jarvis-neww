@@ -8,7 +8,7 @@ export function Countdown({seconds,total,label,running}:{seconds:number;total:nu
  useEffect(()=>{
   if(!running)return;
   const previous=document.title;
-  document.title=time+" · "+t(label)+" · JARVIS";
+  document.title=time+" | "+t(label)+" | JARVIS";
   return ()=>{document.title=previous;};
  },[time,running,label,t]);
  const face = <><span>{t(label)}</span><strong role="timer" aria-live="off">{time}</strong><progress aria-label={t(label)} max={Math.max(total,1)} value={Math.min(seconds,total)}/></>;

@@ -1,12 +1,13 @@
 type Role = "student" | "lecturer" | "admin";
 
 type Authorization =
-  | { ok: true; userId: string; email?: string; role: Role }
+  | { ok: true; userId: string; email?: string; role: Role; displayName?: string }
   | { ok: false; status: 401 | 403 | 503; mfaRequired?: true };
 
 export async function authorize(
   request: Request,
   allowedRoles: readonly Role[],
+  { includeDisplayName = false }: { includeDisplayName?: boolean } = {},
 ): Promise<Authorization> {
   const token = request.headers.get("authorization");
   if (!token || !/^Bearer [^\s]+$/i.test(token)) {
@@ -35,7 +36,9 @@ export async function authorize(
 
     const membershipUrl = new URL("/rest/v1/memberships", url);
     membershipUrl.search = new URLSearchParams({
-      select: "role",
+      // /api/me needs the caller’s own display name. Embed the existing
+      // profile FK so it does not require a third sequential request.
+      select: includeDisplayName ? "role,profile:profiles!memberships_user_id_fkey(display_name)" : "role",
       user_id: `eq.${user.id}`,
       status: "eq.active",
     }).toString();
@@ -63,7 +66,9 @@ export async function authorize(
       catch { /* Missing or malformed assurance fails closed. */ }
       if (assurance !== "aal2") return { ok: false, status: 403, mfaRequired: true };
     }
-    return { ok: true, userId: user.id, ...(typeof user.email === "string" && user.email_confirmed_at ? { email: user.email } : {}), role };
+    const displayName = rows[0]?.profile?.display_name;
+    return { ok: true, userId: user.id, ...(typeof user.email === "string" && user.email_confirmed_at ? { email: user.email } : {}), role,
+      ...(includeDisplayName && typeof displayName === "string" ? { displayName } : {}) };
   } catch {
     return { ok: false, status: 503 };
   }

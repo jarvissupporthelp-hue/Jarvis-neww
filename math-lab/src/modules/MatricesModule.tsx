@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import TabBar from '../components/ui/TabBar';
 import GlassPanel from '../components/ui/GlassPanel';
-import { worldToCanvas } from '../utils/math';
+import { worldToCanvas } from '../utils/canvas';
 
 const TABS = [{ id: 'practical', label: 'Transformer' }, { id: 'theory', label: 'Theory' }];
 

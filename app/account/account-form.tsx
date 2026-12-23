@@ -3,16 +3,22 @@ import {UiText} from "@/app/components/interface-language";
 
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
+import RouteLoading from "@/app/components/route-loading";
+import { isIdentityRole, requestIdentity } from "@/lib/browser-identity";
 import { accountCopy } from "@/lib/foundation/copy";
 import { academicPortal, roleWorkspace, type Locale } from "@/lib/locales";
 import { getClient, getAccessToken, passwordCallback, clearPasswordCallback } from "@/lib/browser-supabase";
-import { PersonalTasks } from "./personal-planner";
-import { StudentDashboard } from "./student-dashboard";
-import { Timetable } from "./timetable";
-import { AccountNotifications } from "./account-notifications";
-import { AdminMfa } from "./admin-mfa";
-import { AdminWorkspace, type AdminSection } from "./admin-workspace";
+import type { AdminSection } from "./admin-workspace";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+
+// Only load the workspace the authenticated visitor actually opens.
+const PersonalTasks = dynamic(() => import("./personal-planner").then((m) => m.PersonalTasks), { loading: RouteLoading });
+const StudentDashboard = dynamic(() => import("./student-dashboard").then((m) => m.StudentDashboard), { loading: RouteLoading });
+const Timetable = dynamic(() => import("./timetable").then((m) => m.Timetable), { loading: RouteLoading });
+const AccountNotifications = dynamic(() => import("./account-notifications").then((m) => m.AccountNotifications), { loading: RouteLoading });
+const AdminMfa = dynamic(() => import("./admin-mfa").then((m) => m.AdminMfa), { loading: RouteLoading });
+const AdminWorkspace = dynamic(() => import("./admin-workspace").then((m) => m.AdminWorkspace), { loading: RouteLoading });
 
 type Flow = "signin" | "forgot" | "invite" | "recovery";
 type Role = "student" | "lecturer" | "admin";
@@ -21,14 +27,13 @@ type PendingInvitation = { email: string; role: "student" | "lecturer"; student_
 export type AccountView = "dashboard" | "calendar" | "tasks";
 
 async function currentIdentity(token: string): Promise<{role: Role; displayName: string; mfaRequired?: true} | null> {
-  const response = await fetch("/api/me", { headers: { Authorization: `Bearer ${token}` } });
-  if (response.status === 403 && (await response.json()).code === "MFA_REQUIRED") {
+  const response = await requestIdentity(token);
+  if (response.status === 403 && response.body?.code === "MFA_REQUIRED") {
     return { role: "admin", displayName: "", mfaRequired: true };
   }
   if (response.status === 401 || response.status === 403) return null;
-  if (!response.ok) throw new Error("Membership check unavailable");
-  const identity = await response.json();
-  return { role: identity.role, displayName: identity.displayName };
+  if (!response.ok || !isIdentityRole(response.body?.role)) throw new Error("Membership check unavailable");
+  return { role: response.body.role, displayName: typeof response.body.displayName === "string" ? response.body.displayName : "" };
 }
 
 const inputClass = "w-full rounded border border-[#789181] bg-white p-2";
@@ -244,10 +249,10 @@ export function AccountForm({ view = "dashboard", adminSection, locale = "en" }:
       {role ? (
         <div className="authenticated-workspace space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4" style={{ borderColor: "var(--stroke)", background: "var(--panel)" }}>
-            <p ref={accountStatus} tabIndex={-1} className="text-sm">Signed in as <strong>{displayName || role}</strong> <span className="capitalize">({role})</span></p>
-            <span className="jarvis-admin-status">Connected to JARVIS</span>
+            <p ref={accountStatus} tabIndex={-1} className="text-sm"><UiText value="Signed in as"/> <strong>{displayName || role}</strong> <span>(<UiText value={role === "student" ? "Student" : role === "lecturer" ? "Lecturer" : "Administrator"}/>)</span></p>
+            <span className="jarvis-admin-status"><span className="jarvis-connection-dot" aria-hidden="true"/><UiText value="Connected to JARVIS"/></span>
           </div>
-          {view === "dashboard" && !adminSection && <AccountNotifications locale={locale} />}
+          {view === "dashboard" && !adminSection && role !== "student" && <AccountNotifications locale={locale} />}
           {showInvitations && (
             <>
             <form onSubmit={invite} className="jarvis-invite-form space-y-3 rounded-xl border p-5" style={{borderColor:"var(--stroke)",background:"var(--panel)"}}>
@@ -313,6 +318,7 @@ export function AccountForm({ view = "dashboard", adminSection, locale = "en" }:
               )}
             </div>
           )}
+          {view === "dashboard" && !adminSection && role === "student" && <AccountNotifications locale={locale} />}
           <Link href="/account/profile" className="mr-4 underline"><UiText value={locale === "hy" ? "Անձնական էջ" : "Profile"}/></Link>
           <button type="button" className="underline" onClick={async () => {
             const { error } = await getClient().auth.signOut({ scope: "local" });
@@ -323,12 +329,11 @@ export function AccountForm({ view = "dashboard", adminSection, locale = "en" }:
       ) : (
         <>
           {(!callback || linkReady) && (
-            <form key={flow} onSubmit={submit} className="space-y-4" aria-busy={busy}>
-              <div className="jarvis-signin-heading"><div className="jarvis-signin-mark">✦</div>
-                <h2>{flow === "signin" ? (locale === "hy" ? "Բարի վերադարձ" : "Welcome back") : flow === "forgot" ? copy.recovery : flow === "invite" ? copy.invite : copy.recovery}</h2>
-                <p>{flow === "signin" ? (locale === "hy" ? "Մուտք գործիր հրավերով ակտիվացված համալսարանական հաշվով։" : "Use your invited university account to continue.") : flow === "forgot" ? copy.resetSent : copy.length}</p>
+            <form key={flow} onSubmit={submit} className="jarvis-auth-card space-y-4" aria-busy={busy}>
+              <div className="jarvis-signin-heading"><div className="jarvis-signin-mark" aria-hidden="true">✦</div>
+                <h2><UiText value={flow === "signin" ? "Welcome back" : flow === "forgot" ? "Reset your password" : flow === "invite" ? copy.invite : copy.recovery}/></h2>
+                <p><UiText value={flow === "signin" ? "Use your invited university account to continue." : flow === "forgot" ? "Enter your university email to request a reset link." : copy.length}/></p>
               </div>
-              {callback && <h2 className="text-xl font-semibold">{flow === "invite" ? copy.invite : copy.recovery}</h2>}
               {!callback && <label className="block"><UiText value="Email"/><input className={inputClass} name="email" type="email" autoComplete="email" required /></label>}
               {(flow === "invite" || (flow === "recovery" && finishActivation)) && <label className="block"><UiText value={copy.name}/><input className={inputClass} name="displayName" maxLength={100} required /></label>}
               {flow !== "forgot" && (
@@ -336,17 +341,18 @@ export function AccountForm({ view = "dashboard", adminSection, locale = "en" }:
                   <label className="block"><UiText value={copy.password}/><input className={inputClass} name="password" type={showPassword ? "text" : "password"} minLength={callback ? 8 : undefined} autoComplete={callback ? "new-password" : "current-password"} required /></label>
                   {callback && <p className="mt-1 text-sm"><UiText value={copy.length}/></p>}
                   <button type="button" className="mt-1 min-h-11 underline" aria-pressed={showPassword}
-                    onClick={() => setShowPassword((value) => !value)}><UiText value={copy.show}/></button>
+                    onClick={() => setShowPassword((value) => !value)}><UiText value={showPassword ? "Hide password" : "Show password"}/></button>
                 </div>
               )}
-              <button className={buttonClass} disabled={busy}>{busy ? copy.working : flow === "signin" ? copy.signin : flow === "forgot" ? copy.reset : flow === "invite" ? copy.activate : copy.save}</button>
+              <button className={`${buttonClass} w-full`} disabled={busy}><UiText value={busy ? "Working…" : flow === "signin" ? "Sign in" : flow === "forgot" ? "Send reset link" : flow === "invite" ? copy.activate : copy.save}/></button>
             </form>
           )}
-          <button type="button" className="underline" onClick={() => {
+          <button type="button" className="jarvis-auth-switch underline" onClick={() => {
             setFlow(flow === "signin" ? "forgot" : "signin");
             setShowPassword(false);
             setMessage("");
-          }}>{flow === "signin" ? copy.forgot : copy.back}</button>
+          }}><UiText value={flow === "signin" ? "Forgot password?" : "Back to sign-in"}/></button>
+          {flow === "signin" && <p className="jarvis-auth-help"><UiText value="If you need access, ask your university administrator for an invitation."/></p>}
         </>
       )}
       {notice && <p role={notice.error ? "alert" : "status"}>{notice.text}</p>}
