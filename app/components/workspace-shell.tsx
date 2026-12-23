@@ -110,11 +110,27 @@ function WorkspaceNavigation({ items, pathname, language, onNavigate }: {
     setPreviousGroup(activeGroup);
     if (activeGroup) setExpanded(groups => ({ ...groups, [activeGroup]: true }));
   }
-  // On a persistent sidebar, viewport-prefetch can load several unrelated
-  // workspace routes at sign-in. Warm only a destination the user indicates.
-  const warm = (item: NavItem) => { if (current !== item) router.prefetch(item.href); };
+  // Ignore brief pointer crossings and rapid keyboard traversal.
+  const pending = useRef<number | undefined>(undefined);
+  function cancelWarm() {
+    window.clearTimeout(pending.current);
+    pending.current = undefined;
+  }
+  useEffect(() => {
+    return () => window.clearTimeout(pending.current);
+  }, [current]);
+  function warm(item: NavItem) {
+    cancelWarm();
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (connection?.saveData) return;
+    pending.current = window.setTimeout(() => {
+      if (document.hidden) return;
+      if (current !== item) router.prefetch(item.href);
+    }, 120);
+  }
   const renderLink = (item: NavItem, nested = false) => <Link key={item.href} href={item.href}
     prefetch={false} onMouseEnter={() => warm(item)} onFocus={() => warm(item)}
+    onMouseLeave={cancelWarm} onBlur={cancelWarm} onPointerDown={cancelWarm}
     aria-current={current === item ? "page" : undefined}
     className={"jarvis-side-link" + (current === item ? " is-active" : "") + (nested ? " is-nested" : "")}
     onClick={onNavigate}><Icon name={item.icon}/><span>{workspaceText(language,item.label)}</span></Link>;
