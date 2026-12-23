@@ -53,44 +53,63 @@ const libraryNav: NavItem = { href: "/library", label: "Library", icon: "courses
 
 const studentNav: NavItem[] = [
   { href: "/account", label: "My day", icon: "dashboard" },
-  { href: "/academics", label: "Academics", icon: "courses" },
-  { href: "/learning", label: "Learning tools", icon: "plans" },
-  { href: "/study-plans", label: "Study plans", icon: "plans" },
-  { href: "/focus", label: "Focus timer", icon: "focus" },
+  { href: "/account/calendar", label: "Calendar", icon: "calendar" },
+  { href: "/account/tasks", label: "My tasks", icon: "tasks" },
+  { href: "/academics", label: "Academics", icon: "courses", children: [
+    { href: "/academics", label: "Overview", icon: "dashboard" },
+    { href: "/academics/courses", label: "My courses", icon: "courses" },
+    { href: "/academics/assignments", label: "Assignments", icon: "tasks" },
+  ] },
+  { href: "/learning", label: "Learning tools", icon: "plans", children: [
+    { href: "/learning", label: "Overview", icon: "dashboard" },
+    { href: "/study-plans", label: "Study plans", icon: "plans" },
+    { href: "/focus", label: "Focus timer", icon: "focus" },
+  ] },
+  { href: "/quizzes", label: "Practice quizzes", icon: "tasks" },
   { href: "/chat", label: "AI Agent", icon: "chat", children: [
     { href: "/chat", label: "AI chat", icon: "chat" },
     { href: "/chat/math-visualization", label: "Math visualizations", icon: "math" },
   ] },
-  { href: "/arena", label: "Arena", icon: "arena" },
-  { href: "/campus", label: "Campus resources", icon: "layers" },
   libraryNav,
+  { href: "/campus", label: "Campus resources", icon: "layers" },
   { href: "/career", label: "Career", icon: "users" },
-  { href: "/account/calendar", label: "Calendar", icon: "calendar" },
-  { href: "/account/tasks", label: "My tasks", icon: "tasks" },
-  { href: "/quizzes", label: "Practice quizzes", icon: "tasks" },
+  { href: "/arena", label: "Arena", icon: "arena" },
 ];
 
 const lecturerNav: NavItem[] = [
   { href: "/account", label: "My day", icon: "dashboard" },
-  { href: "/academics", label: "Academics", icon: "layers" },
-  { href: "/lecturer", label: "My courses", icon: "courses" },
-  { href: "/resources", label: "Course resources", icon: "layers" },
-  { href: "/arena", label: "Arena", icon: "arena" },
-  { href: "/campus", label: "Campus resources", icon: "layers" },
-  libraryNav,
-  { href: "/career", label: "Career", icon: "users" },
   { href: "/account/calendar", label: "Timetable", icon: "calendar" },
+  { href: "/lecturer", label: "Lecturer workspace", icon: "users" },
+  { href: "/academics", label: "Academics", icon: "layers", children: [
+    { href: "/academics", label: "Overview", icon: "dashboard" },
+    { href: "/academics/courses", label: "My courses", icon: "courses" },
+    { href: "/academics/assignments", label: "Assignments", icon: "tasks" },
+    { href: "/resources", label: "Course resources", icon: "layers" },
+  ] },
+  libraryNav,
   { href: "/chat/math-visualization", label: "Math visualizations", icon: "math" },
+  { href: "/campus", label: "Campus resources", icon: "layers" },
+  { href: "/career", label: "Career", icon: "users" },
+  { href: "/arena", label: "Arena", icon: "arena" },
 ];
 
 const adminNav: NavItem[] = [
   { href: "/account", label: "Administration", icon: "dashboard" },
-  { href: "/academics", label: "Academic tools", icon: "courses" },
-  { href: "/arena", label: "Arena", icon: "arena" },
-  { href: "/campus", label: "Campus resources", icon: "layers" },
+  { href: "/account/admin/users", label: "Users & access", icon: "users" },
+  { href: "/account/admin/group", label: "Academic tools", icon: "layers", children: [
+    { href: "/account/admin/group", label: "Student groups", icon: "users" },
+    { href: "/account/admin/semester", label: "Semesters", icon: "calendar" },
+    { href: "/account/admin/course", label: "Courses", icon: "courses" },
+    { href: "/account/admin/offering", label: "Course offerings", icon: "layers" },
+    { href: "/account/admin/timetable", label: "Timetable", icon: "calendar" },
+  ] },
+  { href: "/account/admin/audit", label: "Audit history", icon: "shield" },
+  { href: "/academics", label: "Academics", icon: "courses" },
   libraryNav,
+  { href: "/campus", label: "Campus resources", icon: "layers" },
   { href: "/career", label: "Career", icon: "users" },
   { href: "/chat/math-visualization", label: "Math visualizations", icon: "math" },
+  { href: "/arena", label: "Arena", icon: "arena" },
 ];
 
 function WorkspaceNavigation({ items, pathname, language, onNavigate }: {
@@ -98,7 +117,7 @@ function WorkspaceNavigation({ items, pathname, language, onNavigate }: {
 }) {
   const router = useRouter();
   const links = items.flatMap(item => item.children ?? [item]);
-  const current = links.filter(link => pathname === link.href || pathname.startsWith(link.href + "/"))
+  const current = links.filter(link => pathname === link.href || (link.href !== "/account" && pathname.startsWith(link.href + "/")))
     .sort((a,b) => b.href.length - a.href.length)[0];
   const activeGroup = items.find(item => current && item.children?.includes(current))?.href;
   const [previousGroup, setPreviousGroup] = useState(activeGroup);
@@ -125,10 +144,11 @@ function WorkspaceNavigation({ items, pathname, language, onNavigate }: {
     if (connection?.saveData) return;
     pending.current = window.setTimeout(() => {
       if (document.hidden) return;
-      if (current !== item) router.prefetch(item.href);
+      if (current !== item) router.prefetch(destination(item));
     }, 120);
   }
-  const renderLink = (item: NavItem, nested = false) => <Link key={item.href} href={item.href}
+  const destination = (item: NavItem) => `${item.href}?lang=${language}`;
+  const renderLink = (item: NavItem, nested = false) => <Link key={item.href} href={destination(item)}
     prefetch={false} onMouseEnter={() => warm(item)} onFocus={() => warm(item)}
     onMouseLeave={cancelWarm} onBlur={cancelWarm} onPointerDown={cancelWarm}
     aria-current={current === item ? "page" : undefined}
@@ -138,7 +158,7 @@ function WorkspaceNavigation({ items, pathname, language, onNavigate }: {
     if (!item.children) return renderLink(item);
     const active = item.href === activeGroup;
     const open = expanded[item.href] ?? false;
-    const id = "subnav-" + item.href.slice(1);
+    const id = "subnav-" + item.href.slice(1).replaceAll("/", "-");
     return <div key={item.href}>
       <button type="button" className={"jarvis-side-link nav-group" + (active ? " active-group" : "")}
         aria-expanded={open} aria-controls={id} onClick={() => setExpanded(groups => ({ ...groups, [item.href]: !open }))}>

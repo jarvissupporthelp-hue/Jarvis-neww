@@ -2,6 +2,7 @@
 import {UiText} from "@/app/components/interface-language";
 
 
+import { workspaceText } from "@/lib/workspace-language";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CourseResources } from "@/app/resources/workspace";
@@ -44,9 +45,16 @@ export function AcademicPortal({ locale, page, offeringId }: { locale: Locale; p
     return () => controller.abort();
   }, [attempt, offeringId, page]);
 
+  const shortcuts = data?.role === "admin"
+    ? [["/account/admin/group", "Student groups"], ["/account/admin/offering", "Course offerings"], ["/account/admin/timetable", "Timetable"]]
+    : data?.role === "lecturer"
+    ? [["/lecturer", "Lecturer workspace"], ["/account/calendar", "Timetable"], ["/resources", "Course resources"]]
+    : [["/account/calendar", "Calendar"], ["/account/tasks", "My tasks"], ["/study-plans", "Study plans"]];
+
   return <main className="space-y-6" lang={locale}>
     <header className={tile}>
-      <Link href="/" className={link}><UiText value={copy.home}/></Link>
+      {data ? <Link href={`/account?${lang}`} className={link}>← {workspaceText(locale, data.role === "admin" ? "Administration" : "My day")}</Link>
+        : <Link href={`/?${lang}`} className={link}><UiText value={copy.home}/></Link>}
       <h1 className="mt-4 break-words text-3xl font-semibold sm:text-5xl">{offering?.course.name ?? title}</h1>
       {(offering || page === "overview") && <p className="mt-2 text-[var(--muted)]">{offering
         ? [offering.course.code, offering.group?.name, offering.semester.name].filter(Boolean).join(" · ") : copy.description}</p>}
@@ -65,6 +73,12 @@ export function AcademicPortal({ locale, page, offeringId }: { locale: Locale; p
         {data.role !== "admin" && <Link href={`/academics/assignments?${lang}`} aria-current={page === "assignments" ? "page" : undefined}><UiText value={copy.assignments}/></Link>}
       </nav>
     )}
+    {data && page === "overview" && <div className="grid gap-3 sm:grid-cols-3">
+      {shortcuts.map(([href, label]) => <Link key={href} prefetch={false} href={`${href}?${lang}`}
+        className={tile + " flex items-center justify-between gap-2 font-semibold hover:bg-[var(--highlight)]"}>
+        {workspaceText(locale, label)} <span aria-hidden="true">→</span>
+      </Link>)}
+    </div>}
     {data && !offering && page !== "assignments" && <section aria-labelledby="portal-courses">
         <h2 id="portal-courses" className="mb-3 text-xl font-semibold"><UiText value={copy.courses}/></h2>
         {!data.courses.length ? <p><UiText value={copy.empty}/></p> : <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -77,7 +91,7 @@ export function AcademicPortal({ locale, page, offeringId }: { locale: Locale; p
           ))}
         </ul>}
     </section>}
-    {data && (page === "assignments" || (offering && data.role !== "admin")) && <section className={tile} aria-labelledby="portal-assignments">
+    {data && data.role !== "admin" && (page === "assignments" || offering) && <section className={tile} aria-labelledby="portal-assignments">
         <h2 id="portal-assignments" className="mb-2 text-xl font-semibold"><UiText value={copy.assignments}/></h2>
         {data.assignments === null ? <p><UiText value={copy.failed}/></p> : !data.assignments.length ? <p><UiText value={copy.noAssignments}/></p> :
           <ul className="space-y-3">{data.assignments.map((item) => <li key={item.id}>
@@ -98,6 +112,5 @@ export function AcademicPortal({ locale, page, offeringId }: { locale: Locale; p
         <div lang="en"><CourseResources offeringId={offering.id} /></div>
       </section>
     </>}
-    <Link href={`/academics/demo/grades?${lang}`} className={link}><UiText value={copy.demo}/></Link>
   </main>;
 }
