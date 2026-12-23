@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { getAccessToken } from "@/lib/browser-supabase";
+import { isIdentityRole, requestIdentity } from "@/lib/browser-identity";
 
 export type SignedInState = { status: "checking" } | { status: "out" } | { status: "in"; role: "student" | "lecturer" | "admin" };
 
@@ -15,10 +16,9 @@ export function useSignedInRole(): SignedInState {
       try {
         const token = await getAccessToken();
         if (!token) { if (active) setState({ status: "out" }); return; }
-        const response = await fetch("/api/me", { headers: { Authorization: `Bearer ${token}` } });
-        const body = response.ok ? await response.json() : null;
-        const role = body?.role;
-        if (active) setState(role === "student" || role === "lecturer" || role === "admin" ? { status: "in", role } : { status: "out" });
+        const response = await requestIdentity(token);
+        const role = response.body?.role;
+        if (active) setState(response.ok && isIdentityRole(role) ? { status: "in", role } : { status: "out" });
       } catch {
         if (active) setState({ status: "out" });
       }

@@ -3,7 +3,8 @@ import { Plus, Trash2, Download } from 'lucide-react';
 import GlassPanel from '../components/ui/GlassPanel';
 import SliderRow from '../components/ui/SliderRow';
 import TabBar from '../components/ui/TabBar';
-import { plotFunction, computeDerivative, findRoots, findExtrema, drawGrid, worldToCanvas } from '../utils/math';
+import { plotFunction, computeDerivative, findRoots, findExtrema } from '../utils/math';
+import { drawGrid, worldToCanvas } from '../utils/canvas';
 
 const COLORS = ['#3B82F6', '#06B6D4', '#10B981', '#F59E0B', '#EF4444'];
 const TABS = [

@@ -19,7 +19,7 @@ export const landing = {
 
 export const mathVisualization = {
   hy: {
-    eyebrow: "JARVIS · AI AGENT",
+    eyebrow: "JARVIS. ԱԲ ՕԳՆԱԿԱՆ",
     title: "Մաթեմատիկայի պատկերացում",
     description: "Ընտրիր թեմա, փոխիր պարամետրերը և տես, թե ինչպես են աշխատում բանաձևերը։ Գործիքը բացվում է հենց JARVIS-ում։",
     topics: "Ընտրիր թեմա",
@@ -35,7 +35,7 @@ export const mathVisualization = {
     signIn: "Մուտք գործել",
   },
   en: {
-    eyebrow: "JARVIS · AI AGENT",
+    eyebrow: "JARVIS. AI AGENT",
     title: "Math visualizations",
     description: "Choose a topic, adjust the controls, and see the mathematics change in real time. Explore the lab right inside JARVIS.",
     topics: "Choose a topic",
@@ -50,7 +50,45 @@ export const mathVisualization = {
     signInBody: "The math lab is available to signed-in JARVIS users.",
     signIn: "Sign in",
   },
+  fr: {
+    eyebrow: "JARVIS. ASSISTANT IA",
+    title: "Visualisations mathématiques",
+    description: "Choisissez un thème, ajustez les paramètres et observez les mathématiques en temps réel. Explorez le laboratoire directement dans JARVIS.",
+    topics: "Choisir un thème",
+    all: "Tous les thèmes",
+    back: "Retour à l’assistant IA",
+    language: "Langue",
+    note: "Le laboratoire interactif est actuellement en anglais.",
+    frame: "Laboratoire de mathématiques interactif",
+    backHome: "Retour au tableau de bord",
+    checking: "Vérification de votre connexion…",
+    signInTitle: "Connectez-vous pour continuer",
+    signInBody: "Le laboratoire de mathématiques est accessible aux utilisateurs connectés à JARVIS.",
+    signIn: "Se connecter",
+  },
+  ru: {
+    eyebrow: "JARVIS. ИИ-АССИСТЕНТ",
+    title: "Математические визуализации",
+    description: "Выберите тему, настройте параметры и наблюдайте за изменениями в реальном времени. Откройте лабораторию прямо в JARVIS.",
+    topics: "Выберите тему",
+    all: "Все темы",
+    back: "Назад к ИИ-ассистенту",
+    language: "Язык",
+    note: "Интерактивная лаборатория пока доступна на английском языке.",
+    frame: "Интерактивная математическая лаборатория",
+    backHome: "Вернуться на главную",
+    checking: "Проверяем вход…",
+    signInTitle: "Войдите, чтобы продолжить",
+    signInBody: "Математическая лаборатория доступна пользователям, вошедшим в JARVIS.",
+    signIn: "Войти",
+  },
 } as const;
+
+export type MathLocale = keyof typeof mathVisualization;
+
+export function isMathLocale(value: unknown): value is MathLocale {
+  return value === "hy" || value === "en" || value === "fr" || value === "ru";
+}
 
 export type Locale = keyof typeof landing;
 

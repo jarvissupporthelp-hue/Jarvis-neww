@@ -23,6 +23,7 @@ jobs:
       - run: npm ci
       - run: npm run lint
       - run: npm ci --prefix math-lab --include=dev
+      - run: npm test --prefix math-lab
       - run: npm run typecheck
       - run: npm test
       - run: npm run build

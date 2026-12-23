@@ -53,3 +53,15 @@ test("menu entries point at pages that exist", () => {
     }
   }
 });
+
+test("workspace sidebar only prefetches when a user hovers or focuses a destination", () => {
+  assert.match(shell, /prefetch=\{false\} onMouseEnter=\{\(\) => warm\(item\)\} onFocus=\{\(\) => warm\(item\)\}/);
+  assert.match(shell, /if \(current !== item\) router\.prefetch\(item\.href\)/);
+  assert.doesNotMatch(shell, /prefetchedRoutes/);
+});
+
+test("guest language is stored in the URL and the home link preserves it", () => {
+  assert.match(shell, /window\.location\.assign\(`\/\?lang=\$\{event\.target\.value\}`\)/);
+  assert.match(shell, /href=\{`\/\?lang=\$\{language\}`\} className="jarvis-brand"/);
+  assert.doesNotMatch(shell, /guestChoice/);
+});

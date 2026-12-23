@@ -3,7 +3,8 @@ import { motion } from 'framer-motion';
 import GlassPanel from '../components/ui/GlassPanel';
 import SliderRow from '../components/ui/SliderRow';
 import TabBar from '../components/ui/TabBar';
-import { safeEval, drawGrid, worldToCanvas, plotFunction, numericalIntegral } from '../utils/math';
+import { createNumericEvaluator, plotFunction, numericalIntegral } from '../utils/math';
+import { drawGrid, worldToCanvas } from '../utils/canvas';
 
 const TABS = [{ id: 'practical', label: 'Riemann Lab' }, { id: 'theory', label: 'Theory' }];
 type SumType = 'left' | 'right' | 'midpoint';
@@ -50,13 +51,14 @@ export default function IntegralsModule() {
 
     // Draw Riemann rectangles
     const dx = (b - a) / rectN;
+    const evaluate = createNumericEvaluator(expr);
     for (let i = 0; i < rectN; i++) {
       let evalX: number;
       if (sumType === 'left') evalX = a + i * dx;
       else if (sumType === 'right') evalX = a + (i + 1) * dx;
       else evalX = a + (i + 0.5) * dx;
 
-      const fy = safeEval(expr, { x: evalX }) ?? 0;
+      const fy = evaluate({ x: evalX }) ?? 0;
       const { cx: rx } = worldToCanvas(a + i * dx, 0, xMin, xMax, yMin, yMax, w, h);
       const { cx: rx2 } = worldToCanvas(a + (i + 1) * dx, 0, xMin, xMax, yMin, yMax, w, h);
       const { cy: ry0 } = worldToCanvas(0, 0, xMin, xMax, yMin, yMax, w, h);

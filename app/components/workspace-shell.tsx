@@ -12,6 +12,7 @@ import { useEffect, useState, useSyncExternalStore, useRef, type ReactNode } fro
 import { Avatar, avatars } from "@/modules/campus/library-personal";
 import { workspaceText, type WorkspaceLanguage } from "@/lib/workspace-language";
 import { getClient } from "@/lib/browser-supabase";
+import { isIdentityRole, requestIdentity } from "@/lib/browser-identity";
 
 type Role = "student" | "lecturer" | "admin";
 type Theme = "dark" | "light" | "system";
@@ -44,7 +45,6 @@ function Icon({ name, size = 19 }: { name: IconName; size?: number }) {
 
 type NavItem = { href: string; label: string; icon: IconName; children?: NavItem[] };
 
-const prefetchedRoutes = new Set(["/account", "/account/calendar", "/chat", "/lecturer"]);
 const libraryNav: NavItem = { href: "/library", label: "Library", icon: "courses", children: [
     { href: "/library/digital", label: "Digital Library", icon: "courses" },
     { href: "/library/physical", label: "Physical Library", icon: "courses" },
@@ -96,6 +96,7 @@ const adminNav: NavItem[] = [
 function WorkspaceNavigation({ items, pathname, language, onNavigate }: {
   items: NavItem[]; pathname: string; language: WorkspaceLanguage; onNavigate: () => void;
 }) {
+  const router = useRouter();
   const links = items.flatMap(item => item.children ?? [item]);
   const current = links.filter(link => pathname === link.href || pathname.startsWith(link.href + "/"))
     .sort((a,b) => b.href.length - a.href.length)[0];
@@ -109,8 +110,11 @@ function WorkspaceNavigation({ items, pathname, language, onNavigate }: {
     setPreviousGroup(activeGroup);
     if (activeGroup) setExpanded(groups => ({ ...groups, [activeGroup]: true }));
   }
+  // On a persistent sidebar, viewport-prefetch can load several unrelated
+  // workspace routes at sign-in. Warm only a destination the user indicates.
+  const warm = (item: NavItem) => { if (current !== item) router.prefetch(item.href); };
   const renderLink = (item: NavItem, nested = false) => <Link key={item.href} href={item.href}
-    prefetch={current === item ? false : prefetchedRoutes.has(item.href) || undefined}
+    prefetch={false} onMouseEnter={() => warm(item)} onFocus={() => warm(item)}
     aria-current={current === item ? "page" : undefined}
     className={"jarvis-side-link" + (current === item ? " is-active" : "") + (nested ? " is-nested" : "")}
     onClick={onNavigate}><Icon name={item.icon}/><span>{workspaceText(language,item.label)}</span></Link>;
@@ -145,16 +149,29 @@ function subscribeSidebar(change: () => void) {
   window.addEventListener("storage",change);
   return () => { window.removeEventListener("jarvis-sidebar",change); window.removeEventListener("storage",change); };
 }
-function ThemeSelector({ theme, onChange }: { theme: Theme; onChange: (theme: Theme) => void }) {
+function ThemeSelector({ theme, language, onChange }: { theme: Theme; language: WorkspaceLanguage; onChange: (theme: Theme) => void }) {
   const options: { value: Theme; name: string; icon: IconName }[] = [
     { value: "dark", name: "Dark", icon: "moon" },
     { value: "light", name: "Light", icon: "sun" },
     { value: "system", name: "System", icon: "monitor" },
   ];
-  return <div className="jarvis-theme-selector" aria-label="Appearance">
-    {options.map((option) => <button key={option.value} type="button" title={option.name} aria-label={option.name + " theme"}
-      aria-pressed={theme === option.value} onClick={() => onChange(option.value)}><Icon name={option.icon} size={16}/><span>{option.name}</span></button>)}
-  </div>;
+  const appearance = workspaceText(language, "Appearance");
+  const selected = options.find(option => option.value === theme) ?? options[0];
+  return <>
+  <div className="jarvis-theme-selector" role="group" aria-label={appearance}>
+    {options.map((option) => {
+      const name = workspaceText(language, option.name);
+      return <button key={option.value} type="button" title={name} aria-label={name}
+        aria-pressed={theme === option.value} onClick={() => onChange(option.value)}><Icon name={option.icon} size={16}/><span>{name}</span></button>;
+    })}
+  </div>
+  <label className="jarvis-theme-compact">
+    <Icon name={selected.icon} size={20}/>
+    <select value={theme} aria-label={appearance} onChange={event => onChange(event.target.value as Theme)}>
+      {options.map(option => <option key={option.value} value={option.value}>{workspaceText(language, option.name)}</option>)}
+    </select>
+  </label>
+  </>;
 }
 
 function readTheme(): Theme {
@@ -175,7 +192,7 @@ function subscribeTheme(callback: () => void) {
   };
 }
 
-export function WorkspaceShell({ children, initialLanguage="en" }: { children: ReactNode; initialLanguage?: string }) {
+export function WorkspaceShell({ children, initialLanguage="en" }: { children: ReactNode; initialLanguage?: WorkspaceLanguage }) {
   const pathname = usePathname();
   const router = useRouter();
   const [preferences, setPreferences] = useState<{ language: WorkspaceLanguage; avatar: string }>({language:"en",avatar:""});
@@ -183,7 +200,6 @@ export function WorkspaceShell({ children, initialLanguage="en" }: { children: R
   const [learningOwner, setLearningOwner] = useState<string | null>(null);
   const lastUser = useRef<string | undefined>(undefined);
   const [isGuest, setIsGuest] = useState(false);
-  const [guestChoice, setGuestChoice] = useState<string>();
   const [role, setRole] = useState<Role | null>(null);
   const [drawerPath, setDrawerPath] = useState<string | null>(null);
   const drawerOpen = drawerPath === pathname;
@@ -237,11 +253,8 @@ export function WorkspaceShell({ children, initialLanguage="en" }: { children: R
       }
       let next: Role | null = null;
       try {
-        const response = await fetch("/api/me", { headers: { Authorization: "Bearer " + token }, cache: "no-store" });
-        if (response.ok) {
-          const result = await response.json();
-          if (result.role === "student" || result.role === "lecturer" || result.role === "admin") next = result.role;
-        }
+        const response = await requestIdentity(token);
+        if (response.ok && isIdentityRole(response.body?.role)) next = response.body.role;
       } catch { /* Keep the guest shell on auth errors. */ }
       if (!active || current !== revision) return;
       setRole(next);
@@ -287,7 +300,7 @@ export function WorkspaceShell({ children, initialLanguage="en" }: { children: R
   }
 
   const isLanding = ["/", "/hy", "/en"].includes(pathname);
-  const language = role ? preferences.language : (isGuest && guestChoice) || initialLanguage;
+  const language = role ? preferences.language : initialLanguage;
   useEffect(() => { document.documentElement.lang = language; }, [language]);
   const items = role === "admin" ? adminNav : role === "lecturer" ? lecturerNav : studentNav;
   const workspace = !isLanding && role !== null;
@@ -301,7 +314,7 @@ export function WorkspaceShell({ children, initialLanguage="en" }: { children: R
           {workspace && <button ref={menuButton} className="jarvis-nav-control" aria-label={tr(sidebarOpen ? "Close navigation" : "Open navigation")}
             title={tr(sidebarOpen ? "Close navigation" : "Open navigation")} aria-controls="jarvis-workspace-navigation" aria-expanded={sidebarOpen} type="button"
             onClick={toggleSidebar}><Menu size={20} aria-hidden="true"/></button>}
-          <Link href="/" className="jarvis-brand" aria-label="JARVIS home">
+          <Link href={`/?lang=${language}`} className="jarvis-brand" aria-label="JARVIS home">
             <Image className="jarvis-brand-symbol" src="/jarvis-mark.png" width={38} height={38} alt="" unoptimized />
             <span className="jarvis-brand-text">JARVIS<small><UiText value="ACADEMIC WORKSPACE"/></small></span>
           </Link>
@@ -310,8 +323,8 @@ export function WorkspaceShell({ children, initialLanguage="en" }: { children: R
         </div>
         <div className="jarvis-topbar-actions">
           <span className="jarvis-university-chip">UFAR · Pilot</span>
-          <ThemeSelector theme={theme} onChange={changeTheme}/>
-          {!role && <Link className="jarvis-header-signin" href="/account"><UiText value="Sign in"/> <Icon name="arrow" size={15}/></Link>}
+          <ThemeSelector theme={theme} language={language} onChange={changeTheme}/>
+          {!role && <Link className="jarvis-header-signin" href={`/account?lang=${language}`}><UiText value="Sign in"/> <Icon name="arrow" size={15}/></Link>}
           {role && <details key={pathname} className="relative" onKeyDown={event => {
             if(event.key === "Escape"){event.currentTarget.open=false;event.currentTarget.querySelector("summary")?.focus();}
           }} onBlur={event => {if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open=false;}}>
@@ -336,7 +349,8 @@ export function WorkspaceShell({ children, initialLanguage="en" }: { children: R
         <div id="jarvis-main-content" inert={workspace && mobile && drawerOpen} tabIndex={-1} className={"jarvis-main-area" + (workspace ? " has-sidebar" : "") + (isLanding ? " is-landing" : "")}>
           {isLanding && isGuest && <div className="jarvis-landing-language">
             <label><Globe2 size={17} aria-hidden="true"/>
-              <select aria-label={language === "hy" ? "Լեզու" : "Language"} value={language} onChange={event => setGuestChoice(event.target.value)}>
+              <select aria-label={language === "hy" ? "Լեզու" : language === "fr" ? "Langue" : language === "ru" ? "Язык" : "Language"} value={language}
+                onChange={event => window.location.assign(`/?lang=${event.target.value}`)}>
                 <option value="en">English</option><option value="hy">Հայերեն</option>
                 <option value="fr">Français</option><option value="ru">Русский</option>
               </select>

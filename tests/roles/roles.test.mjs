@@ -42,7 +42,15 @@ function call(method, path, token) {
 
 test("the app is wired to the mock identity provider", async () => {
   assert.ok(origin, "run through scripts/test-roles.mjs so the app points at the mock Supabase");
-  assert.notEqual((await call("GET", "/api/me", tokens.student)).status, 503, "app cannot reach the mock Supabase");
+  for (const role of all) {
+    const response = await call("GET", "/api/me", tokens[role]);
+    assert.equal(response.status, 200, "app cannot reach the mock Supabase");
+    assert.equal(response.headers.get("cache-control"), "private, no-store");
+    const body = await response.json();
+    assert.equal(body.role, role);
+    assert.equal(body.displayName, "Role Test");
+    assert.match(body.userId, /^10000000-/);
+  }
 });
 
 for (const [method, path, allowed, options = {}] of routes) {

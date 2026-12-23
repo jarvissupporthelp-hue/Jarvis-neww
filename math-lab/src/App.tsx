@@ -45,48 +45,39 @@ export default function App() {
 
   return (
     <div className="flex flex-col h-screen overflow-hidden" style={{ background: 'var(--bg-primary)' }}>
-      {/* Desktop layout */}
-      <div className="hidden md:flex flex-1 overflow-hidden">
-        <Sidebar
-          active={active}
-          onSelect={setActive}
-          collapsed={sidebarCollapsed}
-          onToggle={() => setSidebarCollapsed(c => !c)}
-        />
-        <main className="flex-1 overflow-y-auto overflow-x-hidden">
+      <header className="glass-bright border-b border-[var(--border)] px-4 py-3 flex items-center justify-between flex-shrink-0 md:hidden">
+        <span className="text-lg font-bold">
+          Math<span style={{ color: '#3B82F6' }}>Space</span>
+        </span>
+        <span className="text-xs text-[var(--text-muted)] uppercase tracking-wider">
+          {active === 'dashboard' ? 'Dashboard' : active}
+        </span>
+      </header>
+
+      {/* Share one content tree across breakpoints: hidden copies still run effects and draw canvases. */}
+      <div className="flex flex-1 min-h-0 overflow-hidden">
+        <div className="hidden md:flex flex-shrink-0">
+          <Sidebar
+            active={active}
+            onSelect={setActive}
+            collapsed={sidebarCollapsed}
+            onToggle={() => setSidebarCollapsed(c => !c)}
+          />
+        </div>
+        <main className="flex-1 min-w-0 overflow-y-auto overflow-x-hidden">
           <AnimatePresence mode="wait">
             <motion.div key={active} className="h-full" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
               {active === 'dashboard' ? (
-                <Dashboard onNavigate={(id) => setActive(id)} />
+                <Dashboard onNavigate={setActive} />
               ) : (
-                <ModuleContent id={active as ModuleId} />
+                <ModuleContent id={active} />
               )}
             </motion.div>
           </AnimatePresence>
         </main>
       </div>
 
-      {/* Mobile layout */}
-      <div className="flex flex-col flex-1 overflow-hidden md:hidden">
-        <header className="glass-bright border-b border-[var(--border)] px-4 py-3 flex items-center justify-between flex-shrink-0">
-          <span className="text-lg font-bold">
-            Math<span style={{ color: '#3B82F6' }}>Space</span>
-          </span>
-          <span className="text-xs text-[var(--text-muted)] uppercase tracking-wider">
-            {active === 'dashboard' ? 'Dashboard' : active}
-          </span>
-        </header>
-        <main className="flex-1 overflow-y-auto overflow-x-hidden">
-          <AnimatePresence mode="wait">
-            <motion.div key={active} className="h-full" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}>
-              {active === 'dashboard' ? (
-                <Dashboard onNavigate={(id) => setActive(id)} />
-              ) : (
-                <ModuleContent id={active as ModuleId} />
-              )}
-            </motion.div>
-          </AnimatePresence>
-        </main>
+      <div className="md:hidden flex-shrink-0">
         <BottomNav active={active} onSelect={setActive} />
       </div>
     </div>

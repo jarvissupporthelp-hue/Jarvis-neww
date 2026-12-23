@@ -12,7 +12,7 @@ const demoReady = Boolean(NEXT_PUBLIC_SUPABASE_URL && NEXT_PUBLIC_SUPABASE_PUBLI
 test("homepage opens Academics and both legacy locale pages reach sign-in", async () => {
   const root = await fetch(origin);
   assert.equal(root.status, 200);
-  assert.ok((await root.text()).includes('href="/academics"'));
+  assert.ok((await root.text()).includes('href="/academics?lang=en"'));
   for (const [locale, title] of [["hy", "Բացել իմ հարթակը"], ["en", "Open your workspace"]]) {
     const page = await fetch(`${origin}/${locale}`);
     assert.equal(page.status, 200);

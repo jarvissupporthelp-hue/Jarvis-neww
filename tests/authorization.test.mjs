@@ -7,7 +7,7 @@ const request = new Request("https://example.test/api/chat", {
   headers: { authorization: "Bearer test-token" },
 });
 
-async function withIdentity(role, status, run) {
+async function withIdentity(role, status, run, profile = { display_name: "Demo Name" }) {
   const originalFetch = globalThis.fetch;
   const originalUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const originalKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -18,7 +18,8 @@ async function withIdentity(role, status, run) {
     calls.push({ url: String(url), options });
     if (String(url).endsWith("/auth/v1/user")) return Response.json({ id: userId });
     if (String(url).includes("/rest/v1/memberships")) {
-      return Response.json(status === "active" ? [{ role }] : []);
+      const includeProfile = new URL(url).searchParams.get("select")?.includes("profile:profiles!memberships_user_id_fkey(display_name)");
+      return Response.json(status === "active" ? [{ role, ...(includeProfile ? { profile } : {}) }] : []);
     }
     throw new Error("Unexpected endpoint");
   };
@@ -62,4 +63,33 @@ test("an active administrator needs a Supabase-validated AAL2 session", async ()
       if (!result.ok) assert.equal(result.mfaRequired, true);
     }
   });
+});
+
+test("identity lookup validates token and retrieves display name in two requests", async () => {
+  await withIdentity("student", "active", async (calls) => {
+    assert.deepEqual(await authorize(request, ["student"], { includeDisplayName: true }), {
+      ok: true, role: "student", userId, displayName: "Demo Name",
+    });
+    assert.equal(calls.length, 2);
+    assert.equal(new URL(calls[1].url).searchParams.get("select"), "role,profile:profiles!memberships_user_id_fkey(display_name)");
+    assert.equal(new URL(calls[1].url).searchParams.get("user_id"), "eq." + userId);
+    assert.equal(new URL(calls[1].url).searchParams.get("status"), "eq.active");
+    assert.ok(calls.every(({options}) => options.cache === "no-store"));
+    calls.length = 0;
+    assert.deepEqual(await authorize(request, ["student"]), { ok: true, role: "student", userId });
+    assert.equal(new URL(calls[1].url).searchParams.get("select"), "role");
+  });
+});
+
+test("embedded profiles cannot bypass membership or MFA checks", async () => {
+  await withIdentity("student", "inactive", async () => {
+    assert.deepEqual(await authorize(request, ["student"], {includeDisplayName:true}), {ok:false,status:403});
+  });
+  await withIdentity("admin", "active", async () => {
+    assert.deepEqual(await authorize(request, ["admin"], {includeDisplayName:true}), {ok:false,status:403,mfaRequired:true});
+  });
+  await withIdentity("student", "active", async () => {
+    const result = await authorize(request, ["student"], {includeDisplayName:true});
+    assert.deepEqual(result, {ok:true,role:"student",userId});
+  }, null);
 });
