@@ -303,6 +303,7 @@ export function AccountForm({ view = "dashboard", adminSection, locale = "en" }:
           ) : role === "admin" ? <div className="jarvis-view-enter" key={adminSection ?? view}>
             {!adminSection && view === "dashboard" ? (
               <nav aria-label={workspaceText(locale, "Administration")} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <Link href={`/library/digital${lang}#library-access`} className="rounded-xl border border-[var(--stroke)] bg-[var(--panel)] p-5 font-semibold hover:bg-[var(--highlight)]">{locale === "hy" ? "Գրադարանի հայտեր և խմբագիրներ" : "Library requests & editors"} →</Link>
                 {([
                   ["users", "Users & access"], ["group", "Student groups"], ["semester", "Semesters"],
                   ["course", "Courses"], ["offering", "Course offerings"], ["timetable", "Timetable"],

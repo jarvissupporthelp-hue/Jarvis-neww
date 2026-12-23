@@ -175,9 +175,9 @@ export function filterBooks({ query = "", faculty = "", language = "", category 
   language?: string;
   category?: string;
   format?: string;
-} = {}) {
+} = {}, catalog: Book[] = books) {
   const terms = searchable(query).trim().split(/\s+/).filter(Boolean);
-  return books.filter((book) => {
+  return catalog.filter((book) => {
     if (faculty && !book.faculties.some((value) => value === faculty)) return false;
     if (language && book.language !== language) return false;
     if (category && book.category !== category) return false;

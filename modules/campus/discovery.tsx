@@ -3,6 +3,7 @@ import {UiText, useInterfaceCopy} from "@/app/components/interface-language";
 
 
 import { lessonPeriods } from "./lesson-periods";
+import { CatalogTools, useCatalog } from "./catalog-tools";
 import { BookOpen } from "lucide-react";
 import { useState } from "react";
 import { labels, useLibrary } from "./library-personal";
@@ -93,6 +94,7 @@ export function RoomSimulation() {
 
 export function DigitalLibrary({ locale }: { locale: Locale }) {
   const profile = useLibrary(locale);
+  const controls = useCatalog(locale);
   const copy = digitalLibrary[profile.language];
   const t = labels[profile.language];
   const [shelf,setShelf] = useState("");
@@ -102,7 +104,7 @@ export function DigitalLibrary({ locale }: { locale: Locale }) {
   const [category, setCategory] = useState("");
   const [query, setQuery] = useState("");
   const [format, setFormat] = useState("");
-  const matches = filterBooks({ query, faculty, language, category, format }).filter(book => !shelf || (shelf === "liked" ? saved.get(book.id)?.liked : saved.get(book.id)?.status === shelf));
+  const matches = filterBooks({ query, faculty, language, category, format }, controls.catalog).filter(book => !shelf || (shelf === "liked" ? saved.get(book.id)?.liked : saved.get(book.id)?.status === shelf));
 
   function clearFilters() {
     setFaculty("");
@@ -114,6 +116,7 @@ export function DigitalLibrary({ locale }: { locale: Locale }) {
   }
 
   return <section aria-labelledby="digital-library-heading" className="space-y-4">
+    <CatalogTools controls={controls}/>
     <div className={panel}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -169,6 +172,10 @@ export function DigitalLibrary({ locale }: { locale: Locale }) {
           {(!download || download.url !== source) && <a href={source} target="_blank" rel="noreferrer" className="font-semibold underline" aria-label={`${copy.read} — ${title}`}><UiText value={copy.read}/> ↗</a>}
           {download && <a href={download.url} download={download.hosted || undefined} target={download.hosted ? undefined : "_blank"} rel="noreferrer" className="underline" aria-label={`${copy.download} ${download.format} — ${title}`}><UiText value={copy.download}/> {download.format}<UiText value={download.hosted ? "" : " ↗"}/></a>}
         </div>
+        {(controls.data?.manager || controls.data?.state === "approved") && <button type="button" className="mt-3 self-start text-sm font-semibold text-[var(--text)] underline" disabled={controls.busy}
+          onClick={() => { if (window.confirm((controls.hy ? "Հեռացնե՞լ գրադարանից։ " : "Remove from the library? ") + title)) void controls.act("remove", {id}); }}>
+          {controls.hy ? "Հեռացնել գիրքը" : "Remove book"}
+        </button>}
         {profile.user && <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t pt-3">
           <select aria-label={t[13]+" — "+title} disabled={profile.busy} value={saved.get(id)?.status??""} onChange={e=>void profile.saveBook(id,{status:e.target.value})}>
             {["","later","reading","read"].map((v,i)=><option key={v} value={v}>{i?t[i]:t[13]}</option>)}
@@ -177,6 +184,6 @@ export function DigitalLibrary({ locale }: { locale: Locale }) {
         </div>}
       </li>)}
     </ul>
-    {!matches.length && <p><UiText value={copy.empty}/></p>}
+    {controls.data && !matches.length && <p><UiText value={copy.empty}/></p>}
   </section>;
 }
