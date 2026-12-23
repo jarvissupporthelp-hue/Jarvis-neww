@@ -2,6 +2,7 @@
 import {UiText} from "@/app/components/interface-language";
 
 
+import { StudentEditorAccess } from "@/modules/campus/catalog-tools";
 import Link from "next/link";
 import type { Locale } from "@/lib/locales";
 import { Timetable } from "./timetable";
@@ -274,6 +275,7 @@ export function AdminWorkspace({ getToken, section = "users", locale = "en" }: {
                     <button className={button}><UiText value={user.status === "active" ? "Disable account" : "Reactivate account"}/></button>
                   </form>
                 )}
+                {user.role === "student" && user.status === "active" && <StudentEditorAccess key={user.id} id={user.id} locale={locale}/>}
                 {user.role === "student" && (
                   <form onSubmit={save} className="space-y-2">
                     <input type="hidden" name="action" value="user_group" />
