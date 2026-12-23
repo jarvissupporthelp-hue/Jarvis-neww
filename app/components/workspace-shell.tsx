@@ -121,16 +121,16 @@ function WorkspaceNavigation({ items, pathname, language, onNavigate }: {
   }, [current]);
   function warm(item: NavItem) {
     cancelWarm();
-    if (current === item) return;
     const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
     if (connection?.saveData) return;
     pending.current = window.setTimeout(() => {
-      if (!document.hidden) router.prefetch(item.href);
+      if (document.hidden) return;
+      if (current !== item) router.prefetch(item.href);
     }, 120);
   }
   const renderLink = (item: NavItem, nested = false) => <Link key={item.href} href={item.href}
-    prefetch={false} onMouseEnter={() => warm(item)} onMouseLeave={cancelWarm}
-    onFocus={() => warm(item)} onBlur={cancelWarm} onPointerDown={cancelWarm}
+    prefetch={false} onMouseEnter={() => warm(item)} onFocus={() => warm(item)}
+    onMouseLeave={cancelWarm} onBlur={cancelWarm} onPointerDown={cancelWarm}
     aria-current={current === item ? "page" : undefined}
     className={"jarvis-side-link" + (current === item ? " is-active" : "") + (nested ? " is-nested" : "")}
     onClick={onNavigate}><Icon name={item.icon}/><span>{workspaceText(language,item.label)}</span></Link>;
