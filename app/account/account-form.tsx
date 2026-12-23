@@ -2,6 +2,7 @@
 import {UiText} from "@/app/components/interface-language";
 
 
+import { workspaceText } from "@/lib/workspace-language";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import RouteLoading from "@/app/components/route-loading";
@@ -60,7 +61,7 @@ export function AccountForm({ view = "dashboard", adminSection, locale = "en" }:
   const [pendingError, setPendingError] = useState(false);
   const [invitationRevision, setInvitationRevision] = useState(0);
   const inviteEmailField = useRef<HTMLInputElement>(null);
-  const showInvitations = role === "admin" && view === "dashboard" && (!adminSection || adminSection === "users");
+  const showInvitations = role === "admin" && view === "dashboard" && adminSection === "users";
   const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const accountStatus = useRef<HTMLParagraphElement>(null);
@@ -300,7 +301,20 @@ export function AccountForm({ view = "dashboard", adminSection, locale = "en" }:
               <Link href={`/account${lang}`} className="underline"><UiText value={workspace.back}/></Link>
             </div>
           ) : role === "admin" ? <div className="jarvis-view-enter" key={adminSection ?? view}>
-            <AdminWorkspace getToken={getAccessToken} section={adminSection ?? (view === "calendar" ? "timetable" : "users")} locale={locale} />
+            {!adminSection && view === "dashboard" ? (
+              <nav aria-label={workspaceText(locale, "Administration")} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {([
+                  ["users", "Users & access"], ["group", "Student groups"], ["semester", "Semesters"],
+                  ["course", "Courses"], ["offering", "Course offerings"], ["timetable", "Timetable"],
+                  ["audit", "Audit history"],
+                ] as const).map(([section, label]) => (
+                  <Link key={section} href={`/account/admin/${section}${lang}`} prefetch={false}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-[var(--stroke)] bg-[var(--panel)] p-5 font-semibold hover:bg-[var(--highlight)]">
+                    {workspaceText(locale, label)} <span aria-hidden="true">→</span>
+                  </Link>
+                ))}
+              </nav>
+            ) : <AdminWorkspace getToken={getAccessToken} section={adminSection ?? (view === "calendar" ? "timetable" : "users")} locale={locale} />}
           </div> : (
             <div key={view} className="jarvis-view-enter">
               {role === "student" && view === "dashboard" && <StudentDashboard getToken={getAccessToken} />}
@@ -311,7 +325,7 @@ export function AccountForm({ view = "dashboard", adminSection, locale = "en" }:
                   <strong><UiText value={tools.lecturer}/></strong>
                   <div className="flex flex-wrap gap-3">
                     <Link href={`/account/calendar${lang}`} className="jarvis-secondary-button"><UiText value={tools.calendar}/></Link>
-                    <Link href="/lecturer" className="jarvis-secondary-button"><UiText value={tools.lecturer}/></Link>
+                    <Link href={`/lecturer${lang}`} className="jarvis-secondary-button"><UiText value={tools.lecturer}/></Link>
                     <Link href={`/academics${lang}`} className="jarvis-secondary-button"><UiText value={tools.title}/></Link>
                   </div>
                 </div>
