@@ -2,16 +2,16 @@
 
 :root {
   color-scheme: dark;
-  --app-bg: #0c0e17;
-  --sidebar: #121625;
-  --panel: #191e2e;
+  --app-bg: #0b101b;
+  --sidebar: #101725;
+  --panel: #161f30;
   --panel-raised: #202637;
   --input: #101522;
   --text: #f5f5fc;
   --muted: #a6aec5;
-  --subtle: #79849e;
+  --subtle: #909db6;
   --stroke: #30364b;
-  --violet: #986dff;
+  --violet: #ae94ff;
   --blue: #499bff;
   --highlight: #282a4a;
   --shadow: rgba(3, 5, 16, .26);
@@ -25,7 +25,7 @@ html[data-theme="light"] {
   --input: #ffffff;
   --text: #191e31;
   --muted: #636c84;
-  --subtle: #758099;
+  --subtle: #66708a;
   --stroke: #e2e5f0;
   --violet: #6949db;
   --blue: #1c71d8;
@@ -834,7 +834,7 @@ html[data-theme="light"] .ui-task-tag.is-overdue { color:#a64037; }
 .nav-disclosure { display:grid; grid-template-rows:0fr; opacity:0; transition:grid-template-rows .22s ease,opacity .18s ease; }
 .nav-disclosure[data-open=true] { grid-template-rows:1fr; opacity:1; }
 .nav-disclosure > div { min-height:0; overflow:hidden; }
-.jarvis-sidebar { overflow-x:hidden; transition:flex-basis .24s ease,width .24s ease,padding .24s ease; }
+.jarvis-sidebar { overflow-x:hidden;  }
 .jarvis-main-area.has-sidebar { flex:1; min-width:0; }
 @media(min-width:741px) {
   .jarvis-shell-body[data-collapsed=true] .jarvis-sidebar { flex-basis:0; width:0; padding-inline:0; border:0; overflow:hidden; }
@@ -943,4 +943,61 @@ html[data-theme="light"] .ui-task-tag.is-overdue { color:#a64037; }
   .jarvis-integrated-tools a { min-height: 76px; padding: 13px; }
   .jarvis-preview-content { grid-template-columns: minmax(0,1fr); }
   .jarvis-preview-nav { display: none; }
+}
+
+/* Workspace navigation and focus */
+.jarvis-topbar { box-shadow: 0 4px 18px -12px var(--shadow); }
+.jarvis-sidebar { scrollbar-width: thin; scrollbar-color: var(--stroke) transparent; }
+.jarvis-sidebar .jarvis-side-link { font-size: 14px; letter-spacing: -.01em; }
+.jarvis-sidebar .jarvis-side-link.is-active {
+  background: color-mix(in srgb,var(--violet) 14%,var(--sidebar));
+  border-color: transparent;
+  box-shadow: inset 3px 0 var(--violet);
+}
+.jarvis-sidebar .jarvis-side-link.is-active span { font-weight: 700; }
+.jarvis-app :is(a,button,summary,select):focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+.jarvis-app :target { scroll-margin-top: 84px; }
+
+/* Public workspace overview */
+.jarvis-landing .jarvis-landing-hero {
+  padding: clamp(18px,3vw,38px);
+  border: 1px solid var(--stroke);
+  border-radius: 26px;
+  background:
+    radial-gradient(ellipse at 95% 0%, #359fff20, transparent 48%),
+    radial-gradient(ellipse at 0% 100%, #865bff18, transparent 50%),
+    var(--sidebar);
+}
+.jarvis-hero-copy { min-width: 0; }
+.jarvis-landing h1 { text-wrap: balance; }
+.jarvis-landing:lang(hy) h1 { letter-spacing: -.025em !important; line-height: 1.18; }
+.jarvis-landing .jarvis-landing-primary {
+  background: linear-gradient(110deg,#673acb,#245ad3);
+  box-shadow: 0 8px 20px -9px #4931c48c;
+}
+.jarvis-preview { box-shadow: 0 18px 44px -22px var(--shadow); border-radius: 18px; }
+.jarvis-preview-banner {
+  background: repeating-radial-gradient(circle at 100% 125%,transparent 0 10px,#ffffff19 11px 12px),
+    linear-gradient(115deg,#492b9d,#174d96);
+}
+.jarvis-integrated-tools a { --accent: var(--violet); }
+.jarvis-integrated-tools a:nth-child(2) { --accent: var(--blue); }
+.jarvis-integrated-tools a:nth-child(3) { --accent: #ea9850; }
+.jarvis-integrated-tools a:nth-child(4) { --accent: #26b69b; }
+.jarvis-integrated-tools a:nth-child(5) { --accent: #e5729a; }
+.jarvis-integrated-tools a:nth-child(6) { --accent: #479fdd; }
+.jarvis-integrated-tools .jarvis-module-icon {
+  background: color-mix(in srgb,var(--accent) 13%,var(--panel));
+  color: color-mix(in srgb,var(--accent) 80%,var(--text));
+}
+.jarvis-integrated-tools a:is(:hover,:focus-visible) { border-color: var(--accent); }
+@media (max-width: 540px) {
+  .jarvis-landing .jarvis-landing-hero { padding: 16px; border-radius: 18px; }
+  .jarvis-landing .jarvis-landing-primary { padding-inline: 10px; text-align: center; }
+  .jarvis-preview { padding: 7px; }
+  .jarvis-preview-bar strong { overflow-wrap: anywhere; }
+  .jarvis-preview-stat { min-width: 0; overflow-wrap: anywhere; }
 }
