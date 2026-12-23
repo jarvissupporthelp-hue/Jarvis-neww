@@ -13,6 +13,7 @@ type Group = CatalogItem & { program_id: string; academic_year: number };
 type Semester = CatalogItem & { starts_on: string; ends_on: string };
 type User = { id: string; display_name: string; email: string; role: string; status: string; student_group_id: string | null };
 type Workspace = {
+  actor: string;
   users: User[];
   groups: Group[];
   programs: Option[];
@@ -52,6 +53,36 @@ function Select({ name, label, options, value = "" }: {
   );
 }
 
+function RoleEditor({ user, groups, save, hy }: {
+  user: User; groups: Option[]; save: (e: FormEvent<HTMLFormElement>) => Promise<void>; hy: boolean;
+}) {
+  const [role, setRole] = useState("");
+  const labels: Record<string, string> = hy
+    ? { student: "Ուսանող", lecturer: "Դասախոս", admin: "Ադմինիստրատոր" }
+    : { student: "Student", lecturer: "Lecturer", admin: "Administrator" };
+  return <form className="space-y-3 rounded-xl border border-[var(--stroke)] p-3" onSubmit={event => {
+    event.preventDefault();
+    const summary = user.email + " · " + labels[user.role] + " → " + labels[role];
+    if (role && window.confirm(summary + "\n" + (hy ? "Հաստատե՞լ փոփոխությունը։" : "Confirm role change?"))) void save(event);
+  }}>
+    <input type="hidden" name="action" value="user_role"/>
+    <input type="hidden" name="id" value={user.id}/>
+    <input type="hidden" name="expectedRole" value={user.role}/>
+    <input type="hidden" name="expectedStatus" value={user.status}/>
+    <label className="block">{hy ? "Նոր դեր" : "New role"}
+      <select className={field} name="role" required value={role} onChange={e => setRole(e.target.value)}>
+        <option value="" disabled>{hy ? "Ընտրեք դերը" : "Select a role"}</option>
+        {Object.entries(labels).filter(([key]) => key !== user.role).map(([key, name]) =>
+          <option key={key} value={key}>{name}</option>)}
+      </select>
+    </label>
+    {role === "student" && <Select name="groupId" label={hy ? "Խումբ" : "Student group"} options={groups}/>}
+    {role === "admin" && <p role="status">{hy ? "Ադմինիստրատորը կկարողանա կառավարել բոլոր օգտատերերին։ Մուտքի համար անհրաժեշտ է երկփուլ հաստատում։" : "This grants university-wide user management. Administrator access requires MFA."}</p>}
+    {role && user.role === "student" && <p>{hy ? "Ուսանողը կհեռացվի իր խմբից։" : "The current student group will be cleared."}</p>}
+    <button disabled={!role} className={button}>{hy ? "Փոխել դերը" : "Change role"}</button>
+  </form>;
+}
+
 export function AdminWorkspace({ getToken, section = "users", locale = "en" }: { getToken: () => Promise<string | undefined>; section?: AdminSection; locale?: Locale }) {
   const [data, setData] = useState<Workspace | null>(null);
   const [selected, setSelected] = useState("");
@@ -59,6 +90,8 @@ export function AdminWorkspace({ getToken, section = "users", locale = "en" }: {
   const [busy, setBusy] = useState(false);
   const [userSearch, setUserSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
+  const [groupFilter, setGroupFilter] = useState("");
+  const [limit, setLimit] = useState(50);
   const [roleFilter, setRoleFilter] = useState("all");
   const [loadAttempt, setLoadAttempt] = useState(0);
 
@@ -128,7 +161,7 @@ export function AdminWorkspace({ getToken, section = "users", locale = "en" }: {
   const filteredUsers = data.users.filter((item) => {
     const term = userSearch.trim().toLocaleLowerCase();
     const matchesText = !term || [item.display_name, item.email, item.role, item.status].some((value) => value.toLocaleLowerCase().includes(term));
-    return matchesText && (statusFilter === "all" || item.status === statusFilter)
+    return matchesText && (!groupFilter || item.student_group_id === groupFilter) && (statusFilter === "all" || item.status === statusFilter)
       && (roleFilter === "all" || item.role === roleFilter);
   });
   const activeUsers = data.users.filter((item) => item.status === "active").length;
@@ -165,26 +198,32 @@ export function AdminWorkspace({ getToken, section = "users", locale = "en" }: {
               <div className="jarvis-directory-filters">
                 <label>Find a person
                   <input className={field} type="search" placeholder="Name or email…" autoComplete="off"
-                    value={userSearch} onChange={(event) => setUserSearch(event.target.value)} />
+                    value={userSearch} onChange={(event) => { setUserSearch(event.target.value); setSelected(""); setLimit(50); }} />
                 </label>
                 <div className="jarvis-directory-filter-row">
                   <label>Role
-                    <select className={field} value={roleFilter} onChange={(event) => { setRoleFilter(event.target.value); setSelected(""); }}>
+                    <select className={field} value={roleFilter} onChange={(event) => { setRoleFilter(event.target.value); setSelected(""); setLimit(50); }}>
                       <option value="all">All roles</option><option value="student"><UiText value="Student"/></option>
                       <option value="lecturer"><UiText value="Lecturer"/></option><option value="admin">Admin</option>
                     </select>
                   </label>
                   <label>Status
-                    <select className={field} value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value); setSelected(""); }}>
+                    <select className={field} value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value); setSelected(""); setLimit(50); }}>
                       <option value="all">All statuses</option><option value="active">Active</option>
                       <option value="pending">Pending</option><option value="disabled">Disabled</option>
                     </select>
                   </label>
                 </div>
+                <label>{locale === "hy" ? "Ուսանողական խումբ" : "Student group"}
+                  <select className={field} value={groupFilter} onChange={event => { setGroupFilter(event.target.value); setSelected(""); setLimit(50); }}>
+                    <option value="">{locale === "hy" ? "Բոլոր խմբերը" : "All groups"}</option>
+                    {data.groups.map(g => <option key={g.id} value={g.id}>{g.name} · {g.code}</option>)}
+                  </select>
+                </label>
                 <p className="jarvis-directory-count" role="status">{filteredUsers.length} {"of"} {data.users.length} {"accounts shown"}</p>
               </div>
               {filteredUsers.length ? <div className="jarvis-directory-results" aria-label="Filtered accounts">
-                {filteredUsers.map((person) => (
+                {filteredUsers.slice(0, limit).map((person) => (
                   <button key={person.id} type="button" className="jarvis-directory-person" aria-pressed={selected === person.id}
                     onClick={() => { setSelected(person.id); setMessage(""); }}>
                     <span className="jarvis-person-avatar" aria-hidden="true">{(person.display_name || person.email).slice(0, 1).toUpperCase()}</span>
@@ -195,10 +234,11 @@ export function AdminWorkspace({ getToken, section = "users", locale = "en" }: {
                     </span>
                   </button>
                 ))}
+                {filteredUsers.length > limit && <button type="button" className="jarvis-secondary-button" onClick={() => setLimit(limit + 50)}>{locale === "hy" ? "Ցույց տալ ավելին" : "Show more"}</button>}
               </div> : <div className="jarvis-empty-state">
                 <strong><UiText value={data.users.length ? "No matching people" : "No accounts yet"}/></strong>
                 <p><UiText value={data.users.length ? "Try another name or change the filters." : "Invite your first student or lecturer above."}/></p>
-                {data.users.length > 0 && <button type="button" className="jarvis-secondary-button" onClick={() => { setUserSearch(""); setRoleFilter("all"); setStatusFilter("all"); }}>Clear filters</button>}
+                {data.users.length > 0 && <button type="button" className="jarvis-secondary-button" onClick={() => { setUserSearch(""); setRoleFilter("all"); setStatusFilter("all"); setGroupFilter(""); setLimit(50); }}>Clear filters</button>}
               </div>}
             </div>
             <div className="jarvis-directory-detail">
@@ -212,9 +252,12 @@ export function AdminWorkspace({ getToken, section = "users", locale = "en" }: {
                   <p className="break-all">{user.email}</p><span className="jarvis-admin-status">{user.role} · {user.status}</span>
                 </div>
               </div>}
-              {user?.role === "admin" && <p className="jarvis-muted">Administrator access is managed separately.</p>}
-              {user && user.role !== "admin" && (
+              {user && user.id === data.actor && <p className="jarvis-muted">{locale === "hy" ? "Ձեր մուտքը կարող է փոխել միայն մեկ այլ ադմինիստրատոր։" : "Only another administrator can change your access."}</p>}
+              {user && user.id !== data.actor && (
               <div key={user.id} className="space-y-3">
+                {user.status === "active" && (assignments.length
+                  ? <p>{locale === "hy" ? "Դերը փոխելուց առաջ հեռացրեք դասընթացների կապերը։" : "Remove course assignments below before changing this role."}</p>
+                  : <RoleEditor key={user.id + user.role} user={user} groups={data.groups} hy={locale === "hy"} save={save}/>)}
                 {user.status !== "pending" && (
                   <form onSubmit={(event) => {
                     if (user.status === "active" && !window.confirm("Disable access for " + (user.display_name || user.email) + "? They will lose JARVIS access.")) {
@@ -223,7 +266,9 @@ export function AdminWorkspace({ getToken, section = "users", locale = "en" }: {
                     }
                     void save(event);
                   }}>
-                    <input type="hidden" name="action" value="user_status" />
+                    <input type="hidden" name="action" value={user.role === "admin" ? "admin_status" : "user_status"} />
+                    <input type="hidden" name="expectedRole" value={user.role}/>
+                    <input type="hidden" name="expectedStatus" value={user.status}/>
                     <input type="hidden" name="id" value={user.id} />
                     <input type="hidden" name="status" value={user.status === "active" ? "disabled" : "active"} />
                     <button className={button}><UiText value={user.status === "active" ? "Disable account" : "Reactivate account"}/></button>
@@ -237,7 +282,7 @@ export function AdminWorkspace({ getToken, section = "users", locale = "en" }: {
                     <button className={button}>Save group</button>
                   </form>
                 )}
-                {user.status === "active" && eligible.length > 0 && (
+                {user.role !== "admin" && user.status === "active" && eligible.length > 0 && (
                   <form onSubmit={save} className="space-y-2">
                     <input type="hidden" name="action" value="assign" />
                     <input type="hidden" name="id" value={user.id} />
@@ -302,7 +347,7 @@ export function AdminWorkspace({ getToken, section = "users", locale = "en" }: {
           data.audit.length ? <ul className="space-y-2">
             {data.audit.map((entry) => <li key={entry.id}>
               <strong>{entry.action.replaceAll("_", " ")}</strong> · {new Date(entry.created_at).toLocaleString()}
-              <span className="block break-all text-sm">{"Actor"} {users.find((item) => item.id === entry.actor_id)?.name ?? entry.actor_id} {"· Record"} {entry.resource_id}</span>
+              <span className="block break-all text-sm">{"Actor"} {users.find((item) => item.id === entry.actor_id)?.name ?? entry.actor_id} {"· Record"} {users.find(item => item.id === entry.resource_id)?.name ?? entry.resource_id}</span>
             </li>)}
           </ul> : <p>No admin changes recorded yet.</p>
         )}
