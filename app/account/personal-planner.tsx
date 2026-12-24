@@ -5,11 +5,8 @@ import {UiText} from "@/app/components/interface-language";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useEffect, useState, type FormEvent } from "react";
 
-export type PersonalEvent = {
-  id: string; title: string; event_date: string; starts_at: string; ends_at: string;
-};
-
-type Task = { id: string; title: string; due_on: string | null; completed: boolean };
+import { confirmsPlannerWrite, isTaskList, type PersonalTask as Task, type PersonalEvent } from "@/lib/personal-planner-payloads";
+export type { PersonalEvent } from "@/lib/personal-planner-payloads";
 
 const field = "w-full rounded border border-[#789181] bg-white p-2";
 const button = "rounded jarvis-primary-button px-4 py-2 text-white disabled:opacity-50";
@@ -33,7 +30,7 @@ export function PersonalTasks({ client }: { client: SupabaseClient }) {
           .order("completed").order("due_on", { nullsFirst: false }).order("created_at")
           .abortSignal(controller.signal);
         if (controller.signal.aborted) return;
-        if (result.error) throw result.error;
+        if (result.error || !isTaskList(result.data)) throw new Error("Invalid task list");
         setTasks(result.data);
         setLoadError("");
       } catch {
@@ -44,6 +41,7 @@ export function PersonalTasks({ client }: { client: SupabaseClient }) {
   }, [client, revision]);
 
   async function save(changes: Partial<Omit<Task, "id">>, id?: string, remove = false) {
+    if (busy || (remove && !id)) return;
     setBusy(true);
     setMessage("");
     try {
@@ -51,8 +49,8 @@ export function PersonalTasks({ client }: { client: SupabaseClient }) {
       const mutation = id
         ? remove ? table.delete().eq("id", id) : table.update(changes).eq("id", id)
         : table.insert(changes);
-      const { error } = await mutation.select("id").single();
-      if (error) throw error;
+      const { data, error } = await mutation.select("id").single();
+      if (error || !confirmsPlannerWrite(data, id)) throw new Error("Task change not confirmed");
       setSelected(null);
       setEditing(false);
       setRevision((value) => value + 1);
@@ -96,12 +94,12 @@ export function PersonalTasks({ client }: { client: SupabaseClient }) {
           <h2 id="ui-task-title"><UiText value="My tasks"/></h2>
           <p>Plan what matters, then check it off as you go.</p>
         </div>
-        <button className="ui-action-primary" type="button" onClick={() => { setSelected(null); setEditing(true); setMessage(""); }}>
+        <button className="ui-action-primary" type="button" disabled={busy} onClick={() => { setSelected(null); setEditing(true); setMessage(""); }}>
           <span aria-hidden="true">＋</span> <UiText value={"New task"}/>
         </button>
       </div>
 
-      <div className="ui-task-summary" aria-label="Task progress">
+      {tasks && <div className="ui-task-summary" aria-label="Task progress">
         <div className="ui-task-summary-copy"><strong>{open}</strong><span>tasks remaining</span></div>
         <div className="ui-task-summary-progress">
           <div className="ui-task-summary-line"><span><UiText value="Completed"/></span><strong>{completePercent}%</strong></div>
@@ -110,7 +108,7 @@ export function PersonalTasks({ client }: { client: SupabaseClient }) {
           </div>
         </div>
         <div className="ui-task-summary-done"><strong>{completed}</strong><span>finished</span></div>
-      </div>
+      </div>}
 
       <div className="ui-task-board">
         <div className="ui-task-toolbar">
@@ -121,7 +119,7 @@ export function PersonalTasks({ client }: { client: SupabaseClient }) {
               ["done", "Done", completed],
             ] as const).map(([key, label, count]) => (
               <button type="button" key={key} aria-pressed={filter === key} onClick={() => setFilter(key)}>
-                {label} <span>{count}</span>
+                {label} <span>{tasks ? count : "—"}</span>
               </button>
             ))}
           </div>
@@ -132,7 +130,7 @@ export function PersonalTasks({ client }: { client: SupabaseClient }) {
           </label>
         </div>
 
-        {loadError && <div className="ui-task-notice" role="alert">{loadError}
+        {loadError && <div className="ui-task-notice" role="alert"><UiText value={loadError}/>
           <button type="button" className="ui-text-action" onClick={() => { setLoadError(""); setRevision((value) => value + 1); }}><UiText value="Retry"/></button>
         </div>}
         {!tasks && !loadError && <div className="ui-task-loading" role="status"><UiText value={"Loading your tasks…"}/></div>}
@@ -180,7 +178,7 @@ export function PersonalTasks({ client }: { client: SupabaseClient }) {
           </div>
         </fieldset>
       </form>}
-      {message && <p role="status" className="ui-feedback" aria-live="polite">{message}</p>}
+      {message && <p role="status" className="ui-feedback" aria-live="polite"><UiText value={message}/></p>}
     </section>
   );
 }
@@ -193,6 +191,7 @@ export function PersonalEventEditor({ client, event, from, to, initialDate, onSa
   const [message, setMessage] = useState("");
 
   async function change(values: Omit<PersonalEvent, "id"> | null) {
+    if (busy || (!values && !event)) return;
     setBusy(true);
     setMessage("");
     try {
@@ -200,11 +199,12 @@ export function PersonalEventEditor({ client, event, from, to, initialDate, onSa
       const query = values
         ? event ? table.update(values).eq("id", event.id) : table.insert(values)
         : table.delete().eq("id", event?.id ?? "");
-      const { error } = await query.select("id").single();
-      if (error) throw error;
+      const { data, error } = await query.select("id").single();
+      if (error || !confirmsPlannerWrite(data, event?.id)) throw new Error("Event change not confirmed");
       onSaved();
     } catch {
       setMessage("Could not save the event. Check the title, date and time.");
+    } finally {
       setBusy(false);
     }
   }
@@ -212,13 +212,15 @@ export function PersonalEventEditor({ client, event, from, to, initialDate, onSa
   function submit(formEvent: FormEvent<HTMLFormElement>) {
     formEvent.preventDefault();
     const values = new FormData(formEvent.currentTarget);
+    const title = String(values.get("title") ?? "").trim();
+    if (!title) { setMessage("Enter an event title."); return; }
     const starts_at = String(values.get("start"));
     const ends_at = String(values.get("end"));
     if (starts_at >= ends_at) {
       setMessage("End time must be after start time.");
       return;
     }
-    void change({ title: String(values.get("title")).trim(), event_date: String(values.get("date")), starts_at, ends_at });
+    void change({ title, event_date: String(values.get("date")), starts_at, ends_at });
   }
 
   return (
@@ -239,7 +241,7 @@ export function PersonalEventEditor({ client, event, from, to, initialDate, onSa
           </>}
         </div>
       </fieldset>
-      {message && <p role="status">{message}</p>}
+      {message && <p role="status"><UiText value={message}/></p>}
     </form>
   );
 }
