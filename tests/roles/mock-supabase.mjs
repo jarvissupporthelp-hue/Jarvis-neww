@@ -10,6 +10,9 @@ export const identities = {
   "missing-study-student-token": { id: "10000000-0000-4000-8000-000000000001", role: "student", active: true },
   "student-token": { id: "10000000-0000-4000-8000-000000000001", role: "student", active: true },
   "other-student-token": { id: "10000000-0000-4000-8000-000000000006", role: "student", active: true },
+  "bad-payload-lecturer-token": { id: "10000000-0000-4000-8000-000000000002", role: "lecturer", active: true },
+  "missing-course-lecturer-token": { id: "10000000-0000-4000-8000-000000000002", role: "lecturer", active: true },
+  "new-profile-lecturer-token": { id: "10000000-0000-4000-8000-000000000002", role: "lecturer", active: true },
   "lecturer-token": { id: "10000000-0000-4000-8000-000000000002", role: "lecturer", active: true },
   "mock.eyJhYWwiOiJhYWwyIn0.test": { id: "10000000-0000-4000-8000-000000000003", role: "admin", active: true },
   "bad-workspace-student-token": { id: "10000000-0000-4000-8000-000000000001", role: "student", active: true },
@@ -57,6 +60,32 @@ export function startMockSupabase(port, { demoPassword } = {}) {
     if (url.pathname === "/rest/v1/profiles") return send(200, (request.headers.accept ?? "").includes("pgrst.object") ? { display_name: "Role Test" } : [{ display_name: "Role Test" }]);
     if (url.pathname === "/rest/v1/course_assignments" && token === "deadline-failure-student-token")
       return send(200, [{ id: "partial-deadline", offering: null }]);
+    if (identity?.role === "lecturer") {
+      const malformed = token === "bad-payload-lecturer-token";
+      const missing = token === "missing-course-lecturer-token";
+      const offeringId = "20000000-0000-4000-8000-000000000001";
+      const offering = { id:offeringId, course:{name:"Networks",code:"NET"}, group:{name:"IMA"}, semester:{name:"Semester 1"} };
+      const profile = {offering_id:offeringId, professor_name:"Fixture Lecturer", course_plan:"Plan", teaching_style:"", explanation_preferences:"", assessment_style:"",course_rules:""};
+      const note = {id:offeringId, title:"Note",content:"Fixture",updated_at:"2026-12-24T09:00:00Z"};
+      const file = {id:offeringId,title:"PDF",filename:"fixture.pdf",created_at:"2026-12-24T09:00:00Z"};
+      const object = (request.headers.accept ?? "").includes("pgrst.object");
+      if (url.pathname === "/rest/v1/course_offerings")
+        return send(200, missing ? [] : malformed ? [{id:offeringId,course:null}] : [offering]);
+      if (url.pathname === "/rest/v1/course_assignments")
+        return send(200, malformed ? null : [{id:offeringId,offering_id:offeringId,title:"Exercise",brief:"Solve", due_on:"2026-12-29",due_at:"23:59:00"}]);
+      if (url.pathname === "/rest/v1/lecturer_assignments")
+        return send(200, missing ? [] : [{lecturer_id:identity.id}]);
+      if (url.pathname === "/rest/v1/professor_ai_profiles") {
+        if (request.method === "POST") return send(200, malformed ? null : object ? profile : [profile]);
+        return send(200, token === "new-profile-lecturer-token" ? [] : malformed ? [{offering_id:offeringId}] : [profile]);
+      }
+      if (url.pathname === "/rest/v1/lecturer_ai_notes") {
+        if (request.method === "DELETE") return send(200, malformed ? [{id:"invalid"}] : missing ? [] : [{id:offeringId}]);
+        if (request.method === "POST") return send(200, malformed ? null : object ? note : [note]);
+        return send(200, malformed ? null : [note]);
+      }
+      if (url.pathname === "/rest/v1/lecturer_private_files") return send(200, malformed ? [{}] : [file]);
+    }
     if (url.pathname === "/rest/v1/study_sessions") {
       if (token === "bad-study-list-student-token") return send(200, [{ starts_at: null }]);
       if (token === "saved-study-student-token") return send(200, [{
@@ -72,6 +101,11 @@ export function startMockSupabase(port, { demoPassword } = {}) {
       for await (const chunk of request) raw += chunk;
       let payload;
       try { payload = raw ? JSON.parse(raw) : {}; } catch { return send(400, {code:"22023",message:"invalid"}); }
+      if (rpc === "publish_course_assignment") return send(200, token === "bad-payload-lecturer-token" ? null : {
+        id:payload.p_id,offering_id:payload.p_offering_id,title:payload.p_title,brief:payload.p_brief,due_on:payload.p_due_on,due_at:payload.p_due_at+":00"});
+      if (rpc === "publish_private_lecturer_pdf") return send(200, token === "bad-payload-lecturer-token" ? null : payload.p_id);
+      if (rpc === "read_private_lecturer_pdf") return send(200, token === "missing-course-lecturer-token" ? null :
+        token === "bad-payload-lecturer-token" ? "invalid content" : Buffer.from("%PDF-1.5\nfixture\n%%EOF\n").toString("base64"));
       if (token.includes("bad-workspace")) return send(200, null);
       if (["study_schedule_inputs","study_rebalance_inputs"].includes(rpc)) {
         if (token === "bad-study-rpc-student-token") return send(200, {topics:null});

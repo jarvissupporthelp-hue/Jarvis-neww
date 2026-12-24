@@ -230,3 +230,57 @@ test("study scheduling shows valid previews and saved sessions, but handles inva
     assert.match((await uncertain.json()).error, /before retrying/);
   }
 });
+
+test("lecturer reads distinguish valid, malformed, missing and new course materials", async () => {
+  const malformed = "bad-payload-lecturer-token";
+  const missing = "missing-course-lecturer-token";
+  const query = `?course=${id}`;
+  for (const path of ["/api/lecturer", "/api/lecturer"+query, "/api/lecturer/profile"+query, "/api/lecturer/private"+query]) {
+    const good = await call("GET", path, tokens.lecturer);
+    assert.equal(good.status,200,path);
+    const invalid = await call("GET",path,malformed);
+    assert.equal(invalid.status,503,path);
+    assert.equal(invalid.headers.get("cache-control"),"private, no-store");
+    assert.equal(typeof (await invalid.json()).error,"string");
+  }
+  for (const path of ["/api/lecturer"+query,"/api/lecturer/profile"+query,"/api/lecturer/private"+query]) {
+    assert.equal((await call("GET",path,missing)).status,404,path);
+  }
+  const empty = await call("GET","/api/lecturer/profile"+query,"new-profile-lecturer-token");
+  assert.equal(empty.status,200);
+  assert.equal((await empty.json()).profile.professor_name,"");
+  const pdf = await call("GET","/api/lecturer/private?file="+id,tokens.lecturer);
+  assert.equal(pdf.status,200);
+  assert.equal(pdf.headers.get("content-type"),"application/pdf");
+  assert.match(await pdf.text(),/^%PDF-1.5/);
+  assert.equal((await call("GET","/api/lecturer/private?file="+id,malformed)).status,503);
+  assert.equal((await call("GET","/api/lecturer/private?file="+id,missing)).status,404);
+});
+
+test("lecturer writes never report unconfirmed publications, profiles, notes, uploads or removals",async () => {
+  const malformed = "bad-payload-lecturer-token";
+  const profile = {offeringId:id,professor_name:"Teacher",course_plan:"Plan",teaching_style:"",explanation_preferences:"",assessment_style:"",course_rules:""};
+  const calls = [
+    ["POST","/api/lecturer",{id,offeringId:id,title:"Exercise",brief:"Solve",dueOn:"2026-12-29",dueAt:"23:59"},200],
+    ["PUT","/api/lecturer/profile",profile,200],
+    ["POST","/api/lecturer/private",{offeringId:id,title:"Note",content:"Draft"},201],
+    ["DELETE","/api/lecturer/private",{id,kind:"note"},200],
+  ];
+  for (const [method,path,body,success] of calls) {
+    const send = token => fetch(origin+path,{method,headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(body)});
+    assert.equal((await send(tokens.lecturer)).status,success,path);
+    const bad = await send(malformed);
+    assert.equal(bad.status,503,path);
+    assert.equal(bad.headers.get("cache-control"),"private, no-store");
+  }
+  const sendPdf=token=>{
+    const form = new FormData();
+    form.set("offeringId",id); form.set("title","PDF");
+    form.set("pdf",new Blob(["%PDF-1.5\nfixture\n%%EOF\n"],{type:"application/pdf"}),"fixture.pdf");
+    return fetch(origin+"/api/lecturer/private",{method:"POST",headers:{Authorization:"Bearer "+token},body:form});
+  };
+  assert.equal((await sendPdf(tokens.lecturer)).status,201);
+  assert.equal((await sendPdf(malformed)).status,503);
+  const long = await fetch(origin+"/api/lecturer/profile",{method:"PUT",headers:{Authorization:"Bearer "+tokens.lecturer,"Content-Type":"application/json"},body:JSON.stringify({...profile,professor_name:"x".repeat(161)})});
+  assert.equal(long.status,400);
+});

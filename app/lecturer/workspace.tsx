@@ -28,6 +28,8 @@ function CoursePage({ offering, initialAssignments }: { offering: Offering; init
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [profile, setProfile] = useState({ professor_name: "", course_plan: "", teaching_style: "", explanation_preferences: "", assessment_style: "", course_rules: "" });
+  const [profileStatus, setProfileStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [profileRetry, setProfileRetry] = useState(0);
   const [profileBusy, setProfileBusy] = useState(false);
   const [profileMessage, setProfileMessage] = useState("");
   const [profileError, setProfileError] = useState("");
@@ -43,7 +45,13 @@ function CoursePage({ offering, initialAssignments }: { offering: Offering; init
           headers: { Authorization: `Bearer ${token ?? ""}` },
         });
         const result = await response.json();
-        if (active && response.ok) setProfile({
+        if (!active) return;
+        if (!response.ok) {
+          setProfileStatus("error");
+          setProfileError(result.error ?? "Could not load the teaching profile.");
+          return;
+        }
+        setProfile({
           professor_name: result.profile.professor_name ?? "",
           course_plan: result.profile.course_plan ?? "",
           teaching_style: result.profile.teaching_style ?? "",
@@ -51,14 +59,15 @@ function CoursePage({ offering, initialAssignments }: { offering: Offering; init
           assessment_style: result.profile.assessment_style ?? "",
           course_rules: result.profile.course_rules ?? "",
         });
-      } catch { if (active) setProfileError("Could not load the teaching profile."); }
+        setProfileStatus("ready");
+      } catch { if (active) { setProfileStatus("error"); setProfileError("Could not load the teaching profile."); } }
     })();
     return () => { active = false; };
-  }, [offering.id]);
+  }, [offering.id, profileRetry]);
 
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (profileBusy) return;
+    if (profileBusy || profileStatus !== "ready") return;
     setProfileBusy(true); setProfileError(""); setProfileMessage("");
     try {
       const token = await getAccessToken();
@@ -118,13 +127,17 @@ function CoursePage({ offering, initialAssignments }: { offering: Offering; init
       <form className={card} onSubmit={saveProfile}>
         <h2 className="text-xl font-semibold">Student-visible teaching profile</h2>
         <p>Everything here is visible to enrolled students and may be used in their JARVIS answers. Put confidential drafts in Private lecturer materials below.</p>
-        <label className="block">Professor name<input className={field} maxLength={160} value={profile.professor_name} onChange={(event) => setProfile({ ...profile, professor_name: event.target.value })} placeholder="Name as students will ask for it" /></label>
-        <label className="block">Course plan and exam or project requirements<textarea className={field} rows={5} maxLength={5000} value={profile.course_plan} onChange={(event) => setProfile({ ...profile, course_plan: event.target.value })} placeholder="Topics, assessment format, deliverables, evaluation criteria, and preparation strategy from approved course materials." /></label>
-        <label className="block">Teaching approach<textarea className={field} rows={3} maxLength={2000} value={profile.teaching_style} onChange={(event) => setProfile({ ...profile, teaching_style: event.target.value })} placeholder="For example: start with intuition, then define terms and derive the formula." /></label>
-        <label className="block">How to explain and solve exercises<textarea className={field} rows={3} maxLength={2000} value={profile.explanation_preferences} onChange={(event) => setProfile({ ...profile, explanation_preferences: event.target.value })} placeholder="Preferred steps, notation, examples, and common mistakes to point out." /></label>
-        <label className="block">Assessment expectations<textarea className={field} rows={3} maxLength={2000} value={profile.assessment_style} onChange={(event) => setProfile({ ...profile, assessment_style: event.target.value })} placeholder="Question types, expected answer format, and what earns credit." /></label>
-        <label className="block">Course-specific rules<textarea className={field} rows={3} maxLength={2000} value={profile.course_rules} onChange={(event) => setProfile({ ...profile, course_rules: event.target.value })} placeholder="Verified course rules JARVIS should follow. Avoid private student information." /></label>
-        <button className="rounded bg-[#1e3328] px-4 py-2 text-white disabled:opacity-50" disabled={profileBusy}><UiText value={profileBusy ? "Saving…" : "Save teaching profile"}/></button>
+        {profileStatus === "loading" && <p role="status">Loading teaching profile…</p>}
+        {profileStatus === "error" && <button type="button" className="jarvis-secondary-button" onClick={() => { setProfileStatus("loading"); setProfileError(""); setProfileRetry(n => n + 1); }}>Retry loading profile</button>}
+        <fieldset className="space-y-3" disabled={profileBusy || profileStatus !== "ready"}>
+          <label className="block">Professor name<input className={field} maxLength={160} value={profile.professor_name} onChange={(event) => setProfile({ ...profile, professor_name: event.target.value })} placeholder="Name as students will ask for it" /></label>
+          <label className="block">Course plan and exam or project requirements<textarea className={field} rows={5} maxLength={5000} value={profile.course_plan} onChange={(event) => setProfile({ ...profile, course_plan: event.target.value })} placeholder="Topics, assessment format, deliverables, evaluation criteria, and preparation strategy from approved course materials." /></label>
+          <label className="block">Teaching approach<textarea className={field} rows={3} maxLength={2000} value={profile.teaching_style} onChange={(event) => setProfile({ ...profile, teaching_style: event.target.value })} placeholder="For example: start with intuition, then define terms and derive the formula." /></label>
+          <label className="block">How to explain and solve exercises<textarea className={field} rows={3} maxLength={2000} value={profile.explanation_preferences} onChange={(event) => setProfile({ ...profile, explanation_preferences: event.target.value })} placeholder="Preferred steps, notation, examples, and common mistakes to point out." /></label>
+          <label className="block">Assessment expectations<textarea className={field} rows={3} maxLength={2000} value={profile.assessment_style} onChange={(event) => setProfile({ ...profile, assessment_style: event.target.value })} placeholder="Question types, expected answer format, and what earns credit." /></label>
+          <label className="block">Course-specific rules<textarea className={field} rows={3} maxLength={2000} value={profile.course_rules} onChange={(event) => setProfile({ ...profile, course_rules: event.target.value })} placeholder="Verified course rules JARVIS should follow. Avoid private student information." /></label>
+          <button className="rounded bg-[#1e3328] px-4 py-2 text-white disabled:opacity-50" disabled={profileBusy}><UiText value={profileBusy ? "Saving…" : "Save teaching profile"}/></button>
+        </fieldset>
         {profileError && <p role="alert">{profileError}</p>}{profileMessage && <p role="status">{profileMessage}</p>}
       </form>
       <LecturerPrivateVault offeringId={offering.id} />
@@ -196,7 +209,7 @@ export function LecturerWorkspace({ offeringId }: { offeringId?: string }) {
   if (needsSignIn) return <p>Sign in with an active lecturer account. <Link href="/account" className="underline"><UiText value="Sign in"/></Link></p>;
   if (error) return <div className="jarvis-empty-state" role="alert"><strong>Couldn&apos;t load your courses</strong><p>{error}</p><button className="jarvis-secondary-button" type="button" onClick={() => {setError(""); setRetry(n => n+1);}}><UiText value="Try again"/></button></div>;
   if (!data) return <p role="status">Loading lecturer workspace…</p>;
-  if ("course" in data) return <CoursePage offering={data.course} initialAssignments={data.assignments} />;
+  if ("course" in data) return <CoursePage key={data.course.id} offering={data.course} initialAssignments={data.assignments} />;
 
   return (
     <div className="jarvis-lecturer-workspace">
