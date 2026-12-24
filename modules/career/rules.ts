@@ -7,10 +7,10 @@ export type Cv = Record<typeof cvFields[number], string>;
 export const emptyCv: Cv = { summary: "", education: "", experience: "", projects: "", skills: "", languages: "" };
 export const sampleCv: Cv = {
   summary: "Computer Science student interested in data and software engineering.",
-  education: "French University in Armenia · Computer Science",
-  experience: "University team project · Implemented and tested a course dashboard.",
-  projects: "Library inventory · Designed a relational model and wrote SQL reports.",
-  skills: "SQL, Git, Python", languages: "Հայերեն · Français · Русский · English",
+  education: "French University in Armenia - Computer Science",
+  experience: "University team project - Implemented and tested a course dashboard.",
+  projects: "Library inventory - Designed a relational model and wrote SQL reports.",
+  skills: "SQL, Git, Python", languages: "Հայերեն - Français - Русский - English",
 };
 
 export type Application = { stage: Stage; notes: string; history: { stage: Stage; at: string }[] };
@@ -53,7 +53,7 @@ export function jobMatch(requirements: string[], levels: Record<string, number>)
     const matched = level >= 2;
     const course = Object.values(courseSkills).find((item) => item.skills.includes(skill));
     return { requirement, status: matched ? "MATCHED" as const : "GAP" as const,
-      rule: `${requirement === skill ? skill : `${requirement} → ${skill}`} · Level ${level} ${matched ? "meets" : "is below"} the required level 2.`,
+      rule: `${requirement === skill ? skill : `${requirement} → ${skill}`} - Level ${level} ${matched ? "meets" : "is below"} the required level 2.`,
       suggestion: matched ? "" : course ? `Take ${course.title} or try this project: ${idea}.` : `${idea}.` };
   });
   const matched = rows.filter((row) => row.status === "MATCHED").length;

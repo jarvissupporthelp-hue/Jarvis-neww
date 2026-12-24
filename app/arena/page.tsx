@@ -50,7 +50,7 @@ export default async function ArenaPage({ searchParams }: PageProps<"/arena">) {
                 </div>
                 <h3>{title}</h3>
                 <p>{description}</p>
-                <Link className={styles.play} href={arenaHref(locale, subject, game.id)} aria-label={`${copy.play} · ${title}`}>
+                <Link className={styles.play} href={arenaHref(locale, subject, game.id)} aria-label={`${copy.play} - ${title}`}>
                   <UiText value={copy.play}/> <span aria-hidden="true">→</span>
                 </Link>
               </li>

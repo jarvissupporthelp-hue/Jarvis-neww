@@ -276,10 +276,10 @@ export function StudyAssistant({ offeringId, initialPdfMode = false }: { offerin
         <div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--stroke)]">
           <div className="h-full rounded-full bg-[var(--violet)]" style={{ width: String((usage.remaining / usage.limit) * 100) + "%" }} />
         </div>
-        <p className="mt-2 text-xs text-[var(--chat-secondary)]">{"Resets at 00:00 UTC ·"} {usage.used} {"used"}</p>
+        <p className="mt-2 text-xs text-[var(--chat-secondary)]">{"Resets at 00:00 UTC -"} {usage.used} {"used"}</p>
         <details className="mt-2"><summary className="cursor-pointer text-xs font-medium">{translate("Token usage")}</summary>
         <p className="mt-3 border-t border-[var(--stroke)] pt-2 text-xs text-[var(--chat-secondary)]">
-          {usage.inputTokens + usage.outputTokens} {"tokens reported ("}{usage.inputTokens} {"in ·"} {usage.outputTokens} {"out)"}
+          {usage.inputTokens + usage.outputTokens} {"tokens reported ("}{usage.inputTokens} {"in -"} {usage.outputTokens} {"out)"}
         </p>
         {usage.tokenReportedAttempts < usage.used && <p className="mt-1 text-xs text-[var(--chat-secondary)]">Some replies have no token report.</p>}
         </details>
@@ -410,7 +410,7 @@ export function StudyAssistant({ offeringId, initialPdfMode = false }: { offerin
               <span><strong><UiText value={"Course sources"}/></strong><small><UiText value={coursePdfSearch ? "Search PDFs only" : "Use general AI"}/></small></span>
               <span className="jarvis-mode-switch" aria-hidden="true"><i /></span>
             </label>
-            {coursePdfSearch && <span className="text-xs text-[var(--chat-secondary)]">Cited pages · no AI message used</span>}
+            {coursePdfSearch && <span className="text-xs text-[var(--chat-secondary)]">Cited pages - no AI message used</span>}
           </div>
           <label className="sr-only" htmlFor="study-question">{translate("Study question")}</label>
           <textarea id="study-question" className={field + " jarvis-chat-input block max-h-40 min-h-20 resize-y"} rows={2} maxLength={MAX_STUDY_PROMPT} required
@@ -429,7 +429,7 @@ export function StudyAssistant({ offeringId, initialPdfMode = false }: { offerin
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="min-w-0 flex-1 text-xs text-[var(--chat-secondary)]">
               {coursePdfSearch ? <>Answers include source pages. <Link href="/resources" className="underline"><UiText value={"View course resources"}/></Link></>
-                : <>{translate("Enter to send · Shift + Enter for a new line")}</>}
+                : <>{translate("Enter to send - Shift + Enter for a new line")}</>}
             </p>
             <button className={button + " jarvis-chat-send min-w-28"} disabled={busy || !turns || !draft.trim()}>
               {translate(busy ? "Working…" : coursePdfSearch ? "Search PDFs" : "Send")}

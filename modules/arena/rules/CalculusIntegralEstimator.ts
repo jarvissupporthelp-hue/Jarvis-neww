@@ -16,7 +16,7 @@ interface IntegralProblem {
 const PROBLEMS_BY_TIER: Record<'Standard' | 'Honors' | 'Olympiad', IntegralProblem[]> = {
   Standard: [
     {
-      title: 'Parabolic Area · f(x) = x²',
+      title: 'Parabolic Area - f(x) = x²',
       formulaLabel: '∫₀³ x² dx = 9.00',
       fn: (x) => x * x,
       a: 0,
@@ -26,7 +26,7 @@ const PROBLEMS_BY_TIER: Record<'Standard' | 'Honors' | 'Olympiad', IntegralProbl
       maxPartitionsAllowed: 10,
     },
     {
-      title: 'Linear Ramp · f(x) = 2x + 1',
+      title: 'Linear Ramp - f(x) = 2x + 1',
       formulaLabel: '∫₀⁴ (2x + 1) dx = 20.00',
       fn: (x) => 2 * x + 1,
       a: 0,
@@ -36,7 +36,7 @@ const PROBLEMS_BY_TIER: Record<'Standard' | 'Honors' | 'Olympiad', IntegralProbl
       maxPartitionsAllowed: 8,
     },
     {
-      title: 'Inverted Arch · f(x) = 4 - x²',
+      title: 'Inverted Arch - f(x) = 4 - x²',
       formulaLabel: '∫₀² (4 - x²) dx = 5.33',
       fn: (x) => 4 - x * x,
       a: 0,
@@ -48,7 +48,7 @@ const PROBLEMS_BY_TIER: Record<'Standard' | 'Honors' | 'Olympiad', IntegralProbl
   ],
   Honors: [
     {
-      title: 'Cubic Growth · f(x) = 0.5x³',
+      title: 'Cubic Growth - f(x) = 0.5x³',
       formulaLabel: '∫₀² 0.5x³ dx = 2.00',
       fn: (x) => 0.5 * x * x * x,
       a: 0,
@@ -58,7 +58,7 @@ const PROBLEMS_BY_TIER: Record<'Standard' | 'Honors' | 'Olympiad', IntegralProbl
       maxPartitionsAllowed: 6,
     },
     {
-      title: 'Symmetric Bell · f(x) = 6 - 0.5x²',
+      title: 'Symmetric Bell - f(x) = 6 - 0.5x²',
       formulaLabel: '∫₋₂² (6 - 0.5x²) dx = 21.33',
       fn: (x) => 6 - 0.5 * x * x,
       a: -2,
@@ -68,7 +68,7 @@ const PROBLEMS_BY_TIER: Record<'Standard' | 'Honors' | 'Olympiad', IntegralProbl
       maxPartitionsAllowed: 6,
     },
     {
-      title: 'Exponential Rise · f(x) = e^(0.5x)',
+      title: 'Exponential Rise - f(x) = e^(0.5x)',
       formulaLabel: '∫₀² e^(0.5x) dx ≈ 3.4366',
       fn: (x) => Math.exp(0.5 * x),
       a: 0,
@@ -80,7 +80,7 @@ const PROBLEMS_BY_TIER: Record<'Standard' | 'Honors' | 'Olympiad', IntegralProbl
   ],
   Olympiad: [
     {
-      title: 'High-Curvature Cubic · f(x) = x³ - x + 2',
+      title: 'High-Curvature Cubic - f(x) = x³ - x + 2',
       formulaLabel: '∫₀² (x³ - x + 2) dx = 6.00',
       fn: (x) => x * x * x - x + 2,
       a: 0,
@@ -90,8 +90,8 @@ const PROBLEMS_BY_TIER: Record<'Standard' | 'Honors' | 'Olympiad', IntegralProbl
       maxPartitionsAllowed: 4,
     },
     {
-      title: 'Trigonometric Arch · f(x) = 4·sin(x)',
-      formulaLabel: '∫₀^π 4·sin(x) dx = 8.00',
+      title: 'Trigonometric Arch - f(x) = 4 × sin(x)',
+      formulaLabel: '∫₀^π 4 × sin(x) dx = 8.00',
       fn: (x) => 4 * Math.sin(x),
       a: 0,
       b: Math.PI,
@@ -100,8 +100,8 @@ const PROBLEMS_BY_TIER: Record<'Standard' | 'Honors' | 'Olympiad', IntegralProbl
       maxPartitionsAllowed: 5,
     },
     {
-      title: 'Gaussian Slice · f(x) = 5·e^(-0.4x²)',
-      formulaLabel: '∫₀² 5·e^(-0.4x²) dx ≈ 6.4903',
+      title: 'Gaussian Slice - f(x) = 5 × e^(-0.4x²)',
+      formulaLabel: '∫₀² 5 × e^(-0.4x²) dx ≈ 6.4903',
       fn: (x) => 5 * Math.exp(-0.4 * x * x),
       a: 0,
       b: 2,

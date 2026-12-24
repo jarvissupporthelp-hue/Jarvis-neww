@@ -1,4 +1,5 @@
 "use client";
+import { displayLabel } from "@/lib/display-label";
 import {UiText} from "@/app/components/interface-language";
 
 
@@ -150,7 +151,7 @@ export function CourseResources({ offeringId, canPublish = false }: { offeringId
               {visible.map((item) => (
                 <li key={item.id} className="space-y-1 rounded bg-[#eef3ee] p-3">
                   <strong className="break-words">{item.title}</strong>
-                  <p className="break-words text-sm">{item.filename} · {Math.ceil(item.size_bytes / 1024)} {"KB"}</p>
+                  <p className="break-words text-sm">{item.filename} - {Math.ceil(item.size_bytes / 1024)} {"KB"}</p>
                   <p className="text-sm">{indexLabels[item.index_status]}</p>
                   {canPublish && item.index_status !== "indexed" && (
                     <button type="button" className="mr-3 underline" disabled={indexing !== null}
@@ -210,7 +211,7 @@ export function ResourceWorkspace() {
       <label><UiText value="Course"/>
         <select className={field} value={selected} onChange={(event) => setSelected(event.target.value)}>
           <option value="" disabled><UiText value={"Choose a course"}/></option>
-          {courses.map((item) => <option value={item.id} key={item.id}>{item.course.name} · {item.group.name} · {item.semester.name}</option>)}
+          {courses.map((item) => <option value={item.id} key={item.id}>{item.course.name} - {item.group.name} - {displayLabel(item.semester.name)}</option>)}
         </select>
       </label>
       {selected && <CourseResources key={selected} offeringId={selected} />}

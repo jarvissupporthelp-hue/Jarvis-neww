@@ -1,4 +1,5 @@
 "use client";
+import { displayLabel } from "@/lib/display-label";
 import {UiText} from "@/app/components/interface-language";
 
 
@@ -34,12 +35,12 @@ function minutesAt(time: string) {
 function PlanDetails({ plan }: { plan: Pick<Draft, "course" | "examDate" | "target" | "minutes" | "start" | "end" | "studyDays" | "topics"> }) {
   return (
     <div className="space-y-2">
-      <p><strong>{plan.course}</strong> {"· Exam"} {plan.examDate}</p>
+      <p><strong>{plan.course}</strong> {"- Exam"} {plan.examDate}</p>
       <p className="break-words"><strong>Goal:</strong> {plan.target}</p>
-      <p>{plan.minutes} {"min per session ·"} {plan.start.slice(0, 5)}–{plan.end.slice(0, 5)} {"Yerevan time"}</p>
+      <p>{plan.minutes} {"min per session -"} {plan.start.slice(0, 5)}–{plan.end.slice(0, 5)} {"Yerevan time"}</p>
       <p><strong>Study days:</strong> {plan.studyDays.map((day) => days[day - 1]).join(", ")}</p>
       <ol className="list-decimal space-y-1 pl-5">{plan.topics.map((topic, index) => (
-        <li key={index} className="break-words">{topic.name} {"· Confidence"} {topic.confidence}/5</li>
+        <li key={index} className="break-words">{topic.name} {"- Confidence"} {topic.confidence}/5</li>
       ))}</ol>
     </div>
   );
@@ -225,7 +226,7 @@ export function StudyPlanWorkspace() {
           <label className="block"><UiText value="Course"/>
             <select name="course" defaultValue={quizFeedback?.offeringId ?? (prefill && courses.length === 1 ? courses[0].id : "")} required className={field}>
               <option value="" disabled>Choose an enrolled course</option>
-              {courses.map((course) => <option key={course.id} value={course.id}>{course.name} · {course.semester}</option>)}
+              {courses.map((course) => <option key={course.id} value={course.id}>{course.name} - {displayLabel(course.semester)}</option>)}
             </select>
           </label>
           <label className="block"><UiText value="Exam date"/><input className={field} name="examDate" type="date" min={today} defaultValue={revisionSource?.exam_date ?? prefill?.examDate} required /></label>
@@ -251,8 +252,8 @@ export function StudyPlanWorkspace() {
                 <label>Confidence
                   <select className={field} value={topic.confidence}
                     onChange={(event) => setTopics((items) => items.map((item, i) => i === index ? { ...item, confidence: Number(event.target.value) } : item))}>
-                    <option value={1}>1 · Very low</option><option value={2}>2 · Low</option><option value={3}>3 · Medium</option>
-                    <option value={4}>4 · High</option><option value={5}>5 · Very high</option>
+                    <option value={1}>1 - Very low</option><option value={2}>2 - Low</option><option value={3}>3 - Medium</option>
+                    <option value={4}>4 - High</option><option value={5}>5 - Very high</option>
                   </select>
                 </label>
                 {topics.length > 1 && <button type="button" className="self-end underline" onClick={() => setTopics((items) => items.filter((_, i) => i !== index))}>{"Remove topic"} {index + 1}</button>}
@@ -280,7 +281,7 @@ export function StudyPlanWorkspace() {
         {plans.length === 0 && <p>No study plans saved yet.</p>}
         {plans.map((plan) => (
           <details key={plan.id} className="rounded jarvis-muted-panel p-3">
-            <summary className="cursor-pointer break-words py-2 font-semibold">{plan.course_name} · {plan.exam_date}</summary>
+            <summary className="cursor-pointer break-words py-2 font-semibold">{plan.course_name} - {plan.exam_date}</summary>
             <div className="mt-2"><PlanDetails plan={{
               course: plan.course_name, examDate: plan.exam_date, target: plan.target_outcome,
               minutes: plan.session_minutes, start: plan.study_start, end: plan.study_end,

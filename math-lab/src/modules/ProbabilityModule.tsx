@@ -298,7 +298,7 @@ function ProbTheory() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="glass rounded-xl p-6">
           <h3 className="font-bold text-white mb-4">Normal Distribution</h3>
-          <div className="glass rounded-lg p-3 font-mono text-xs text-[#14B8A6] mb-3">f(x) = (1/σ√(2π))·e^(-½((x-μ)/σ)²)</div>
+          <div className="glass rounded-lg p-3 font-mono text-xs text-[#14B8A6] mb-3">f(x) = (1/σ√(2π)) × e^(-½((x-μ)/σ)²)</div>
           <p className="text-sm text-[var(--text-secondary)]">Bell-shaped curve. ~68% of values within ±1σ, ~95% within ±2σ, ~99.7% within ±3σ.</p>
         </div>
         <div className="glass rounded-xl p-6">

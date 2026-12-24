@@ -49,21 +49,21 @@ export function decryptAffine(cipher: string, a: number, b: number): string {
 const CHALLENGES_BY_TIER: Record<'Standard' | 'Honors' | 'Olympiad', CipherChallenge[]> = {
   Standard: [
     {
-      title: 'Caesar Shift · Classic Telemetry',
+      title: 'Caesar Shift - Classic Telemetry',
       plaintext: 'THE QUICK OBSERVER MEASURES THE EXACT ORBITAL VELOCITY',
       a: 1,
       b: 7,
       mode: 'Caesar',
     },
     {
-      title: 'Caesar Shift · Logic Theorem',
+      title: 'Caesar Shift - Logic Theorem',
       plaintext: 'EVERY FINITE BOOLEAN FUNCTION HAS A CANONICAL NORMAL FORM',
       a: 1,
       b: 14,
       mode: 'Caesar',
     },
     {
-      title: 'Caesar Shift · Prime Modulus',
+      title: 'Caesar Shift - Prime Modulus',
       plaintext: 'DISCRETE MATHEMATICS POWERS MODERN CRYPTOGRAPHIC PROTOCOLS',
       a: 1,
       b: 19,
@@ -72,21 +72,21 @@ const CHALLENGES_BY_TIER: Record<'Standard' | 'Honors' | 'Olympiad', CipherChall
   ],
   Honors: [
     {
-      title: 'Affine Cipher · Multiplier 3',
+      title: 'Affine Cipher - Multiplier 3',
       plaintext: 'LINEAR ALGEBRA TRANSFORMS VECTOR SPACES WITH DETERMINISTIC PRECISION',
       a: 3,
       b: 5,
       mode: 'Affine',
     },
     {
-      title: 'Affine Cipher · Multiplier 5',
+      title: 'Affine Cipher - Multiplier 5',
       plaintext: 'CONSERVATION OF MOMENTUM HOLDS ACROSS ISOLATED PHYSICAL SYSTEMS',
       a: 5,
       b: 8,
       mode: 'Affine',
     },
     {
-      title: 'Affine Cipher · Multiplier 7',
+      title: 'Affine Cipher - Multiplier 7',
       plaintext: 'FREQUENCY ANALYSIS EXPOSES MONOALPHABETIC SUBSTITUTION WEAKNESSES',
       a: 7,
       b: 11,
@@ -95,21 +95,21 @@ const CHALLENGES_BY_TIER: Record<'Standard' | 'Honors' | 'Olympiad', CipherChall
   ],
   Olympiad: [
     {
-      title: 'High-Order Affine · a = 9',
+      title: 'High-Order Affine - a = 9',
       plaintext: 'NUMBER THEORY AND MODULAR INVERSES FORM THE BEDROCK OF PUBLIC KEY SYSTEMS',
       a: 9,
       b: 13,
       mode: 'Affine',
     },
     {
-      title: 'High-Order Affine · a = 11',
+      title: 'High-Order Affine - a = 11',
       plaintext: 'EIGENVALUES REVEAL INVARIANT DIRECTIONS UNDER MATRIX TRANSFORMATIONS',
       a: 11,
       b: 4,
       mode: 'Affine',
     },
     {
-      title: 'High-Order Affine · a = 15',
+      title: 'High-Order Affine - a = 15',
       plaintext: 'SHANNON ENTROPY QUANTIFIES THE UNCERTAINTY OF ANY INFORMATION SOURCE',
       a: 15,
       b: 17,

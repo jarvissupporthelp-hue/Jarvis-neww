@@ -33,7 +33,7 @@ export function PracticeCatalog() {
       <header className="jarvis-panel space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <h2 ref={header} id="catalog-heading" tabIndex={-1} className="text-2xl font-semibold">{t("Practice catalog")}</h2>
-          <p className="text-sm text-[var(--muted)]">{practiceQuizzes.length} {t("quizzes")} · {practiceQuestionCount} {t("questions each")}</p>
+          <p className="text-sm text-[var(--muted)]">{practiceQuizzes.length} {t("quizzes")} - {practiceQuestionCount} {t("questions each")}</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
           <label className="grid gap-2 text-sm">Search quizzes
@@ -48,12 +48,12 @@ export function PracticeCatalog() {
           </label>
         </div>
       </header>
-      <p role="status" className="text-sm text-[var(--muted)]">{matches.length} {t("quizzes found")} · {t("Quizzes are in English.")}</p>
+      <p role="status" className="text-sm text-[var(--muted)]">{matches.length} {t("quizzes found")} - {t("Quizzes are in English.")}</p>
       {matches.length ? (
         <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {matches.slice(0, limit).map(quiz => (
             <li key={quiz.id} className="jarvis-panel flex flex-col items-start gap-3">
-              <p className="text-xs font-semibold text-[var(--muted)]">{t(quiz.subject)} · Set {quiz.set}</p>
+              <p className="text-xs font-semibold text-[var(--muted)]">{t(quiz.subject)} - Set {quiz.set}</p>
               <h3 className="text-lg font-semibold">{quiz.topic}</h3>
               <button type="button" className={secondary + " mt-auto"} aria-label={`Start ${quiz.title}`}
                 onClick={() => setSelected(quiz)}>{t("Start quiz")} <span aria-hidden="true">→</span></button>
@@ -133,7 +133,7 @@ function PracticeAttempt({ quiz, onBack }: { quiz: Quiz; onBack: () => void }) {
             <ol className="space-y-3">
               {result.feedback.map((item, position) => (
                 <li key={item.id} className="rounded-xl border border-[var(--stroke)] bg-[var(--panel-raised)] p-4">
-                  <p className="text-sm font-semibold">{t(item.correct ? "Correct" : "Needs practice")} · {position + 1}</p>
+                  <p className="text-sm font-semibold">{t(item.correct ? "Correct" : "Needs practice")} - {position + 1}</p>
                   <p>{questions?.[position].prompt}</p>
                   {!item.correct && <p className="text-sm">{t("Your answer")}: {questions?.[position].options[answers[item.id]]}</p>}
                   <p className="text-sm">{t("Correct answer")}: {item.correctAnswer}</p>
@@ -149,7 +149,7 @@ function PracticeAttempt({ quiz, onBack }: { quiz: Quiz; onBack: () => void }) {
             <div className="space-y-1">
               <div className="flex flex-wrap justify-between gap-2 text-sm text-[var(--muted)]">
                 <span>{t("Question")} {index + 1} / {practiceQuestionCount}</span>
-                <span>{t("Questions answered")} · {answered}</span>
+                <span>{t("Questions answered")} - {answered}</span>
               </div>
               <progress aria-label={t("Questions answered")} className="block h-2 w-full accent-[var(--violet)]" value={answered} max={practiceQuestionCount} />
             </div>

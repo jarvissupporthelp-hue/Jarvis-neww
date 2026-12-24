@@ -90,7 +90,7 @@ function Timetable({ items, day }: { items: Event[]; day: string }) {
 
   return <Card title={daily ? "Daily timetable" : "Weekly timetable"}>
     <p className="font-semibold">ՀԱՄԱԿԱՐԳՉԱՅԻՆ ԳԻՏՈՒԹՅՈՒՆ (ինֆորմատիկա) / Computer Science</p>
-    <p className="text-sm">{"Year 3 · 2026–2027 · Semester 1 ·"} {computerScienceWeekLabel} {"· Asia/Yerevan"}</p>
+    <p className="text-sm">{"Year 3 - 2026–2027 - Semester 1 -"} {computerScienceWeekLabel} {"- Asia/Yerevan"}</p>
     <div className="flex flex-wrap items-center gap-3">
       <button className={button} type="button" aria-pressed={!daily} onClick={() => setDaily(false)}>Week</button>
       <button className={button} type="button" aria-pressed={daily} onClick={() => setDaily(true)}><UiText value="Day"/></button>
@@ -210,10 +210,10 @@ function Assignments({ role, schedule }: { role: Role; schedule: ReturnType<type
     const near = schedule.assignments.some((other) => other.id !== item.id && Math.abs(Date.parse(other.due) - Date.parse(item.due)) <= 86_400_000);
     const examPeriod = item.due.slice(0, 10) >= schedule.exams[0].start.slice(0, 10) && item.due.slice(0, 10) <= schedule.exams.at(-1)!.end.slice(0, 10);
     return <Card title={item.title} key={item.id}>
-      <p>{item.course} {"· Due"} {dateLabel(item.due)}</p>
+      <p>{item.course} {"- Due"} {dateLabel(item.due)}</p>
       <div className="flex flex-wrap gap-2"><Badge>{submission?.score ? "Graded" : submission ? "Submitted" : "Open"}</Badge>
         {near && <Badge warning>Another deadline within 24 hours</Badge>}{examPeriod && <Badge warning>During exam period</Badge>}</div>
-      {submission && <div className="space-y-1"><p>{submission.text}</p>{submission.file && <p>{"File selected:"} {submission.file}</p>}{submission.score && <p>{"Score:"} {submission.score}/20 · {submission.feedback}</p>}</div>}
+      {submission && <div className="space-y-1"><p>{submission.text}</p>{submission.file && <p>{"File selected:"} {submission.file}</p>}{submission.score && <p>{"Score:"} {submission.score}/20 - {submission.feedback}</p>}</div>}
       {role === "student" && <form className="grid gap-3" onSubmit={(event) => {
         event.preventDefault();
         const fields = new FormData(event.currentTarget);
@@ -270,7 +270,7 @@ function Gradebook({ published, publish }: { published: Published; publish: (val
         if (!edit.value || (previous !== null && decimal(previous) === decimal(edit.value))) continue;
         if (previous !== null && !edit.reason) { setNotice("A reason is required to change a published score."); return; }
         updates[key] = edit.value;
-        history.push(`${new Date().toISOString()} · ${course.code} · ${component.name} · ${previous ?? "Unpublished"} → ${edit.value}${edit.reason ? " · " + edit.reason : ""}`);
+        history.push(`${new Date().toISOString()} - ${course.code} - ${component.name} - ${previous ?? "Unpublished"} → ${edit.value}${edit.reason ? " - " + edit.reason : ""}`);
       }
       publish(updates); setAudit(history); setDrafts(next); setNotice("Scores published to the student view.");
     }} className="space-y-4" key={selected}>
@@ -291,9 +291,9 @@ const managementSeed: Record<string, string[]> = {
   Semesters: semesters,
   Modules: exampleModules.map((module) => module.name),
   Courses: courses.map((course) => course.title),
-  Timetable: ["Numerical Methods · 10:00", "French · Cancelled"],
+  Timetable: ["Numerical Methods - 10:00", "French - Cancelled"],
   Exams: ["Algorithms final", "Architecture final"],
-  Enrollments: ["Demo Student · Applied Mathematics and Computer Science"],
+  Enrollments: ["Demo Student - Applied Mathematics and Computer Science"],
 };
 
 function Management() {
@@ -357,12 +357,12 @@ export function AcademicsWorkspace({ page, code, initialDate }: { page: string; 
     if (!allowed.some((entry) => entry.key === page) || (code && !course)) return <p role="alert">This section is unavailable for your demo role.</p>;
     switch (page) {
       case "courses": return course ? <Card title={course.title}>
-        <p>{course.code} · {course.ects && `${course.ects} ECTS · `}{courseLecturer(course.code)}</p>
+        <p>{course.code} - {course.ects && `${course.ects} ECTS - `}{courseLecturer(course.code)}</p>
         <p>{"Develop practical and theoretical skills in"} {course.title.toLowerCase()} {"through lectures and assessed coursework."}</p>
-        <h3 className="font-semibold">Syllabus</h3><ul>{course.components.map((item) => <li key={item.name}>{item.name} · {formatGrade(decimal(item.weight) * 100n, decimal("1"))}%</li>)}</ul>
+        <h3 className="font-semibold">Syllabus</h3><ul>{course.components.map((item) => <li key={item.name}>{item.name} - {formatGrade(decimal(item.weight) * 100n, decimal("1"))}%</li>)}</ul>
         <h3 className="font-semibold">Schedule</h3><Events items={schedule.timetable.filter((item) => item.course === code)} />
       </Card> : <div className="grid gap-3 sm:grid-cols-2">{visibleCourses.map((item) => <Card key={item.code} title={item.title}>
-        <p>{item.code} · {item.ects && `${item.ects} ECTS · `}{courseLecturer(item.code)}</p><Link className="underline" href={`/academics/demo/courses/${item.code}`}>Open course</Link>
+        <p>{item.code} - {item.ects && `${item.ects} ECTS - `}{courseLecturer(item.code)}</p><Link className="underline" href={`/academics/demo/courses/${item.code}`}>Open course</Link>
       </Card>)}</div>;
       case "timetable": return <Timetable key={initialDate} items={schedule.timetable} day={initialDate ?? schedule.day} />;
       case "exams": return <div className="grid gap-4 sm:grid-cols-2">{schedule.exams.map((item) => {
@@ -385,7 +385,7 @@ export function AcademicsWorkspace({ page, code, initialDate }: { page: string; 
       default: return role === "student" ? <div className="grid gap-4 lg:grid-cols-3">
         <Card title="My Day">
           <p className="font-semibold">Computer Science</p>
-          <p className="text-sm">{"Year 3 · Semester 1 ·"} {computerScienceWeekLabel}</p>
+          <p className="text-sm">{"Year 3 - Semester 1 -"} {computerScienceWeekLabel}</p>
           <p className="text-sm">{"Selected date:"} {selectedDate}</p>
           <Events items={schedule.timetable.filter((item) => item.start.startsWith(selectedDate))} />
         </Card>
@@ -398,7 +398,7 @@ export function AcademicsWorkspace({ page, code, initialDate }: { page: string; 
   };
   return <main className="mx-auto max-w-7xl space-y-6 px-4 py-8 sm:px-8">
     <header className="flex flex-wrap items-start justify-between gap-4">
-      <div><Link href="/" className="text-sm font-semibold underline"><UiText value="JARVIS home"/></Link><h1 className="mt-2 text-4xl font-semibold"><UiText value="Academics"/></h1><p className="mt-1">{t("Demo data")} · Asia/Yerevan</p></div>
+      <div><Link href="/" className="text-sm font-semibold underline"><UiText value="JARVIS home"/></Link><h1 className="mt-2 text-4xl font-semibold"><UiText value="Academics"/></h1><p className="mt-1">{t("Demo data")} - Asia/Yerevan</p></div>
       <label className="grid gap-1 text-sm">{t("Demo role")}
         <select className={field} value={role} onChange={(event) => {
           const next = event.target.value as Role;

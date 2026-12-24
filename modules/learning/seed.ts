@@ -549,6 +549,6 @@ export const learningCourses = decks.map(({ code, title, entries }) => ({
     const choices = [wrong1, wrong2];
     const answer = index % 3;
     choices.splice(answer, 0, why);
-    return { id: `${code}:${index + 1}`, topic, text, choices, answer, why, source: `JARVIS study deck · ${title} · ${topic}` };
+    return { id: `${code}:${index + 1}`, topic, text, choices, answer, why, source: `JARVIS study deck - ${title} - ${topic}` };
   }),
 }));

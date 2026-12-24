@@ -1,4 +1,5 @@
 "use client";
+import { displayLabel } from "@/lib/display-label";
 import { InterfaceLanguage, UiText, useInterfaceCopy } from "@/app/components/interface-language";
 
 
@@ -83,7 +84,7 @@ export function StudentDashboard({ getToken }: { getToken: () => Promise<string 
   return <section className="ui-overview" aria-labelledby="student-dashboard-heading">
     <header className="ui-overview-header">
       <div>
-        <span className="ui-kicker">{t("YOUR WORKSPACE")} <span className="ui-kicker-dot">·</span> {dateLabel(data.date, language)}</span>
+        <span className="ui-kicker">{t("YOUR WORKSPACE")} <span className="ui-kicker-dot">-</span> {dateLabel(data.date, language)}</span>
         <h2 id="student-dashboard-heading">{t("Good to see you,")} {firstName}<span className="ui-title-dot">.</span></h2>
         <p>{t("Here is what is happening across your studies.")}</p>
       </div>
@@ -154,7 +155,7 @@ export function StudentDashboard({ getToken }: { getToken: () => Promise<string 
             </div>
             <div className="ui-deadline-copy">
               <details><summary>{item.title}</summary><p>{item.brief}</p></details>
-              <span>{item.offering.course.name} · {item.due_at.slice(0,5)}</span>
+              <span>{item.offering.course.name} - {item.due_at.slice(0,5)}</span>
             </div>
           </li>
         ))}</ul> : <div className="ui-empty-block"><strong>{t("All caught up")}</strong><p>{t("No published deadlines coming up.")}</p></div>}
@@ -167,7 +168,7 @@ export function StudentDashboard({ getToken }: { getToken: () => Promise<string 
           const percentage = plan.scheduled ? Math.min(100, Math.max(0, Math.round(plan.completed / plan.scheduled * 100))) : 0;
           return <li key={plan.id}>
             <div><strong>{plan.course_name}</strong><span>{plan.completed} / {plan.scheduled} {t("sessions")}</span></div>
-            <div className="ui-progress-meter" role="progressbar" aria-label={`${plan.course_name} · ${t("Completed")}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percentage}>
+            <div className="ui-progress-meter" role="progressbar" aria-label={`${plan.course_name} - ${t("Completed")}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={percentage}>
               <span style={{width: percentage + "%"}} />
             </div>
             <small>{t("Exam")} {dateLabel(plan.exam_date, language, false)}</small>
@@ -182,7 +183,7 @@ export function StudentDashboard({ getToken }: { getToken: () => Promise<string 
       {data.courses.length ? <ul className="ui-course-tiles">
         {data.courses.map((course) => <li key={course.id}>
           <span className="ui-course-avatar" aria-hidden="true">{course.code.slice(0,2).toUpperCase()}</span>
-          <span><strong><Link href={`/academics/courses/${course.id}`}>{course.name}</Link></strong><small>{course.code} · {course.semester}</small></span>
+          <span><strong><Link href={`/academics/courses/${course.id}`}>{course.name}</Link></strong><small>{course.code} - {displayLabel(course.semester)}</small></span>
         </li>)}
       </ul> : <div className="ui-empty-block"><strong>{t("No courses enrolled")}</strong><p>{t("Contact your university administrator about course access.")}</p></div>}
     </section>

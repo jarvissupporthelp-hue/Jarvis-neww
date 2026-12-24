@@ -287,8 +287,8 @@ function MatrixTheory() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="glass rounded-xl p-6">
           <h3 className="font-bold text-white mb-4">Linear Transformations</h3>
-          <p className="text-sm text-[var(--text-secondary)]">A 2×2 matrix A represents a linear transformation of the plane. Every point [x, y] maps to A·[x, y].</p>
-          <div className="glass rounded-lg p-3 font-mono text-xs text-[#10B981] mt-3">[a b; c d] · [x; y] = [ax+by; cx+dy]</div>
+          <p className="text-sm text-[var(--text-secondary)]">A 2×2 matrix A represents a linear transformation of the plane. Every point [x, y] maps to A × [x, y].</p>
+          <div className="glass rounded-lg p-3 font-mono text-xs text-[#10B981] mt-3">[a b; c d] × [x; y] = [ax+by; cx+dy]</div>
         </div>
         <div className="glass rounded-xl p-6">
           <h3 className="font-bold text-white mb-4">Eigenvalues & Eigenvectors</h3>

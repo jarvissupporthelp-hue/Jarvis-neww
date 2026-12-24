@@ -82,9 +82,9 @@ function Opportunities({ profile, save, pending }: { profile: Profile; save: Sav
     </div>
     <p role="status" className="text-sm text-slate-600">{items.length} {"sample opportunities"}</p>
     <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{items.map((job) => <li className={`${panel} flex flex-col gap-3`} key={job.id}>
-      <p className="text-xs font-semibold uppercase tracking-wide text-[#305f4a]">{job.type} · {job.location}</p>
+      <p className="text-xs font-semibold uppercase tracking-wide text-[#305f4a]">{job.type} - {job.location}</p>
       <div><h2 className="text-lg font-semibold"><Link href={`/career/${job.id}`} className="hover:underline">{job.title}</Link></h2>
-      <p className="text-sm text-slate-600">{job.employer} {"· Due"} {date(job.deadline)}</p></div>
+      <p className="text-sm text-slate-600">{job.employer} {"- Due"} {date(job.deadline)}</p></div>
       <div className="flex flex-wrap gap-2">{job.requirements.map((item) => <span key={item} className="rounded-full bg-slate-100 px-2 py-1 text-xs">{item}</span>)}</div>
       <button className={`${secondary} mt-auto w-fit`} disabled={pending || !!profile.applications[job.id]} onClick={() => void save({ action: "application", id: job.id, stage: "saved" })}>
         <UiText value={profile.applications[job.id] ? "On your board" : "Save opportunity"}/>
@@ -99,8 +99,8 @@ function Job({ job, profile, save, pending }: { job: Posting; profile: Profile; 
   return <section className="space-y-4">
     <Link className={secondary} href="/career">All opportunities</Link>
     <article className={panel}>
-      <p className="text-sm font-semibold text-[#305f4a]">{job.type} · {job.location} {"· Sample posting"}</p>
-      <h2 className="mt-2 text-3xl font-semibold">{job.title}</h2><p>{job.employer} {"· Due"} {date(job.deadline)}</p>
+      <p className="text-sm font-semibold text-[#305f4a]">{job.type} - {job.location} {"- Sample posting"}</p>
+      <h2 className="mt-2 text-3xl font-semibold">{job.title}</h2><p>{job.employer} {"- Due"} {date(job.deadline)}</p>
       <p className="my-4">{job.description}</p>
       <h3 className="font-semibold">Requirements</h3><ul className="my-2 list-disc pl-5">{job.requirements.map((item) => <li key={item}>{item}</li>)}</ul>
       <div className="mt-4 flex flex-wrap gap-2"><button className={primary} disabled={pending || !!profile.applications[job.id]} onClick={() => void save({ action: "application", id: job.id, stage: "saved" })}>
@@ -130,7 +130,7 @@ function Board({ profile, save, pending }: { profile: Profile; save: Save; pendi
         <label className="block">Stage<select name="stage" className={field} defaultValue={value.stage}>{stages.map((item) => <option key={item}>{item}</option>)}</select></label>
         <label className="block"><UiText value="Notes"/><textarea name="notes" className={field} rows={2} maxLength={2500} defaultValue={value.notes} /></label>
         <button className={secondary} disabled={pending}>Save update</button>
-        <details><summary className="cursor-pointer text-sm">Stage history</summary><ul className="text-sm">{value.history.map(({ stage, at }, index) => <li key={index} className="capitalize">{stage} · {date(at)}</li>)}</ul></details>
+        <details><summary className="cursor-pointer text-sm">Stage history</summary><ul className="text-sm">{value.history.map(({ stage, at }, index) => <li key={index} className="capitalize">{stage} - {date(at)}</li>)}</ul></details>
       </form>)}
     </div>)}</div>
     {!Object.keys(profile.applications).length && <p>Save an opportunity to start your board.</p>}
@@ -266,13 +266,13 @@ function Portfolio({ profile, completed, save, pending, demo }: { profile: Profi
     <section className={`${panel} space-y-4`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div><h3 className="text-xl font-semibold">{pathway.title}</h3><p className="text-sm text-slate-600">{pathway.description}</p></div>
-        <p className="rounded-full bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-900">{count} {"of"} {requirements.length} {"complete ·"} {evidenced} {"with evidence"}</p>
+        <p className="rounded-full bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-900">{count} {"of"} {requirements.length} {"complete -"} {evidenced} {"with evidence"}</p>
       </div>
       {"qualifications" in pathway && <p className="rounded-xl bg-slate-50 p-3 text-sm">{pathway.qualifications}</p>}
       {demo && <p className="text-sm text-slate-600">Your checklist is saved in this browser. Sign in to track skills in your Career profile.</p>}
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {requirements.map(({ name, description, priority, evidence }) => <li key={name} className={`rounded-xl border p-4 ${skill === name ? "border-emerald-700 bg-emerald-50" : "border-slate-200"}`}>
-          <p className="text-xs font-semibold text-slate-600">{priority} · {evidence.score}{"% evidence"}</p>
+          <p className="text-xs font-semibold text-slate-600">{priority} - {evidence.score}{"% evidence"}</p>
           <h4 className="mt-1 font-semibold">{name}</h4><p className="mt-1 text-sm">{description}</p>
           <label className="mt-3 flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={tracked.has(name)} disabled={pending} onChange={(event) => toggleSkill(name, event.target.checked)} /><UiText value={tracked.has(name) ? "Complete" : "Mark complete"}/></label>
           <button type="button" aria-pressed={skill === name} className={`${secondary} mt-3`} onClick={() => { setSelectedSkill(name); setMessage(""); }}>View evidence</button>
@@ -284,10 +284,10 @@ function Portfolio({ profile, completed, save, pending, demo }: { profile: Profi
       <h3 className="text-xl font-semibold">{skill} {"evidence"}</h3>
       <label className="flex items-center gap-2 font-semibold"><input type="checkbox" checked={tracked.has(skill)} disabled={pending} onChange={(event) => toggleSkill(skill, event.target.checked)} /><UiText value={tracked.has(skill) ? "Complete" : "Mark skill complete"}/></label>
       <p className="text-sm text-slate-600">{"Completion is self-reported. Evidence score:"} {result.score}%.</p>
-      <p className="text-sm text-slate-600">Course evidence 40% · Project 30% · Verified sample 30%</p>
+      <p className="text-sm text-slate-600">Course evidence 40% - Project 30% - Verified sample 30%</p>
       <div className="grid gap-3 md:grid-cols-3">
         <div><h3 className="font-semibold">Course → Skill</h3><p>{result.courses.join(", ") || "No completed course evidence"}</p><p>{skill}</p></div>
-        <div><h3 className="font-semibold">Skill → Project</h3>{result.work.map((project) => <p key={project.id}>{project.title} {"· Level"} {project.level}</p>)}</div>
+        <div><h3 className="font-semibold">Skill → Project</h3>{result.work.map((project) => <p key={project.id}>{project.title} {"- Level"} {project.level}</p>)}</div>
         <div><h3 className="font-semibold">Project → Work sample</h3>{result.work.map((project) => <WorkSample key={project.id} project={project} />)}</div>
       </div>
       {result.missing.length > 0 && <ul className="list-disc pl-5 text-sm">{result.missing.map((item) => <li key={item}>{item}</li>)}</ul>}
@@ -304,7 +304,7 @@ function Portfolio({ profile, completed, save, pending, demo }: { profile: Profi
     <form key={skill} className={`${panel} grid gap-3 sm:grid-cols-2`} onSubmit={(event) => void submit(event)}>
       <h3 className="font-semibold sm:col-span-2">{"Add a project using"} {skill}</h3>
       <label>Project title<input className={field} required name="title" maxLength={120} /></label>
-      <label>Skill level<select className={field} name="level" defaultValue="2"><option value="1">1 · Learning</option><option value="2">2 · Can apply</option><option value="3">3 · Can work independently</option></select></label>
+      <label>Skill level<select className={field} name="level" defaultValue="2"><option value="1">1 - Learning</option><option value="2">2 - Can apply</option><option value="3">3 - Can work independently</option></select></label>
       <label>Work sample or repository URL<input className={field} name="link" type="url" maxLength={500} /></label>
       <label>Work sample file (up to 200 KB)<input className={field} name="sample" type="file" /></label>
       <button className={`${primary} w-fit`} disabled={pending}>Add project</button>
@@ -362,10 +362,10 @@ export function CareerWorkspace({ initialJob }: { initialJob?: string }) {
     {section === "Review" && review && <section className="space-y-3"><h2 className="text-xl font-semibold">Review work samples and mentoring requests</h2>
       {!review.length && <p>Nothing to review.</p>}
       {review.map(({ userId, projects, requests }) => <div className={`${panel} space-y-3`} key={userId}>
-        {projects.map((project) => <article key={project.id} className="space-y-2 border-b pb-3"><h3 className="font-semibold">{project.title} · {project.skill}</h3>
+        {projects.map((project) => <article key={project.id} className="space-y-2 border-b pb-3"><h3 className="font-semibold">{project.title} - {project.skill}</h3>
           <WorkSample project={project} /><button className={primary} disabled={pending} onClick={() => void save({ action: "verify", userId, id: project.id })}>Verify sample</button>
         </article>)}
-        {requests.map((item) => <article key={item.id} className="space-y-2"><h3 className="font-semibold">{mentors.find(({ id }) => id === item.mentorId)?.name} · {item.status}</h3><p className="whitespace-pre-wrap break-words">{item.message}</p>
+        {requests.map((item) => <article key={item.id} className="space-y-2"><h3 className="font-semibold">{mentors.find(({ id }) => id === item.mentorId)?.name} - {item.status}</h3><p className="whitespace-pre-wrap break-words">{item.message}</p>
           {item.status === "pending" && <div className="flex gap-2">{(["accepted", "declined"] as const).map((status) => <button key={status} className={secondary} disabled={pending} onClick={() => void save({ action: "respond", userId, id: item.id, status })}><UiText value={status === "accepted" ? "Accept" : "Decline"}/></button>)}</div>}
         </article>)}
       </div>)}

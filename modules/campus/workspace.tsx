@@ -92,7 +92,7 @@ export function CampusWorkspace() {
           <label>Student account ID <input required className={input} name="borrower" /></label>
           <button className={`${button} w-fit`} disabled={pending}>Record loan</button>
         </form>
-        {data.loans.map((item) => <div key={item.id} className="flex justify-between gap-3 border-t py-3"><p>{title(item.resourceId)} · {item.returnedAt ? "Returned" : `Due ${format.format(new Date(item.dueAt))}`}</p>
+        {data.loans.map((item) => <div key={item.id} className="flex justify-between gap-3 border-t py-3"><p>{title(item.resourceId)} - {item.returnedAt ? "Returned" : `Due ${format.format(new Date(item.dueAt))}`}</p>
           {!item.returnedAt && <button className={button} disabled={pending} onClick={() => void act({ action: "return", id: item.id })}>Mark returned</button>}
         </div>)}
       </div>

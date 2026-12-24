@@ -138,7 +138,7 @@ export function Timetable({ getToken, admin, personal }: {
       <header className="ui-calendar-header">
         <div><span className="ui-kicker">YOUR ACADEMIC WEEK</span>
           <h2>{admin ? "Timetable management" : personal ? "My calendar" : "Teaching timetable"}</h2>
-          <p>Classes, deadlines and personal events · All times in Yerevan (GMT+4)</p>
+          <p>Classes, deadlines and personal events - All times in Yerevan (GMT+4)</p>
         </div>
         {personal && <button type="button" className="ui-action-primary" onClick={() => { setEventId(""); setEventEditorOpen(true); }}>
           <span aria-hidden="true">＋</span> Add event
@@ -206,9 +206,9 @@ export function Timetable({ getToken, admin, personal }: {
                     </> : <>
                       <strong>{entry.source === "official" ? entry.item.course : entry.item.title}</strong>
                       <p>{entry.item.starts_at.slice(0,5)} – {entry.item.ends_at.slice(0,5)}
-                        {entry.source === "official" && entry.item.room ? " · "+entry.item.room : ""}
+                        {entry.source === "official" && entry.item.room ? " - "+entry.item.room : ""}
                       </p>
-                      {entry.source === "official" && <p>{entry.item.student_group} · {entry.item.lecturer}</p>}
+                      {entry.source === "official" && <p>{entry.item.student_group} - {entry.item.lecturer}</p>}
                       {entry.source === "study" && entry.item.completed_at && <span className="ui-agenda-completed"><UiText value="Completed"/></span>}
                       {admin && entry.source === "official" && <button type="button" className="ui-text-action" disabled={busy}
                         onClick={() => {setSelected(entry.item.id);setOffering(entry.item.offering_id);setMessage("");}}>Edit lesson</button>}

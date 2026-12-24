@@ -9,7 +9,7 @@ export function formatCoursePdfSearch(results: CoursePdfSearchResult) {
     : "No matching passages in your searchable course PDFs."];
   for (const { title, page, excerpt } of results.matches) {
     const quote = excerpt.replaceAll("[[[", "").replaceAll("]]]", "");
-    sections.push(`${title} · Page ${page}\n“${quote}”`);
+    sections.push(`${title} - Page ${page}\n“${quote}”`);
   }
   if (results.unavailable) {
     sections.push(`JARVIS couldn’t search ${results.unavailable} course PDF(s) that haven’t been indexed. You can still open them in Course resources.`);

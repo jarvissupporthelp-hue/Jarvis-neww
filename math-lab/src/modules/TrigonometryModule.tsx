@@ -202,7 +202,7 @@ export default function TrigonometryModule() {
     ctx.lineWidth = 1;
     ctx.beginPath(); ctx.roundRect(10, 10, 240, 35, 7); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#10B981'; ctx.font = '12px JetBrains Mono, monospace';
-    ctx.fillText(`f(x) = ${A.toFixed(2)}·sin(${frequency.toFixed(2)}x${phase >= 0 ? '-' : '+'}${Math.abs(phase).toFixed(2)})`, 18, 32);
+    ctx.fillText(`f(x) = ${A.toFixed(2)} × sin(${frequency.toFixed(2)}x${phase >= 0 ? '-' : '+'}${Math.abs(phase).toFixed(2)})`, 18, 32);
     ctx.restore();
   }, [amplitude, frequency, phase, mode]);
 
@@ -310,7 +310,7 @@ function TrigTheory() {
         <div className="glass rounded-xl p-6 md:col-span-3">
           <h3 className="font-bold text-white mb-4">Key Identities</h3>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-            {['sin²x + cos²x = 1', 'sin(2x) = 2sin(x)cos(x)', 'cos(2x) = cos²x - sin²x', 'e^(ix) = cos(x) + i·sin(x)'].map(id => (
+            {['sin²x + cos²x = 1', 'sin(2x) = 2sin(x)cos(x)', 'cos(2x) = cos²x - sin²x', 'e^(ix) = cos(x) + i × sin(x)'].map(id => (
               <div key={id} className="glass rounded-lg p-3 font-mono text-xs text-[#06B6D4]">{id}</div>
             ))}
           </div>

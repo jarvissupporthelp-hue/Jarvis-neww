@@ -206,7 +206,7 @@ export const StoichiometryBalancer: React.FC<ActiveGameRenderProps> = ({
                   </span>
                 </div>
                 <div className="font-mono text-xs text-slate-300 tabular-nums mt-1.5">
-                  {"L:"} {row.left} {"· R:"} {row.right}
+                  {"L:"} {row.left} {"- R:"} {row.right}
                 </div>
               </div>
             ))}

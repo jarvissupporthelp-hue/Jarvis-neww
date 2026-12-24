@@ -30,7 +30,7 @@ export function evalGate(type: GateType, x: number, y: number): number {
 const CHALLENGES_BY_TIER: Record<'Standard' | 'Honors' | 'Olympiad', CircuitChallenge[]> = {
   Standard: [
     {
-      title: 'Stage 1 · Half-Adder Carry & Sum',
+      title: 'Stage 1 - Half-Adder Carry & Sum',
       description: 'Configure Gate 1 (inputs A, B) and Gate 2 (inputs G1, C) so the circuit outputs 1 ONLY when A=1, B=0, and C=1.',
       inputs: { A: 1, B: 0, C: 1 },
       targetOut: 1,
@@ -43,7 +43,7 @@ const CHALLENGES_BY_TIER: Record<'Standard' | 'Honors' | 'Olympiad', CircuitChal
       hint: 'XOR outputs 1 when inputs differ; AND requires both inputs to be 1.',
     },
     {
-      title: 'Stage 2 · Fault-Tolerant Sensor Gate',
+      title: 'Stage 2 - Fault-Tolerant Sensor Gate',
       description: 'Output 1 if at least one of A or B is active (1), AND safety line C is active (1).',
       inputs: { A: 0, B: 1, C: 1 },
       targetOut: 1,
@@ -57,7 +57,7 @@ const CHALLENGES_BY_TIER: Record<'Standard' | 'Honors' | 'Olympiad', CircuitChal
       hint: 'Use OR on sensors A and B, then combine with C using AND.',
     },
     {
-      title: 'Stage 3 · Active-Low Interlock',
+      title: 'Stage 3 - Active-Low Interlock',
       description: 'Output 1 unless both A and B are 1 simultaneously while C is 1. Specifically, match the full test vector.',
       inputs: { A: 1, B: 1, C: 1 },
       targetOut: 0,
@@ -71,7 +71,7 @@ const CHALLENGES_BY_TIER: Record<'Standard' | 'Honors' | 'Olympiad', CircuitChal
       hint: 'NAND(A, B) blocks only when both A and B are 1; AND with C gates the output.',
     },
     {
-      title: 'Stage 4 · 3-Input Odd Parity',
+      title: 'Stage 4 - 3-Input Odd Parity',
       description: 'Build an odd-parity detector: output 1 whenever an odd number of inputs (A, B, C) are 1.',
       inputs: { A: 1, B: 1, C: 1 },
       targetOut: 1,
@@ -87,7 +87,7 @@ const CHALLENGES_BY_TIER: Record<'Standard' | 'Honors' | 'Olympiad', CircuitChal
   ],
   Honors: [
     {
-      title: 'Stage 1 · Inhibited Signal Latch',
+      title: 'Stage 1 - Inhibited Signal Latch',
       description: 'Output 1 only when A and B are both 0, and C is 1.',
       inputs: { A: 0, B: 0, C: 1 },
       targetOut: 1,
@@ -101,7 +101,7 @@ const CHALLENGES_BY_TIER: Record<'Standard' | 'Honors' | 'Olympiad', CircuitChal
       hint: 'NOR(A, B) is 1 exclusively when A=0 and B=0.',
     },
     {
-      title: 'Stage 2 · Majority-Disagreement',
+      title: 'Stage 2 - Majority-Disagreement',
       description: 'Output 1 when A=B (both 0 or both 1) is FALSE, and C is 0.',
       inputs: { A: 1, B: 0, C: 0 },
       targetOut: 1,
@@ -115,7 +115,7 @@ const CHALLENGES_BY_TIER: Record<'Standard' | 'Honors' | 'Olympiad', CircuitChal
       hint: 'Wait—check when Gate 2 should output 1 if C=0 and Gate1=1: try NOR or XOR.',
     },
     {
-      title: 'Stage 3 · Universal NAND Synthesis',
+      title: 'Stage 3 - Universal NAND Synthesis',
       description: 'Using only NAND and OR, output 0 when A=1, B=1, C=1, and output 1 when A=0, B=1, C=0.',
       inputs: { A: 0, B: 1, C: 0 },
       targetOut: 1,
@@ -129,7 +129,7 @@ const CHALLENGES_BY_TIER: Record<'Standard' | 'Honors' | 'Olympiad', CircuitChal
       hint: 'NAND(A,B) is 0 when A=1,B=1; OR with C=0 stays 0, wait test vectors!',
     },
     {
-      title: 'Stage 4 · Bus Contention Guard',
+      title: 'Stage 4 - Bus Contention Guard',
       description: 'Output 1 when (A NOR B) and C differ (one is 1 and the other is 0).',
       inputs: { A: 0, B: 0, C: 0 },
       targetOut: 1,
@@ -145,8 +145,8 @@ const CHALLENGES_BY_TIER: Record<'Standard' | 'Honors' | 'Olympiad', CircuitChal
   ],
   Olympiad: [
     {
-      title: 'Stage 1 · Dual-Inversion Logic',
-      description: 'Synthesize ~(A · B) ⊕ C across all 4 verification vectors.',
+      title: 'Stage 1 - Dual-Inversion Logic',
+      description: 'Synthesize ~(A ∧ B) ⊕ C across all 4 verification vectors.',
       inputs: { A: 1, B: 1, C: 1 },
       targetOut: 1,
       truthTestVectors: [
@@ -159,7 +159,7 @@ const CHALLENGES_BY_TIER: Record<'Standard' | 'Honors' | 'Olympiad', CircuitChal
       hint: 'NAND(A,B) followed by XOR with C.',
     },
     {
-      title: 'Stage 2 · Equivalence Multiplex',
+      title: 'Stage 2 - Equivalence Multiplex',
       description: 'Synthesize (A ⊕ B) NOR C across all verification vectors.',
       inputs: { A: 0, B: 0, C: 0 },
       targetOut: 1,
@@ -173,8 +173,8 @@ const CHALLENGES_BY_TIER: Record<'Standard' | 'Honors' | 'Olympiad', CircuitChal
       hint: 'XOR detects difference; NOR inverts when C is 0.',
     },
     {
-      title: 'Stage 3 · De Morgan Gate Match',
-      description: 'Synthesize ~(A + B) · C without NOT gates.',
+      title: 'Stage 3 - De Morgan Gate Match',
+      description: 'Synthesize ~(A + B) ∧ C without NOT gates.',
       inputs: { A: 0, B: 0, C: 1 },
       targetOut: 1,
       truthTestVectors: [
@@ -187,7 +187,7 @@ const CHALLENGES_BY_TIER: Record<'Standard' | 'Honors' | 'Olympiad', CircuitChal
       hint: 'De Morgan: ~(A + B) = NOR(A, B).',
     },
     {
-      title: 'Stage 4 · Conditional Bus Suppress',
+      title: 'Stage 4 - Conditional Bus Suppress',
       description: 'Synthesize (A + B) NAND C across all verification vectors.',
       inputs: { A: 1, B: 0, C: 1 },
       targetOut: 0,
@@ -205,7 +205,7 @@ const CHALLENGES_BY_TIER: Record<'Standard' | 'Honors' | 'Olympiad', CircuitChal
 
 // Fix Honors Stage 2 & 3 truth vectors so they have exact unique solutions
 CHALLENGES_BY_TIER.Honors[1] = {
-  title: 'Stage 2 · Exclusive Gate Suppression',
+  title: 'Stage 2 - Exclusive Gate Suppression',
   description: 'Output 1 only when A and B differ AND C is 1.',
   inputs: { A: 1, B: 0, C: 1 },
   targetOut: 1,
@@ -220,7 +220,7 @@ CHALLENGES_BY_TIER.Honors[1] = {
 };
 
 CHALLENGES_BY_TIER.Honors[2] = {
-  title: 'Stage 3 · Inverted Product Gate',
+  title: 'Stage 3 - Inverted Product Gate',
   description: 'Compute NAND(A, B) OR C across all test vectors.',
   inputs: { A: 1, B: 1, C: 0 },
   targetOut: 0,

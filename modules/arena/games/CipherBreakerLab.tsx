@@ -98,13 +98,13 @@ export const CipherBreakerLab: React.FC<ActiveGameRenderProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <div className="text-xs font-mono text-sky-400">
-            {"CIPHER"} {idx + 1} {"OF"} {challenges.length} · {challenge.mode} {"Mode"}
+            {"CIPHER"} {idx + 1} {"OF"} {challenges.length} - {challenge.mode} {"Mode"}
           </div>
           <h2 className="font-display text-lg sm:text-xl font-bold text-slate-50 mt-0.5">
             {challenge.title}
           </h2>
           <p className="text-sm text-slate-300 mt-1">
-            Use the frequency distribution (English top letters: E, T, A, O, I, N) to deduce encryption key E(x) = (a·x + b) mod 26.
+            Use the frequency distribution (English top letters: E, T, A, O, I, N) to deduce encryption key E(x) = (a × x + b) mod 26.
           </p>
         </div>
         <div className="font-mono text-xs bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-slate-300 shrink-0">

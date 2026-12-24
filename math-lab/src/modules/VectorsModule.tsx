@@ -208,7 +208,7 @@ export default function VectorsModule() {
             <GlassPanel title="Operations" accentColor="#F59E0B">
               <div className="space-y-2 text-sm">
                 <div className="glass rounded-lg p-3">
-                  <div className="text-xs text-[var(--text-muted)] mb-1">Dot Product A·B</div>
+                  <div className="text-xs text-[var(--text-muted)] mb-1">Dot Product ⟨A, B⟩</div>
                   <div className="font-mono text-[#F59E0B] text-sm">{dot.toFixed(4)}</div>
                 </div>
                 <div className="glass rounded-lg p-3">
@@ -264,7 +264,7 @@ function VectorTheory() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="glass rounded-xl p-6">
           <h3 className="font-bold text-white mb-4">Dot Product</h3>
-          <div className="glass rounded-lg p-3 font-mono text-xs text-[#3B82F6] mb-3">A·B = |A||B|cos(θ)</div>
+          <div className="glass rounded-lg p-3 font-mono text-xs text-[#3B82F6] mb-3">⟨A, B⟩ = |A||B|cos(θ)</div>
           <p className="text-sm text-[var(--text-secondary)]">Measures how much two vectors point in the same direction. Zero when perpendicular.</p>
         </div>
         <div className="glass rounded-xl p-6">
