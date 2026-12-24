@@ -23,5 +23,5 @@ export async function indexCoursePdf(
 ) {
   const pages = await extractCoursePages(bytes).catch(() => []);
   const { data, error } = await client.rpc("save_course_pdf_index", { p_id: id, p_pages: pages });
-  return error ? null : data as "indexed" | "unsearchable";
+  return !error && (data === "indexed" || data === "unsearchable") ? data : null;
 }

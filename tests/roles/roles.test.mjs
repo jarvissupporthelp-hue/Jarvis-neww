@@ -309,3 +309,27 @@ test("academic portal rejects malformed courses and preserves valid course data 
   assert.equal(valid.status,200);
   assert.equal((await valid.json()).assignments[0].title,"Exercise");
 });
+
+test("course PDF API rejects broken rows, corrupt files, and an unconfirmed publication", async () => {
+  const offering="20000000-0000-4000-8000-000000000001";
+  const resource="20000000-0000-4000-8000-000000000002";
+  assert.equal((await call("GET","/api/resources","bad-resource-student-token")).status,503);
+  const badList=await call("GET","/api/resources?course="+offering,"bad-resource-lecturer-token");
+  assert.equal(badList.status,503);
+  const goodList=await call("GET","/api/resources?course="+offering,tokens.lecturer);
+  assert.equal(goodList.status,200);
+  assert.deepEqual(await goodList.json(),{resources:[]});
+  const corrupt=await call("GET","/api/resources?file="+resource,"bad-resource-student-token");
+  assert.equal(corrupt.status,503);
+  assert.match(corrupt.headers.get("cache-control"),/no-store/);
+  const goodFile=await call("GET","/api/resources?file="+resource,tokens.student);
+  assert.equal(goodFile.status,200);
+  assert.equal(goodFile.headers.get("content-type"),"application/pdf");
+  const form=new FormData();
+  form.set("id",resource);form.set("offeringId",offering);form.set("title","Fixture");
+  form.set("pdf",new Blob(["%PDF-1.5\nfixture\n%%EOF\n"],{type:"application/pdf"}),"test.pdf");
+  const upload=await fetch(origin+"/api/resources",{method:"POST",headers:{Authorization:"Bearer bad-resource-lecturer-token"},body:form});
+  assert.equal(upload.status,503);
+  const index=await fetch(origin+"/api/resources",{method:"PATCH",headers:{Authorization:"Bearer bad-resource-lecturer-token","Content-Type":"application/json"},body:JSON.stringify({id:resource})});
+  assert.equal(index.status,503);
+});
