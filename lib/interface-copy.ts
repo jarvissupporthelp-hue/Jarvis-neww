@@ -1,4 +1,8 @@
 export const interfaceCopy: Record<string, readonly [string,string,string]> = {
+  "Renewal could not be confirmed. Refresh your loans before trying again.": ["Չհաջողվեց հաստատել երկարաձգումը։ Թարմացրու փոխառությունները՝ կրկին փորձելուց առաջ։", "Impossible de confirmer la prolongation. Actualisez vos emprunts avant de réessayer.", "Не удалось подтвердить продление. Обновите список выдач перед повторной попыткой."],
+  "Could not refresh your loans. The displayed dates may be outdated.": ["Չհաջողվեց թարմացնել փոխառությունները։ Ցուցադրվող ամսաթվերը կարող են հնացած լինել։", "Impossible d’actualiser vos emprunts. Les dates affichées peuvent être obsolètes.", "Не удалось обновить выдачи. Отображаемые даты могут быть устаревшими."],
+  "Refreshing your loans…": ["Փոխառությունները թարմացվում են…", "Actualisation des emprunts…", "Обновление выдач…"],
+  "Renewing your loan…": ["Փոխառությունը երկարաձգվում է…", "Prolongation de l’emprunt…", "Продление выдачи…"],
   "Could not load this quiz. Please retry.": ["Չհաջողվեց բեռնել թեստը։ Կրկին փորձիր։", "Impossible de charger ce quiz. Réessayez.", "Не удалось загрузить тест. Повторите попытку."],
   "Could not load course quizzes. Please retry.": ["Չհաջողվեց բեռնել դասընթացի թեստերը։ Կրկին փորձիր։", "Impossible de charger les quiz de cours. Réessayez.", "Не удалось загрузить тесты по курсам. Повторите попытку."],
   "Could not score your quiz. Your answers are still here.": ["Չհաջողվեց գնահատել թեստը։ Պատասխաններդ պահպանվել են։", "Impossible de noter le quiz. Vos réponses sont conservées.", "Не удалось оценить тест. Ваши ответы сохранены."],
