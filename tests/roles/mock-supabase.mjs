@@ -3,6 +3,11 @@
 import { createServer } from "node:http";
 
 export const identities = {
+  "bad-study-list-student-token": { id: "10000000-0000-4000-8000-000000000001", role: "student", active: true },
+  "bad-study-rpc-student-token": { id: "10000000-0000-4000-8000-000000000001", role: "student", active: true },
+  "bad-study-write-student-token": { id: "10000000-0000-4000-8000-000000000001", role: "student", active: true },
+  "saved-study-student-token": { id: "10000000-0000-4000-8000-000000000001", role: "student", active: true },
+  "missing-study-student-token": { id: "10000000-0000-4000-8000-000000000001", role: "student", active: true },
   "student-token": { id: "10000000-0000-4000-8000-000000000001", role: "student", active: true },
   "other-student-token": { id: "10000000-0000-4000-8000-000000000006", role: "student", active: true },
   "lecturer-token": { id: "10000000-0000-4000-8000-000000000002", role: "lecturer", active: true },
@@ -52,6 +57,15 @@ export function startMockSupabase(port, { demoPassword } = {}) {
     if (url.pathname === "/rest/v1/profiles") return send(200, (request.headers.accept ?? "").includes("pgrst.object") ? { display_name: "Role Test" } : [{ display_name: "Role Test" }]);
     if (url.pathname === "/rest/v1/course_assignments" && token === "deadline-failure-student-token")
       return send(200, [{ id: "partial-deadline", offering: null }]);
+    if (url.pathname === "/rest/v1/study_sessions") {
+      if (token === "bad-study-list-student-token") return send(200, [{ starts_at: null }]);
+      if (token === "saved-study-student-token") return send(200, [{
+        id: "20000000-0000-4000-8000-000000000002", topic_position: 1, title: "Routing",
+        session_date: "2026-12-24", starts_at: "18:00:00", ends_at: "18:45:00",
+        completed_at: null, confidence_after: null,
+      }]);
+      return send(200, []);
+    }
     if (url.pathname.startsWith("/rest/v1/rpc/")) {
       const rpc = url.pathname.split("/").at(-1);
       let raw = "";
@@ -59,6 +73,16 @@ export function startMockSupabase(port, { demoPassword } = {}) {
       let payload;
       try { payload = raw ? JSON.parse(raw) : {}; } catch { return send(400, {code:"22023",message:"invalid"}); }
       if (token.includes("bad-workspace")) return send(200, null);
+      if (["study_schedule_inputs","study_rebalance_inputs"].includes(rpc)) {
+        if (token === "bad-study-rpc-student-token") return send(200, {topics:null});
+        if (token === "missing-study-student-token") return send(200, null);
+        return send(200, {today:"2026-12-24",currentTime:"16:20:00.123456",examDate:"2026-12-29",
+          minutes:45,start:"17:00:00",end:"20:00:00",studyDays:[1,4],topics:[{position:1,name:"Routing",confidence:2}],busy:[],
+          ...(rpc === "study_rebalance_inputs" ? {saved:[{id:"20000000-0000-4000-8000-000000000002",topicPosition:1,title:"Routing",
+            date:"2026-12-24",start:"18:00:00",end:"18:45:00",movable:true}]} : {})});
+      }
+      if (["confirm_study_schedule","apply_study_rebalance"].includes(rpc))
+        return send(200, token === "bad-study-write-student-token" ? null : 1);
       if (rpc === "student_dashboard") {
         const result = {name:"Fixture Student",date:"2026-12-24",today:[],next:null,courses:[],studyProgress:[]};
         if (token === "slow-workspace-student-token") {

@@ -198,3 +198,35 @@ test("multipart routes bound the complete body before processing files",async ()
     assert.equal(large.headers.get("cache-control"),"private, no-store");
   }
 });
+
+test("study scheduling shows valid previews and saved sessions, but handles invalid backend data", async () => {
+  const schedule = `/api/study-plans/${id}/schedule`;
+  const rebalance = `/api/study-plans/${id}/rebalance`;
+  const valid = await call("GET", schedule, tokens.student);
+  assert.equal(valid.status, 200);
+  assert.equal((await valid.json()).sessions.length, 2);
+  const confirmed = await call("GET", schedule, "saved-study-student-token");
+  assert.equal(confirmed.status, 200);
+  assert.equal((await confirmed.json()).confirmed, true);
+  const moves = await call("GET", rebalance, tokens.student);
+  assert.equal(moves.status, 200);
+  assert.equal((await moves.json()).moves.length, 1);
+  for (const [path, token] of [
+    [schedule, "bad-study-list-student-token"], [schedule, "bad-study-rpc-student-token"],
+    [rebalance, "bad-study-rpc-student-token"],
+  ]) {
+    const result = await call("GET", path, token);
+    assert.equal(result.status, 503);
+    assert.equal(result.headers.get("cache-control"), "private, no-store");
+    assert.equal(typeof (await result.json()).error, "string");
+  }
+  for (const path of [schedule, rebalance]) {
+    assert.equal((await call("GET", path, "missing-study-student-token")).status, 404);
+    const body = JSON.stringify({confirmed:true, [path === schedule ? "sessions" : "moves"]:[{}]});
+    const post = token => fetch(origin+path,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body});
+    assert.deepEqual(await (await post(tokens.student)).json(), {saved:1});
+    const uncertain = await post("bad-study-write-student-token");
+    assert.equal(uncertain.status, 503);
+    assert.match((await uncertain.json()).error, /before retrying/);
+  }
+});
