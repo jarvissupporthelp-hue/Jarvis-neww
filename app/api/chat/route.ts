@@ -1,3 +1,4 @@
+import { parseJsonRequest } from "@/lib/api-json";
 import { directoryAnswer } from "@/lib/directory-answer";
 import { studySearchQuery } from "@/lib/study-follow-up";
 import { studentIdentity, colorMemory, profileUpdate } from "@/lib/student-profile";
@@ -30,7 +31,9 @@ export async function POST(request: Request) {
   const caller = await authorize(request, ["student"]);
   if (!caller.ok) return reply({ error: "Active student access required." }, caller.status);
 
-  const input = await request.json().catch(() => null);
+  const parsed = await parseJsonRequest(request, 32 * 1024);
+  if (!parsed.ok) return parsed.response;
+  const input = parsed.input;
   const prompt: string = typeof input?.prompt === "string" ? input.prompt.trim() : "";
   const offeringId = input?.offeringId;
   if (offeringId !== undefined && (typeof offeringId !== "string" || !offeringIdPattern.test(offeringId))) {

@@ -160,3 +160,41 @@ test("slow dashboard database responses have a bounded deadline and return a ret
   assert.equal(response.status,503);
   assert.ok(performance.now()-start<6800,"slow RPC was not bounded");
 });
+
+test("remaining JSON mutations enforce consistent byte limits with role checks",async t => {
+  for (const [method,path,role,cap] of [
+    ["POST","/api/admin","admin",32*1024],["POST","/api/timetable","admin",32*1024],
+    ["POST","/api/chat","student",32*1024],["PUT","/api/chat/memory","student",64*1024],
+    ["POST","/api/lecturer","lecturer",32*1024],["PUT","/api/lecturer/profile","lecturer",128*1024],
+    ["POST","/api/lecturer/private","lecturer",128*1024],["DELETE","/api/lecturer/private","lecturer",8*1024],
+    ["POST","/api/lecturer/assistant","lecturer",32*1024],["PATCH","/api/resources","lecturer",8*1024],
+    ["POST","/api/invitations","admin",8*1024],["POST","/api/quizzes","student",32*1024],
+    ["PATCH","/api/foundation","student",8*1024],["PATCH","/api/foundation/notifications","student",8*1024],
+    ["POST",`/api/study-plans/${id}/schedule`,"student",64*1024],
+    ["POST",`/api/study-plans/${id}/rebalance`,"student",64*1024],["POST","/api/arena","student",8*1024],
+  ]) {
+    await t.test(method+" "+path,async () => {
+      const send=(body,token=tokens[role])=>fetch(origin+path,{method,headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body});
+      const oversized=JSON.stringify({value:"x".repeat(cap)});
+      const malformed=await send("[]");
+      assert.equal(malformed.status,400);
+      const large=await send(oversized);
+      assert.equal(large.status,413);
+      assert.match(large.headers.get("cache-control"),/no-store/);
+      // Courses/practice share a deliberately public quiz parser, but every
+      // other protected route rejects a disabled account before parsing.
+      if(path!=="/api/quizzes") assert.equal((await send(oversized,"disabled-token")).status,403);
+    });
+  }
+});
+
+test("multipart routes bound the complete body before processing files",async () => {
+  for(const path of ["/api/resources","/api/lecturer/private"]) {
+    const headers={Authorization:"Bearer "+tokens.lecturer,"Content-Type":"multipart/form-data; boundary=boundary"};
+    const malformed=await fetch(origin+path,{method:"POST",headers,body:"invalid"});
+    assert.equal(malformed.status,400);
+    const large=await fetch(origin+path,{method:"POST",headers,body:new Uint8Array(4*1024*1024+65537)});
+    assert.equal(large.status,413);
+    assert.equal(large.headers.get("cache-control"),"private, no-store");
+  }
+});

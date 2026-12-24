@@ -1,3 +1,4 @@
+import { parseJsonRequest } from "@/lib/api-json";
 import { foundationDb } from "@/lib/foundation/db";
 import { requireRole } from "@/lib/foundation/roles";
 import { isLocale } from "@/lib/locales";
@@ -20,7 +21,9 @@ export async function GET(request: Request) {
 export async function PATCH(request: Request) {
   const identity = await requireRole(request);
   if (!identity.ok) return Response.json(null, { status: identity.status, headers });
-  const input = await request.json().catch(() => null);
+  const parsed = await parseJsonRequest(request, 8 * 1024, error => Response.json(null, { status: error.status, headers }));
+  if (!parsed.ok) return parsed.response;
+  const input = parsed.input;
   if (!isLocale(input?.locale)) return Response.json(null, { status: 400, headers });
   try {
     const { userId: id, role } = identity;

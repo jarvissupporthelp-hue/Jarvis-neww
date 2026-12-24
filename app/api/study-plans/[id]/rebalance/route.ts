@@ -1,3 +1,4 @@
+import { parseJsonRequest } from "@/lib/api-json";
 import { authorize } from "@/lib/authorization";
 import { createStudyClient } from "@/lib/study-context";
 import { proposeRebalance, type RebalanceInput } from "@/lib/study-rebalance";
@@ -37,7 +38,9 @@ export async function GET(request: Request, route: Route) {
 export async function POST(request: Request, route: Route) {
   const result = await access(request, route);
   if (result instanceof Response) return result;
-  const input = await request.json().catch(() => null);
+  const parsed = await parseJsonRequest(request, 64 * 1024);
+  if (!parsed.ok) return parsed.response;
+  const input = parsed.input;
   if (input?.confirmed !== true && Array.isArray(input?.practiceTopics)
     && input.practiceTopics.length > 0 && input.practiceTopics.length <= 10
     && input.practiceTopics.every((topic: unknown) => typeof topic === "string" && topic.length <= 120)) {

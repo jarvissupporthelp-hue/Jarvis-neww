@@ -1,9 +1,10 @@
+import { parseJsonRequest } from "@/lib/api-json";
 import { createClient } from "@supabase/supabase-js";
 import { createStudyClient } from "@/lib/study-context";
 import { authorize } from "@/lib/authorization";
 
 function reply(message: string, status: number) {
-  return Response.json({ message }, { status, headers: { "Cache-Control": "no-store" } });
+  return Response.json({ message }, { status, headers: { "Cache-Control": "private, no-store" } });
 }
 
 export async function GET(request: Request) {
@@ -29,7 +30,9 @@ export async function POST(request: Request) {
   const origin = process.env.JARVIS_AUTH_ORIGIN ?? new URL(request.url).origin;
   if (!url || (!secret && !publishable)) return reply("Invitation delivery is not configured.", 503);
 
-  const input = await request.json().catch(() => null);
+  const parsed = await parseJsonRequest(request, 8 * 1024, error => reply(error.message, error.status));
+  if (!parsed.ok) return parsed.response;
+  const input = parsed.input;
   const email = typeof input?.email === "string" ? input.email.trim().toLowerCase() : "";
   const role = input?.role;
   const group = role === "student" ? input?.groupId : null;

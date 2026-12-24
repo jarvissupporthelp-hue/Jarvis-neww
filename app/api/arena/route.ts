@@ -1,3 +1,4 @@
+import { parseJsonRequest } from "@/lib/api-json";
 import { createClient } from "@supabase/supabase-js";
 import { authorize } from "@/lib/authorization";
 import { arenaGames } from "@/modules/arena/catalog";
@@ -22,29 +23,6 @@ function arenaClient() {
   });
 }
 
-async function readBody(request: Request) {
-  const reader = request.body?.getReader();
-  if (!reader) return null;
-  const decoder = new TextDecoder();
-  let bytes = 0;
-  let body = "";
-  try {
-    for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
-      bytes += chunk.value.byteLength;
-      if (bytes > maxBodyBytes) {
-        await reader.cancel();
-        return null;
-      }
-      body += decoder.decode(chunk.value, { stream: true });
-    }
-    return JSON.parse(body + decoder.decode());
-  } catch {
-    return null;
-  } finally {
-    reader.releaseLock();
-  }
-}
-
 export async function GET(request: Request) {
   const caller = await authorize(request, roles);
   if (!caller.ok) return reply({ error: "access" }, caller.status);
@@ -64,10 +42,11 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const caller = await authorize(request, ["student"]);
   if (!caller.ok) return reply({ error: "access" }, caller.status);
+  const parsed = await parseJsonRequest(request, maxBodyBytes, error => reply({ error: "invalid" }, error.status));
+  if (!parsed.ok) return parsed.response;
+  const input = parsed.input;
   const db = arenaClient();
   if (!db) return reply({ error: "unavailable" }, 503);
-
-  const input = await readBody(request);
   if (input?.action === "start") {
     const game = arenaGames.find(({ id }) => id === input.game);
     const difficulty = gameDifficulties.find((tier) => tier === input.difficulty);

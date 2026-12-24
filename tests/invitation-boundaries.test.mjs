@@ -9,6 +9,7 @@ globalThis.Deno = {
 };
 const hooks = registerHooks({
   resolve(specifier, context, next) {
+    if (specifier === "@/lib/api-json") return { url: new URL("../lib/api-json.ts", import.meta.url).href, shortCircuit: true };
     const mock = specifier === "@/lib/authorization"
       ? "export const authorize = () => ({ok:true,userId:'admin',role:'admin'});"
       : specifier === "@/lib/study-context"

@@ -1,3 +1,4 @@
+import { parseJsonRequest } from "@/lib/api-json";
 import { authorize } from "@/lib/authorization";
 import { createStudyClient } from "@/lib/study-context";
 import { askLecturerAI, providerFailureMessage, resolveProviderAccess } from "@/lib/study-ai";
@@ -11,7 +12,9 @@ export const maxDuration = 60; // allow the AI provider chain time to fail over
 export async function POST(request: Request) {
   const caller = await authorize(request, ["lecturer"]);
   if (!caller.ok) return reply({ error: "Active lecturer access required." }, caller.status);
-  const input = await request.json().catch(() => null);
+  const parsed = await parseJsonRequest(request, 32 * 1024);
+  if (!parsed.ok) return parsed.response;
+  const input = parsed.input;
   const prompt: string = typeof input?.prompt === "string" ? input.prompt.trim() : "";
   const offeringId = input?.offeringId;
   const fileId = input?.fileId;

@@ -1,3 +1,4 @@
+import { parseJsonRequest } from "@/lib/api-json";
 import { authorize } from "@/lib/authorization";
 import { createStudyClient } from "@/lib/study-context";
 
@@ -42,7 +43,9 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const client = await access(request);
   if (client instanceof Response) return client;
-  const input = await request.json().catch(() => null);
+  const parsed = await parseJsonRequest(request, 32 * 1024);
+  if (!parsed.ok) return parsed.response;
+  const input = parsed.input;
   if (typeof input?.id !== "string" || !uuid.test(input.id)
     || typeof input.offeringId !== "string" || !uuid.test(input.offeringId)
     || typeof input.title !== "string" || !input.title.trim() || input.title.trim().length > 120

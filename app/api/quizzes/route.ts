@@ -1,3 +1,4 @@
+import { parseJsonRequest } from "@/lib/api-json";
 import { authorize } from "@/lib/authorization";
 import { quizQuestions, gradeQuiz, publicQuizQuestions, gradeQuestions } from "@/lib/course-quizzes";
 import { practiceQuestions } from "@/lib/practice-quiz-questions";
@@ -39,7 +40,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
-  const input = await request.json().catch(() => null);
+  const parsed = await parseJsonRequest(request, 32 * 1024);
+  if (!parsed.ok) return parsed.response;
+  const input = parsed.input;
   if (typeof input?.practiceId === "string") {
     const questions = practiceQuestions(input.practiceId);
     if (!questions) return reply({ error: "Practice quiz not found." }, 404);

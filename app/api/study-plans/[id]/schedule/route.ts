@@ -1,3 +1,4 @@
+import { parseJsonRequest } from "@/lib/api-json";
 import { authorize } from "@/lib/authorization";
 import { createStudyClient } from "@/lib/study-context";
 import { proposeStudySchedule, type ScheduleInput } from "@/lib/study-scheduler";
@@ -52,7 +53,9 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) {
     return reply({ error: "Study plan not found." }, 404);
   }
-  const input = await request.json().catch(() => null);
+  const parsed = await parseJsonRequest(request, 64 * 1024);
+  if (!parsed.ok) return parsed.response;
+  const input = parsed.input;
   if (input?.confirmed !== true || !Array.isArray(input.sessions) || input.sessions.length < 1 || input.sessions.length > 11) {
     return reply({ error: "Review and confirm a schedule with at least one session." }, 400);
   }
