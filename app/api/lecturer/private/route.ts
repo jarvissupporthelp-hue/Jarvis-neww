@@ -1,3 +1,4 @@
+import { parseJsonRequest, parsePdfForm } from "@/lib/api-json";
 import { authorize } from "@/lib/authorization";
 import { createStudyClient } from "@/lib/study-context";
 import { hasPdfMarkers, maxPdfBytes } from "@/lib/course-resources";
@@ -45,8 +46,9 @@ export async function POST(request: Request) {
   const auth = await access(request);
   if ("response" in auth) return auth.response;
   if (request.headers.get("content-type")?.includes("multipart/form-data")) {
-    if (Number(request.headers.get("content-length")) > maxPdfBytes + 65_536) return reply({ error: "Choose a PDF up to 4 MB." }, 413);
-    const form = await request.formData().catch(() => null);
+    const parsedForm = await parsePdfForm(request, maxPdfBytes);
+    if (!parsedForm.ok) return parsedForm.response;
+    const form = parsedForm.form;
     const offeringId = form?.get("offeringId"), title = form?.get("title"), file = form?.get("pdf");
     if (typeof offeringId !== "string" || !uuid.test(offeringId) || typeof title !== "string" || !title.trim() || title.length > 120
       || !(file instanceof File) || !/\.pdf$/i.test(file.name) || file.name.length > 180 || /[\x00-\x1f\x7f]/.test(file.name)
@@ -63,7 +65,9 @@ export async function POST(request: Request) {
     return reply({ file: { id, title: title.trim(), filename: file.name } }, 201);
   }
 
-  const input = await request.json().catch(() => null);
+  const parsed = await parseJsonRequest(request, 128 * 1024);
+  if (!parsed.ok) return parsed.response;
+  const input = parsed.input;
   if (!input || !uuid.test(input.offeringId ?? "") || typeof input.title !== "string" || !input.title.trim() || input.title.length > 120
     || typeof input.content !== "string" || !input.content.trim() || input.content.length > 12000) {
     return reply({ error: "Enter a title and a note of up to 12,000 characters." }, 400);
@@ -79,7 +83,9 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
   const auth = await access(request);
   if ("response" in auth) return auth.response;
-  const input = await request.json().catch(() => null);
+  const parsed = await parseJsonRequest(request, 8 * 1024);
+  if (!parsed.ok) return parsed.response;
+  const input = parsed.input;
   if (!uuid.test(input?.id ?? "") || !["note", "file"].includes(input?.kind)) return reply({ error: "Choose a private item." }, 400);
   const table = input.kind === "note" ? "lecturer_ai_notes" : "lecturer_private_files";
   const { data, error } = await auth.client.from(table).delete().eq("id", input.id).select("id");

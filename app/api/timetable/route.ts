@@ -1,3 +1,4 @@
+import { parseJsonRequest } from "@/lib/api-json";
 import { createStudyClient } from "@/lib/study-context";
 import { authorize } from "@/lib/authorization";
 import { isTimetablePayload } from "@/lib/workspace-payloads";
@@ -44,7 +45,9 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const denied = await gate(request, ["admin"]);
   if (denied) return denied;
-  const input = await request.json().catch(() => null);
+  const parsed = await parseJsonRequest(request, 32 * 1024);
+  if (!parsed.ok) return parsed.response;
+  const input = parsed.input;
   if (!["save", "remove"].includes(input?.action) || !input?.data
     || typeof input.data !== "object" || Array.isArray(input.data)) {
     return reply({ error: "Invalid timetable action." }, 400);

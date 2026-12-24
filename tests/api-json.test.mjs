@@ -28,3 +28,40 @@ test("private responses explicitly disallow client and intermediary caching", as
   assert.equal(response.headers.get("cache-control"), "private, no-store");
   assert.deepEqual(await response.json(), { ok: true });
 });
+
+test("bounded multipart accepts real PDF form bytes and multilingual fields", async () => {
+  const { readBoundedFormData } = await import("../lib/api-json.ts");
+  const data = new FormData();
+  data.set("title", "Հայերեն");
+  data.set("pdf", new File(["%PDF-1.4\n%%EOF"], "sample.pdf", {type:"application/pdf"}));
+  const request = new Request("https://example.invalid", { method: "POST", body: data });
+  const parsed = await readBoundedFormData(request, 4096);
+  assert.equal(parsed.get("title"), "Հայերեն");
+  assert.equal(parsed.get("pdf").name, "sample.pdf");
+  assert.equal(await parsed.get("pdf").text(), "%PDF-1.4\n%%EOF");
+});
+
+test("multipart byte cap rejects chunked oversized uploads without Content-Length", async () => {
+  const { readBoundedFormData } = await import("../lib/api-json.ts");
+  let cancelled = false;
+  const stream = new ReadableStream({
+    pull(controller) { controller.enqueue(new Uint8Array(512)); },
+    cancel() { cancelled = true; },
+  });
+  const request = new Request("https://example.invalid", {method:"POST",body:stream,duplex:"half",
+    headers:{"Content-Type":"multipart/form-data; boundary=sample","Content-Length":"2"}});
+  await assert.rejects(readBoundedFormData(request,1024),status(413));
+  assert.equal(cancelled,true);
+  const malformed = new Request("https://example.invalid",{method:"POST",body:"not-a-form",
+    headers:{"Content-Type":"multipart/form-data; boundary=sample"}});
+  await assert.rejects(readBoundedFormData(malformed,1024),status(400));
+});
+
+test("JSON parsing returns the route-specific error envelope",async () => {
+  const { parseJsonRequest } = await import("../lib/api-json.ts");
+  const result = await parseJsonRequest(req("[]"), 32, error => privateJson({message:error.message},error.status));
+  assert.equal(result.ok,false);
+  assert.equal(result.response.status,400);
+  assert.equal(result.response.headers.get("cache-control"),"private, no-store");
+  assert.equal(typeof (await result.response.json()).message,"string");
+});

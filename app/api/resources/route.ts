@@ -1,3 +1,4 @@
+import { parseJsonRequest, parsePdfForm } from "@/lib/api-json";
 import { authorize } from "@/lib/authorization";
 import { createStudyClient } from "@/lib/study-context";
 import { indexCoursePdf } from "@/lib/course-pdf-index";
@@ -59,10 +60,9 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const auth = await access(request, ["lecturer"]);
   if (auth instanceof Response) return auth;
-  if (Number(request.headers.get("content-length")) > maxPdfBytes + 65_536) {
-    return reply({ error: "Choose a PDF up to 4 MB." }, 413);
-  }
-  const form = await request.formData().catch(() => null);
+  const parsedForm = await parsePdfForm(request, maxPdfBytes);
+  if (!parsedForm.ok) return parsedForm.response;
+  const form = parsedForm.form;
   const id = form?.get("id");
   const offering = form?.get("offeringId");
   const title = form?.get("title");
@@ -99,7 +99,9 @@ export async function POST(request: Request) {
 export async function PATCH(request: Request) {
   const auth = await access(request, ["lecturer"]);
   if (auth instanceof Response) return auth;
-  const input = await request.json().catch(() => null);
+  const parsed = await parseJsonRequest(request, 8 * 1024);
+  if (!parsed.ok) return parsed.response;
+  const input = parsed.input;
   const id = input?.id;
   if (typeof id !== "string" || !uuid.test(id)) return reply({ error: "PDF not found." }, 404);
 

@@ -1,3 +1,4 @@
+import { parseJsonRequest } from "@/lib/api-json";
 import { authorize } from "@/lib/authorization";
 import { createStudyClient } from "@/lib/study-context";
 
@@ -31,7 +32,9 @@ export async function GET(request: Request) {
 export async function PUT(request: Request) {
   const access = await getClient(request);
   if ("response" in access) return access.response;
-  const input = await request.json().catch(() => null);
+  const parsed = await parseJsonRequest(request, 128 * 1024);
+  if (!parsed.ok) return parsed.response;
+  const input = parsed.input;
   if (!input || typeof input.offeringId !== "string" || !uuid.test(input.offeringId)
     || fields.some((key) => typeof input[key] !== "string" || input[key].length > (key === "course_plan" ? 5000 : 2000))) {
     return reply({ error: "Complete the profile fields within their character limits." }, 400);

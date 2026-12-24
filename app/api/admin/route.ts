@@ -1,3 +1,4 @@
+import { parseJsonRequest } from "@/lib/api-json";
 import { createStudyClient } from "@/lib/study-context";
 import { authorize } from "@/lib/authorization";
 import { isAdminPayload } from "@/lib/workspace-payloads";
@@ -50,7 +51,9 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const actor = await gate(request);
   if (typeof actor !== "string") return actor;
-  const input = await request.json().catch(() => null);
+  const parsed = await parseJsonRequest(request, 32 * 1024);
+  if (!parsed.ok) return parsed.response;
+  const input = parsed.input;
   if (input?.action === "semester") return reply({ error: "University semesters are fixed." }, 403);
   const actions = ["user_role", "admin_status", "user_status", "user_group", "group", "course", "offering", "assign", "unassign"];
   if (!actions.includes(input?.action) || !input?.data || typeof input.data !== "object" || Array.isArray(input.data)) {

@@ -1,3 +1,4 @@
+import { parseJsonRequest } from "@/lib/api-json";
 import { authorize } from "@/lib/authorization";
 import { createStudyClient } from "@/lib/study-context";
 
@@ -25,7 +26,9 @@ export async function GET(request: Request) {
 export async function PUT(request: Request) {
   const auth = await access(request);
   if ("response" in auth) return auth.response;
-  const input = await request.json().catch(() => null);
+  const parsed = await parseJsonRequest(request, 64 * 1024);
+  if (!parsed.ok) return parsed.response;
+  const input = parsed.input;
   const values = Object.fromEntries(Object.keys(blank).filter(key => Object.hasOwn(input ?? {}, key)).map((key) => [key, input?.[key]]));
   if (!input || typeof input !== "object" || !Object.keys(values).length || Object.values(values).some((value) => typeof value !== "string" || value.length > 1000)) {
     return reply({ error: "Each preference field must be under 1,000 characters." }, 400);
