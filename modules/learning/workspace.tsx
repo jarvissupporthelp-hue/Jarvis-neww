@@ -107,7 +107,7 @@ function Materials({ course }: { course: Course }) {
       {item.description && <p className="mt-1 text-sm text-[var(--muted)]">{item.description}</p>}
       <div className="my-2 flex flex-wrap gap-1.5">{item.tags.map((label, index) => <span key={index} className="rounded-full bg-[var(--panel-raised)] px-2 py-0.5 text-xs text-[var(--muted)]">{label}</span>)}</div>
       {item.type === "note" ? <p className="whitespace-pre-wrap break-words">{item.content}</p>
-        : item.type === "link" ? <a className="inline-block font-medium text-blue-700 underline underline-offset-4" href={item.content} target="_blank" rel="noreferrer" aria-label={`Open ${item.title} (new tab)`}><UiText value="Open resource"/> ↗</a>
+        : item.type === "link" ? <a className="inline-block font-medium text-[var(--violet)] underline underline-offset-4" href={item.content} target="_blank" rel="noreferrer" aria-label={`Open ${item.title} (new tab)`}><UiText value="Open resource"/> ↗</a>
           : <a className="underline" href={item.content} download={item.fileName}><UiText value="Download"/> {item.fileName}</a>}
     </li>)}</ul> : <p className="rounded-xl border border-dashed p-4 text-sm text-[var(--muted)]"><UiText value="No materials match. Try a different search or clear the filters."/></p>}
   </div>;

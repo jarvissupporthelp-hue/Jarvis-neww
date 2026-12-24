@@ -51,7 +51,7 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
 }
 
 function Badge({ children, warning = false }: { children: ReactNode; warning?: boolean }) {
-  return <span className={`inline-block rounded-full px-2 py-1 text-xs font-semibold ${warning ? "bg-[#fce6ce] text-[#793608]" : "bg-[#e5f0e7] text-[#234c3c]"}`}>{children}</span>;
+  return <span className={`inline-block rounded-full px-2 py-1 text-xs font-semibold ${warning ? "jarvis-status-warning" : "jarvis-status-success"}`}>{children}</span>;
 }
 
 function Events({ items }: { items: Event[] }) {
@@ -101,7 +101,7 @@ function Timetable({ items, day }: { items: Event[]; day: string }) {
       <div key={value} className="overflow-x-auto">
         <table className="w-full min-w-[460px] table-fixed border-collapse text-center text-sm">
           <caption className="bg-[#234c3c] p-2 font-semibold text-white">{dayLabel.format(new Date(value + "T12:00:00+04:00"))}</caption>
-          <thead className="bg-[#e5eee6]">
+          <thead className="jarvis-theme-surface">
             <tr><th rowSpan={3} scope="col" className="w-28 border border-[#a6b8aa] p-2">Time</th><th colSpan={4} scope="colgroup" className="border border-[#a6b8aa] p-1">CM A</th></tr>
             <tr>{["TD 1", "TD 2"].map((group) => <th key={group} colSpan={2} scope="colgroup" className="border border-[#a6b8aa] p-1">{group}</th>)}</tr>
             <tr>{["TP 1", "TP 2", "TP 3", "TP 4"].map((group) => <th key={group} scope="col" className="border border-[#a6b8aa] p-1">{group}</th>)}</tr>
@@ -111,13 +111,13 @@ function Timetable({ items, day }: { items: Event[]; day: string }) {
             const breakTime = start === "13:30";
             return <tr key={start}>
               <th scope="row" className="border border-[#a6b8aa] p-2 font-medium">{start}–{finish}</th>
-              {item ? <td colSpan={4} className="border border-[#a6b8aa] bg-[#eff5ef] p-3">
+              {item ? <td colSpan={4} className="border border-[#a6b8aa] jarvis-theme-surface p-3">
                 <Link className="font-semibold underline" href={`/academics/demo/courses/${item.course}`}>{item.title}</Link>
                 {item.lecturer && <p>{item.lecturer}</p>}
                 {item.status !== "Scheduled" && <Badge warning>{item.status}</Badge>}
                 {item.room && <p className="text-sm"><UiText value="Room"/> {item.room}</p>}
       {item.reason && <p>{item.reason}</p>}
-              </td> : breakTime ? <td colSpan={4} className="border border-[#a6b8aa] bg-[#ebeee9] p-2"><UiText value="Break"/></td>
+              </td> : breakTime ? <td colSpan={4} className="border border-[#a6b8aa] jarvis-theme-surface p-2"><UiText value="Break"/></td>
                 : [1, 2, 3, 4].map((group) => <td key={group} className="h-9 border border-[#a6b8aa]" />)}
             </tr>;
           })}</tbody>
@@ -165,12 +165,12 @@ function GradeSheet({ official, calculator }: { official: GradeModule[]; calcula
     {calculator && <p>Hypothetical scores are never saved. Minimums assume the other blank scores are zero.</p>}
     <div className="overflow-x-auto">
       <table className="w-full min-w-[780px] border-collapse text-left text-sm">
-        <thead><tr className="bg-[#e5eee6]"><th className="p-3">Module / Course</th><th>ECTS</th><th>Weighted components</th><th>Grade / 20</th><th>Validation</th></tr></thead>
+        <thead><tr className="jarvis-theme-surface"><th className="p-3">Module / Course</th><th>ECTS</th><th>Weighted components</th><th>Grade / 20</th><th>Validation</th></tr></thead>
         {modules.map((module, moduleIndex) => {
           const result = report.results[moduleIndex];
           const incomplete = result.missing && gradingMode !== "zero";
           return <tbody key={module.name}>
-            <tr className="border-t bg-[#f1f5f0] font-semibold"><th className="p-3">{module.name}</th><td>{formatGrade(result.coefficient, decimal("1"))}</td><td /><td>{incomplete ? "Not graded yet" : result.grade}</td><td>{!incomplete && <Badge warning={!result.validated}><UiText value={result.validated ? "VALIDATED" : "NOT VALIDATED"}/></Badge>}</td></tr>
+            <tr className="border-t jarvis-theme-surface font-semibold"><th className="p-3">{module.name}</th><td>{formatGrade(result.coefficient, decimal("1"))}</td><td /><td>{incomplete ? "Not graded yet" : result.grade}</td><td>{!incomplete && <Badge warning={!result.validated}><UiText value={result.validated ? "VALIDATED" : "NOT VALIDATED"}/></Badge>}</td></tr>
             {module.courses.map((course, courseIndex) => <tr key={course.code} className="border-b border-[#e3e9e3]">
               <th className="p-3 font-normal">{course.title}</th><td>{course.ects}</td>
               <td className="py-2"><ul className="space-y-2">{course.components.map((component, componentIndex) => {
@@ -194,7 +194,7 @@ function GradeSheet({ official, calculator }: { official: GradeModule[]; calcula
         })}
       </table>
     </div>
-    <div className="flex flex-wrap gap-5 rounded-lg bg-[#eaf2ea] p-4" aria-live="polite">
+    <div className="flex flex-wrap gap-5 rounded-lg jarvis-theme-surface p-4" aria-live="polite">
       <strong>{"Semester GPA:"} {report.gpa ?? "Incomplete"}</strong><strong>{"ECTS earned:"} {report.earned}</strong><strong>{"Annual GPA:"} {annual ?? "Incomplete"}</strong>
       {conversion && <span>{"4.0 conversion (not official):"} {report.conversion ?? "Incomplete"}</span>}
     </div>

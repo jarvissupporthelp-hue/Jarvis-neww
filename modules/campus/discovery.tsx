@@ -42,7 +42,7 @@ export function RoomSimulation() {
   return <section className="space-y-5">
     <div className={panel}>
       <h2 className="text-xl font-semibold">{t("Classroom occupancy")}</h2>
-      <p className="mb-4 mt-1 text-sm text-slate-600">{t("Classroom availability is simulated. Times are shown in Asia/Yerevan.")}</p>
+      <p className="mb-4 mt-1 text-sm text-[var(--muted)]">{t("Classroom availability is simulated. Times are shown in Asia/Yerevan.")}</p>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <label className="min-w-0">{t("Building")}
           <select className={input} value={building} onChange={e => {
@@ -79,8 +79,8 @@ export function RoomSimulation() {
         {rooms.map(({ label, isHall, office, busy, subject }) => {
           const status = office ?? (busy ? "Busy" : "Free");
           const color = office || busy
-            ? "border-red-700 bg-red-50 text-red-950 dark:border-red-400 dark:bg-red-950 dark:text-red-100"
-            : "border-emerald-700 bg-emerald-50 text-emerald-950 dark:border-emerald-400 dark:bg-emerald-950 dark:text-emerald-100";
+            ? "jarvis-status-danger"
+            : "jarvis-status-success";
           return <li key={label} className={`min-w-0 rounded-xl border p-4 ${color} ${isHall ? "min-h-32 sm:col-span-2" : ""}`}>
             <h4 className={isHall ? "text-xl font-semibold" : "text-lg font-semibold"}>{label}</h4>
             <p className="mt-1 text-sm font-medium">{t(status)}</p>
@@ -120,8 +120,8 @@ export function DigitalLibrary({ locale }: { locale: Locale }) {
     <div className={panel}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id="digital-library-heading" className="flex items-center gap-3 text-3xl font-semibold tracking-tight"><BookOpen className="size-7 text-emerald-700" aria-hidden="true"/><UiText value={copy.title}/></h2>
-          <p className="mt-1 text-sm text-slate-600"><UiText value={copy.description}/></p>
+          <h2 id="digital-library-heading" className="flex items-center gap-3 text-3xl font-semibold tracking-tight"><BookOpen className="size-7 text-[var(--success-text)]" aria-hidden="true"/><UiText value={copy.title}/></h2>
+          <p className="mt-1 text-sm text-[var(--muted)]"><UiText value={copy.description}/></p>
         </div>
       </div>
       <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
@@ -159,15 +159,15 @@ export function DigitalLibrary({ locale }: { locale: Locale }) {
     {profile.user && <nav aria-label={t[0]} className="jarvis-section-nav">{["","later","reading","read","liked"].map((v,i)=><button key={v} aria-pressed={shelf===v} onClick={()=>setShelf(v)}>{i?t[i]:t[5]}</button>)}</nav>}
     {profile.notice && <p role="status">{profile.notice}</p>}
     <div className="flex items-center justify-between gap-3 text-sm">
-      <p role="status" className="text-slate-600">{copy.books(matches.length)}</p>
-      {(faculty || language || category || query || format || shelf) && <button type="button" onClick={clearFilters} className="font-semibold text-[#426852] underline"><UiText value={copy.reset}/></button>}
+      <p role="status" className="text-[var(--muted)]">{copy.books(matches.length)}</p>
+      {(faculty || language || category || query || format || shelf) && <button type="button" onClick={clearFilters} className="font-semibold text-[var(--success-text)] underline"><UiText value={copy.reset}/></button>}
     </div>
     <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {matches.map(({ id, title, author, language, category, faculties, source, download }) => <li className={`${panel} flex min-w-0 flex-col border-l-4 border-l-emerald-700 shadow-sm transition-shadow hover:shadow-md`} key={id}>
-        <p className="text-xs font-semibold text-[#426852]">{copy.languages[language]} - {copy.categories[category]}</p>
+        <p className="text-xs font-semibold text-[var(--success-text)]">{copy.languages[language]} - {copy.categories[category]}</p>
         <h3 lang={language} className="mb-1 mt-2 break-words font-serif text-xl font-semibold leading-tight">{title}</h3>
-        <p lang={language} className="text-sm text-slate-600">{author}</p>
-        {faculties.length > 0 && <p className="mt-1 text-xs text-slate-600">{faculties.map((value) => copy.faculties[value]).join(" - ")}</p>}
+        <p lang={language} className="text-sm text-[var(--muted)]">{author}</p>
+        {faculties.length > 0 && <p className="mt-1 text-xs text-[var(--muted)]">{faculties.map((value) => copy.faculties[value]).join(" - ")}</p>}
         <div className="mt-3 flex flex-wrap gap-3 text-sm">
           {(!download || download.url !== source) && <a href={source} target="_blank" rel="noreferrer" className="font-semibold underline" aria-label={`${copy.read} — ${title}`}><UiText value={copy.read}/> ↗</a>}
           {download && <a href={download.url} download={download.hosted || undefined} target={download.hosted ? undefined : "_blank"} rel="noreferrer" className="underline" aria-label={`${copy.download} ${download.format} — ${title}`}><UiText value={copy.download}/> {download.format}<UiText value={download.hosted ? "" : " ↗"}/></a>}
@@ -180,7 +180,7 @@ export function DigitalLibrary({ locale }: { locale: Locale }) {
           <select aria-label={t[13]+" — "+title} disabled={profile.busy} value={saved.get(id)?.status??""} onChange={e=>void profile.saveBook(id,{status:e.target.value})}>
             {["","later","reading","read"].map((v,i)=><option key={v} value={v}>{i?t[i]:t[13]}</option>)}
           </select>
-          <button disabled={profile.busy} aria-label={(saved.get(id)?.liked?t[15]:t[14])+" — "+title} aria-pressed={!!saved.get(id)?.liked} onClick={()=>void profile.saveBook(id,{liked:!saved.get(id)?.liked})} className="rounded-full border px-3 py-1 aria-pressed:text-rose-700"><UiText value={saved.get(id)?.liked?"♥":"♡"}/> {saved.get(id)?.liked?t[4]:t[14]}</button>
+          <button disabled={profile.busy} aria-label={(saved.get(id)?.liked?t[15]:t[14])+" — "+title} aria-pressed={!!saved.get(id)?.liked} onClick={()=>void profile.saveBook(id,{liked:!saved.get(id)?.liked})} className="rounded-full border px-3 py-1 aria-pressed:text-[var(--danger-text)]"><UiText value={saved.get(id)?.liked?"♥":"♡"}/> {saved.get(id)?.liked?t[4]:t[14]}</button>
         </div>}
       </li>)}
     </ul>
