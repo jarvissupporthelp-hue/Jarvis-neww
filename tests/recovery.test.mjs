@@ -45,12 +45,12 @@ test("failed email delivery keeps one pending approval and the same invitation c
   doubles.email = {
     from: () => ({
       upsert: (row) => {
-        if (!approvals.has(row.email)) approvals.set(row.email, row);
+        if (!approvals.has(row.email)) approvals.set(row.email, { ...row, activated_at: null });
         return {};
       },
       select: () => ({ eq: (_field, email) => ({ single: () => ({ data: approvals.get(email) }) }) }),
     }),
-    auth: { admin: { inviteUserByEmail: () => ({ error: ++attempts === 1 ? new Error("SMTP unavailable") : null }) } },
+    auth: { admin: { inviteUserByEmail: () => ({ error: ++attempts === 1 ? new Error("SMTP unavailable") : null, data: attempts === 1 ? { user: null } : { user: { id } } }) } },
   };
   const body = { email: "student@example.com", role: "student", groupId: id };
   const failure = await invite(post(body));
@@ -67,7 +67,7 @@ test("resending a pending invite to a confirmed account sends a recovery email",
   doubles.email = {
     from: () => ({
       upsert: () => ({}),
-      select: () => ({ eq: () => ({ single: () => ({ data: { role: "student", student_group_id: group } }) }) }),
+      select: () => ({ eq: () => ({ single: () => ({ data: { role: "student", student_group_id: group, activated_at: null } }) }) }),
     }),
     auth: {
       admin: { inviteUserByEmail: () => ({ error: { code: "email_exists" } }) },

@@ -83,6 +83,7 @@ export function startMockSupabase(port, { demoPassword } = {}) {
       }
       if (["confirm_study_schedule","apply_study_rebalance"].includes(rpc))
         return send(200, token === "bad-study-write-student-token" ? null : 1);
+      if (rpc === "pending_account_invitations") return send(200, []);
       if (rpc === "student_dashboard") {
         const result = {name:"Fixture Student",date:"2026-12-24",today:[],next:null,courses:[],studyProgress:[]};
         if (token === "slow-workspace-student-token") {

@@ -2,6 +2,7 @@ import { parseJsonRequest } from "@/lib/api-json";
 import { createClient } from "@supabase/supabase-js";
 import { createStudyClient } from "@/lib/study-context";
 import { authorize } from "@/lib/authorization";
+import { invitationAcceptedMessage, isInvitationApproval, isPendingInvitationList } from "@/lib/invitation-payloads";
 
 function reply(message: string, status: number) {
   return Response.json({ message }, { status, headers: { "Cache-Control": "private, no-store" } });
@@ -17,6 +18,7 @@ export async function GET(request: Request) {
 
   const { data, error } = await client.rpc("pending_account_invitations");
   if (error) return reply("Could not load pending invitations.", error.code === "42501" ? 403 : 503);
+  if (!isPendingInvitationList(data)) return reply("Could not load pending invitations.", 503);
   return Response.json({ invitations: data }, { headers: { "Cache-Control": "private, no-store" } });
 }
 
@@ -58,11 +60,15 @@ export async function POST(request: Request) {
         signal: AbortSignal.timeout(15000),
       });
       const body = await response.json().catch(() => null);
-      const message = typeof body?.message === "string" ? body.message :
-        response.ok ? "Invitation sent." : "Supabase invitation service is unavailable.";
-      return reply(message, response.status);
+      if (response.ok) {
+        const message = invitationAcceptedMessage(body);
+        return message ? reply(message, 200)
+          : reply("Could not verify invitation delivery. Check the pending list and retry with the same details if needed.", 503);
+      }
+      const message = typeof body?.message === "string" && body.message.trim() ? body.message : "Supabase invitation service is unavailable.";
+      return reply(message, response.status >= 400 && response.status <= 599 ? response.status : 503);
     } catch {
-      return reply("Could not contact Supabase Auth. Please try again.", 503);
+      return reply("Could not verify invitation delivery. Check the pending list and retry with the same details if needed.", 503);
     }
   }
 
@@ -70,6 +76,8 @@ export async function POST(request: Request) {
 
   const supabase = createClient(url, secret, {
     auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: (input, init) => fetch(input, { ...init, signal: init?.signal
+      ? AbortSignal.any([init.signal, AbortSignal.timeout(15_000)]) : AbortSignal.timeout(15_000) }) },
   });
 
   const { error: approvalError, status: approvalStatus } = await supabase.from("account_invitations").upsert(
@@ -82,12 +90,12 @@ export async function POST(request: Request) {
 
   const { data: approval, error: lookupError } = await supabase.from("account_invitations")
     .select("role, student_group_id, activated_at").eq("email", email).single();
-  if (lookupError) return reply("Could not verify the approval.", 503);
+  if (lookupError || !isInvitationApproval(approval)) return reply("Could not verify the approval.", 503);
   if (approval.activated_at || approval.role !== role || approval.student_group_id !== group) {
     return reply("This email already has an active or different approval.", 409);
   }
 
-  const { error } = await supabase.auth.admin.inviteUserByEmail(email, {
+  const { data: invited, error } = await supabase.auth.admin.inviteUserByEmail(email, {
     redirectTo: new URL("/account?flow=invite", origin).toString(),
   });
   if (error?.code === "email_exists" || error?.code === "user_already_exists") {
@@ -101,5 +109,6 @@ export async function POST(request: Request) {
   if (error) {
     return reply("Approval saved. Invitation delivery failed. Retry after checking email settings.", 502);
   }
+  if (!invited?.user?.id) return reply("Could not verify invitation delivery. Check the pending list and retry with the same details if needed.", 503);
   return reply("Invitation sent.", 200);
 }

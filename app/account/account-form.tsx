@@ -2,6 +2,7 @@
 import {UiText} from "@/app/components/interface-language";
 
 
+import { isPendingInvitationList, invitationAcceptedMessage, type PendingInvitation } from "@/lib/invitation-payloads";
 import { workspaceText } from "@/lib/workspace-language";
 import Link from "next/link";
 import dynamic from "next/dynamic";
@@ -24,7 +25,6 @@ const AdminWorkspace = dynamic(() => import("./admin-workspace").then((m) => m.A
 type Flow = "signin" | "forgot" | "invite" | "recovery";
 type Role = "student" | "lecturer" | "admin";
 type Group = { id: string; name: string };
-type PendingInvitation = { email: string; role: "student" | "lecturer"; student_group_id: string | null; group_name: string | null };
 export type AccountView = "dashboard" | "calendar" | "tasks";
 
 async function currentIdentity(token: string): Promise<{role: Role; displayName: string; mfaRequired?: true} | null> {
@@ -54,7 +54,7 @@ export function AccountForm({ view = "dashboard", adminSection, locale = "en" }:
   const [mfaRequired, setMfaRequired] = useState(false);
   const [displayName, setDisplayName] = useState("");
   const [groups, setGroups] = useState<Group[]>([]);
-  const [inviteRole, setInviteRole] = useState<PendingInvitation["role"]>("student");
+  const [inviteRole, setInviteRole] = useState<Exclude<PendingInvitation["role"], "admin">>("student");
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteGroup, setInviteGroup] = useState("");
   const [pending, setPending] = useState<PendingInvitation[]>();
@@ -137,6 +137,7 @@ export function AccountForm({ view = "dashboard", adminSection, locale = "en" }:
         });
         if (!response.ok) throw new Error();
         const result = await response.json();
+        if (!isPendingInvitationList(result?.invitations)) throw new Error("Invalid invitation list");
         if (!controller.signal.aborted) { setPending(result.invitations); setPendingError(false); }
       } catch {
         if (!controller.signal.aborted) setPendingError(true);
@@ -224,8 +225,11 @@ export function AccountForm({ view = "dashboard", adminSection, locale = "en" }:
         body: JSON.stringify({ email: fields.get("email"), role: inviteRole, groupId: fields.get("groupId") }),
       });
       const result = await response.json();
-      if (response.ok) { setMessage(result.message); setInviteEmail(""); }
-      else setError(result.message);
+      if (response.ok) {
+        const message = invitationAcceptedMessage(result);
+        if (!message) throw new Error("Unverified invitation");
+        setMessage(message); setInviteEmail("");
+      } else setError(typeof result?.message === "string" ? result.message : "Could not confirm invitation delivery.");
     } catch {
       setError("Could not confirm invitation delivery. Retry with the same email, role, and group.");
     } finally {
@@ -287,10 +291,11 @@ export function AccountForm({ view = "dashboard", adminSection, locale = "en" }:
                     <div className="min-w-0"><strong className="break-all">{item.email}</strong>
                       <p className="text-sm text-[var(--muted)]">{workspace[item.role]}{item.group_name && ` · ${item.group_name}`}</p>
                     </div>
-                    <button type="button" className="underline disabled:opacity-50" disabled={busy} onClick={() => {
+                    {item.role !== "admin" && <button type="button" className="underline disabled:opacity-50" disabled={busy} onClick={() => {
+                      if (item.role === "admin") return;
                       setInviteEmail(item.email); setInviteGroup(item.student_group_id ?? ""); setInviteRole(item.role);
                       inviteEmailField.current?.focus();
-                    }}><UiText value={workspace.reuse}/></button>
+                    }}><UiText value={workspace.reuse}/></button>}
                   </li>)}
                 </ul>}
             </section>
