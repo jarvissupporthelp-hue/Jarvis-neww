@@ -1,5 +1,5 @@
 "use client";
-import {UiText} from "@/app/components/interface-language";
+import {UiText, useInterfaceCopy} from "@/app/components/interface-language";
 
 import { useState } from "react";
 import { button, field, useLearningData } from "./storage";
@@ -14,6 +14,7 @@ const challenges = [
 ];
 
 export function CodeTrace() {
+  const t = useInterfaceCopy();
   const [solved, setSolved] = useLearningData<number[]>("trace-solved", []);
   const [index, setIndex] = useState(0);
   const [answer, setAnswer] = useState("");
@@ -24,7 +25,7 @@ export function CodeTrace() {
     <label><UiText value="Challenge"/> <select className={field} value={index} onChange={(event) => {
       setIndex(Number(event.target.value)); setAnswer(""); setCorrect(null);
     }}>{challenges.map(({ title }, position) => <option key={title} value={position}>{title}</option>)}</select></label>
-    <pre className="overflow-x-auto rounded bg-[#1e3328] p-4 text-white"><code>{challenge.code}</code></pre>
+    <div className="jarvis-scroll-region rounded bg-[#1e3328] text-white" role="region" aria-label={t("Scrollable code example")} tabIndex={0}><pre className="p-4"><code>{challenge.code}</code></pre></div>
     <form className="flex flex-wrap items-end gap-3" onSubmit={(event) => {
       event.preventDefault();
       const matches = answer.trim() === challenge.answer;

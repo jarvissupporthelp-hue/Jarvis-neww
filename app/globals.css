@@ -585,13 +585,13 @@ html[data-theme="light"] .ui-task-tag.is-overdue { color:#a64037; }
 .ui-optional { color:var(--subtle); font-weight:450; }
 
 /* Calendar: glanceable 7-day rail and a usable agenda */
-.ui-calendar { min-width:0; display:grid; gap:18px; padding:clamp(16px,2.5vw,25px); border:1px solid var(--stroke); border-radius:17px; background:var(--panel); }
+.ui-calendar { min-width:0; display:grid; grid-template-columns:minmax(0,1fr); gap:18px; padding:clamp(16px,2.5vw,25px); border:1px solid var(--stroke); border-radius:17px; background:var(--panel); }
 .ui-calendar-header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:15px; }
 .ui-calendar-header h2 { margin:6px 0; font-size:clamp(22px,3vw,29px); font-weight:790; color:var(--text); letter-spacing:-.05em; }
 .ui-calendar-header p { color:var(--muted); font-size:12px; }
 .ui-calendar-toolbar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; padding:12px 14px; border:1px solid var(--stroke); border-radius:13px; background:var(--panel-raised); }
 .ui-calendar-week-controls { display:flex; gap:11px; align-items:center; }
-.ui-calendar-week-controls > div { display:grid; gap:3px; text-align:center; min-width:160px; }
+.ui-calendar-week-controls > div { display:grid; gap:3px; text-align:center; min-width:0; flex:1; overflow-wrap:anywhere; }
 .ui-calendar-week-controls strong { color:var(--text); font-size:13px; font-weight:760; }
 .ui-calendar-week-controls span { color:var(--muted); font-size:10px; font-variant-numeric:tabular-nums; }
 .ui-week-arrow { width:39px; height:39px; display:grid; place-items:center; flex:0 0 auto; border:1px solid var(--stroke); border-radius:10px; font-size:20px; font-weight:650; background:var(--panel); color:var(--text); }
@@ -643,6 +643,7 @@ html[data-theme="light"] .ui-task-tag.is-overdue { color:#a64037; }
 .ui-calendar-editor-header h3 { color:var(--text); font-size:17px; font-weight:760; }
 .ui-calendar-editor label { color:var(--muted); font-size:12px; }
 .ui-calendar-editor form { max-width:700px; }
+.ui-calendar-editor, .ui-calendar-editor fieldset { min-inline-size:0; max-inline-size:100%; }
 
 /* Focus and touch access */
 .ui-overview :is(a,button),.ui-task-workspace :is(button,input),.ui-calendar :is(button,select) { scroll-margin-top:90px; }
@@ -664,8 +665,12 @@ html[data-theme="light"] .ui-task-tag.is-overdue { color:#a64037; }
   .ui-task-summary-progress { grid-column:1/-1; grid-row:2; }
   .ui-course-tiles { grid-template-columns:1fr; }
   .ui-overview-header { align-items:start; }
-  .ui-calendar-week-controls { width:100%; justify-content:space-between; }
-  .ui-calendar-toolbar-actions { width:100%; justify-content:space-between; }
+  .ui-calendar-week-controls { width:100%; min-width:0; justify-content:space-between; gap:6px; }
+  .ui-calendar-toolbar-actions { width:100%; min-width:0; justify-content:space-between; }
+  .ui-calendar-filter { min-width:0; max-width:100%; flex-wrap:wrap; }
+  .jarvis-app .ui-calendar-filter select { min-width:0; max-width:100%; }
+  .ui-calendar-header > div, .ui-calendar-agenda-heading > div { min-width:0; overflow-wrap:anywhere; }
+  .ui-week-arrow { width:44px; height:44px; }
 }
 @media(max-width:460px) {
   .ui-overview-header h2 { font-size:29px; }
@@ -1053,3 +1058,20 @@ html[data-theme="light"] {
 .jarvis-app .jarvis-theme-surface { background: var(--panel-raised); color: var(--text); }
 .jarvis-app .jarvis-theme-selected { background: var(--highlight); color: var(--text); border-color: var(--violet) !important; }
 .jarvis-app .jarvis-contrast-hero label { color: #e5f3ec; }
+
+/* Keyboard-scrollable content and mobile controls. Do not hide overflowing
+   content at the page level, or disable pinch zoom to work around small fields. */
+.jarvis-scroll-region { max-inline-size:100%; min-inline-size:0; overflow-x:auto; overscroll-behavior-inline:contain; }
+.jarvis-scroll-region:focus-visible { outline:2px solid var(--blue); outline-offset:2px; }
+@media (max-width:740px) {
+  .jarvis-app :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="hidden"]):not([type="submit"]):not([type="button"]),select,textarea) {
+    font-size:16px !important;
+    min-inline-size:0;
+    max-inline-size:100%;
+    min-height:44px;
+  }
+  .jarvis-app fieldset { min-inline-size:0; }
+  .jarvis-app .jarvis-nav-control, .jarvis-app .jarvis-topbar-actions summary { min-width:44px; min-height:44px; }
+  .ui-calendar-toolbar { padding:10px; }
+  .ui-calendar-editor { padding:12px; }
+}

@@ -1,4 +1,9 @@
 export const interfaceCopy: Record<string, readonly [string,string,string]> = {
+  "Scrollable grade table": ["Ոլորվող գնահատականների աղյուսակ", "Tableau des notes défilant", "Прокручиваемая таблица оценок"],
+  "Scrollable timetable": ["Ոլորվող դասացուցակ", "Emploi du temps défilant", "Прокручиваемое расписание"],
+  "Scrollable code example": ["Ոլորվող կոդի օրինակ", "Exemple de code défilant", "Прокручиваемый пример кода"],
+  "Scrollable truth table": ["Ոլորվող ճշմարտության աղյուսակ", "Table de vérité défilante", "Прокручиваемая таблица истинности"],
+  "Scrollable circuit diagram": ["Ոլորվող սխեմա", "Schéma défilant", "Прокручиваемая схема"],
   "Signed in as": ["Մուտք եք գործել որպես", "Connecté en tant que", "Вы вошли как"],
   "Connected to JARVIS": ["Կապակցված է JARVIS-ին", "Connecté à JARVIS", "Подключено к JARVIS"],
   "Study plans": ["Ուսումնական պլաններ", "Plans de révision", "Учебные планы"],
