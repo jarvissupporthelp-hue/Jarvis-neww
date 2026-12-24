@@ -49,3 +49,14 @@ test("short dialogs keep the conversation, composer and avatar controls scrollab
   assert.match(css, /@media \(max-height: 480px\)\s*\{\s*\.jarvis-avatar-dialog\s*\{[^}]*overflow-y: auto/);
   assert.match(css, /\.jarvis-avatar-gallery\s*\{[^}]*max-height: max\(7rem, 42dvh\)/);
 });
+
+test("populated dashboard and administration wrap long names and offering labels", () => {
+  assert.match(css, /\.ui-overview\s*\{[^}]*grid-template-columns:minmax\(0,1fr\)[^}]*overflow-wrap:anywhere/);
+  assert.match(css, /\.ui-next-content\s*\{[^}]*min-width:0;[^}]*width:100%;[^}]*grid-template-columns:minmax\(0,1fr\)/);
+  assert.match(css, /\.jarvis-admin-body\s*\{[^}]*min-width: 0;[^}]*overflow-wrap: anywhere/);
+  assert.match(css, /\.jarvis-admin-body > fieldset\s*\{[^}]*min-inline-size: 0;[^}]*max-inline-size: min\(100%,740px\)/);
+  assert.match(css, /\.jarvis-assignment-row\s*\{[^}]*flex-wrap:wrap/);
+  assert.match(css, /\.jarvis-assignment-row > span\s*\{[^}]*min-width:0;[^}]*overflow-wrap:anywhere/);
+  assert.match(read("app/account/admin-workspace.tsx"), /className="jarvis-assignment-row"/);
+  assert.match(read("app/account/account-form.tsx"), /className="jarvis-account-status-copy text-sm"/);
+});
