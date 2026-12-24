@@ -50,6 +50,9 @@ export function Timetable({ getToken, admin, personal }: {
   const [selected, setSelected] = useState("");
   const [offering, setOffering] = useState("");
   const [message, setMessage] = useState("");
+  const [loadError, setLoadError] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [revision, setRevision] = useState(0);
 
@@ -79,17 +82,36 @@ export function Timetable({ getToken, admin, personal }: {
           setEvents(eventsResult.data ?? []);
           setStudySessions(sessionsResult.data ?? []);
           setDeadlines(deadlinesResult.data ?? []);
-          if (eventsResult.error || sessionsResult.error || deadlinesResult.error) setMessage("Could not load all calendar entries.");
+          if (eventsResult.error || sessionsResult.error || deadlinesResult.error) setLoadError("Could not load all calendar entries.");
         }
       } catch {
-        if (!controller.signal.aborted) setMessage("Could not load the timetable.");
+        if (!controller.signal.aborted) setLoadError("Could not load the timetable.");
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
       }
     })();
     return () => controller.abort();
-  }, [getToken, week, revision, personal]);
+  }, [getToken, week, revision, loadAttempt, personal]);
+
+  function retryCalendar() {
+    setLoading(true);
+    setLoadError("");
+    setLoadAttempt((attempt) => attempt + 1);
+  }
+
+  function refreshAfterSave() {
+    setLoading(true);
+    setLoadError("");
+    setRevision((value) => value + 1);
+  }
 
   function changeWeek(date: string) {
-    setWeek(date); setActiveDay("all"); setLessons(null); setEvents([]); setStudySessions([]); setDeadlines([]); setEventId(""); setEventEditorOpen(false); setSelected(""); setOffering(""); setMessage("");
+    setActiveDay("all"); setEventId(""); setEventEditorOpen(false); setSelected(""); setOffering(""); setMessage("");
+    // Today can point at the already-selected week. React will not rerun the
+    // effect for an unchanged week, so explicitly refresh without erasing it.
+    if (date === week) { retryCalendar(); return; }
+    setWeek(date); setLessons(null); setEvents([]); setStudySessions([]); setDeadlines([]);
+    setLoading(true); setLoadError("");
   }
 
   async function mutate(action: "save" | "remove", data: object) {
@@ -104,7 +126,7 @@ export function Timetable({ getToken, admin, personal }: {
       });
       if (!response.ok) { setMessage((await response.json()).error); return; }
       if (action === "remove") { setSelected(""); setOffering(""); }
-      setRevision((value) => value + 1);
+      refreshAfterSave();
       setMessage(action === "save" ? "Lesson saved." : "Lesson removed.");
     } catch {
       setMessage("Could not save the change.");
@@ -171,7 +193,7 @@ export function Timetable({ getToken, admin, personal }: {
             onClick={() => setActiveDay(day)}>
             <span>{new Intl.DateTimeFormat("en-GB",{weekday:"short",timeZone:"UTC"}).format(parsed)}</span>
             <strong>{parsed.getUTCDate()}</strong>
-            <small>{count ? count+" event"+(count===1?"":"s") : "Free"}</small>
+            <small>{loading || loadError ? (count ? count + "+" : "—") : count ? count+" event"+(count===1?"":"s") : <UiText value="Free"/>}</small>
           </button>;
         })}
       </div>
@@ -182,8 +204,12 @@ export function Timetable({ getToken, admin, personal }: {
           <button type="button" className="ui-calendar-showall" aria-pressed={activeDay==="all"} onClick={() => setActiveDay("all")}>Entire week <span aria-hidden="true">↗</span></button>
         </div>
 
-        {lessons === null && !message && <div className="ui-calendar-empty" role="status">Loading calendar events…</div>}
-        {lessons !== null && visibleEntries.length === 0 && <div className="ui-calendar-empty">
+        {loading && <div className="ui-calendar-empty" role="status"><UiText value="Loading calendar events…"/></div>}
+        {loadError && <div className="ui-calendar-empty" role="alert">
+          <strong><UiText value={loadError}/></strong>
+          <button type="button" className="ui-action-secondary" onClick={retryCalendar}><UiText value="Try again"/></button>
+        </div>}
+        {!loading && !loadError && lessons !== null && visibleEntries.length === 0 && <div className="ui-calendar-empty">
           <span className="ui-empty-symbol" aria-hidden="true">☼</span>
           <strong>No events here</strong><p>Choose another day or event type to explore your schedule.</p>
         </div>}
@@ -230,7 +256,7 @@ export function Timetable({ getToken, admin, personal }: {
           initialDate={activeDay==="all" ? week : activeDay}
           event={events.find((event) => event.id===eventId)}
           onCancel={() => {setEventId("");setEventEditorOpen(false);}}
-          onSaved={() => {setEventId("");setEventEditorOpen(false);setRevision((n)=>n+1);setMessage("Personal calendar updated.");}} />
+          onSaved={() => {setEventId("");setEventEditorOpen(false);refreshAfterSave();setMessage("Personal calendar updated.");}} />
       </div>}
       {admin && (
         <form id="jarvis-lesson-editor" key={selected + week + revision} onSubmit={save} className="ui-calendar-editor jarvis-calendar-form space-y-3">
