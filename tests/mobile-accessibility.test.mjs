@@ -1,0 +1,42 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = path => readFileSync(new URL("../" + path, import.meta.url), "utf8");
+const css = read("app/globals.css");
+
+test("calendar grid, week controls and editor can shrink without hiding page content", () => {
+  assert.match(css, /\.ui-calendar\s*\{[^}]*grid-template-columns:minmax\(0,1fr\)/);
+  assert.match(css, /\.ui-calendar-week-controls > div\s*\{[^}]*min-width:0;[^}]*flex:1;[^}]*overflow-wrap:anywhere/);
+  assert.match(css, /\.ui-calendar-editor, \.ui-calendar-editor fieldset\s*\{[^}]*min-inline-size:0;[^}]*max-inline-size:100%/);
+});
+
+test("mobile editable fields use a legible 16px font and 44px touch height", () => {
+  const block = css.split("/* Keyboard-scrollable content and mobile controls.")[1];
+  assert.match(block, /@media \(max-width:740px\)/);
+  assert.match(block, /:is\(input[^\n]+select,textarea\)\s*\{[^}]*font-size:16px !important;[^}]*max-inline-size:100%;[^}]*min-height:44px/);
+  const math = read("math-lab/src/index.css");
+  assert.match(math, /@media \(max-width:740px\)\s*\{\s*input\[type=number\], input\[type=text\], select, textarea\s*\{[^}]*font-size:16px !important/);
+  assert.doesNotMatch(css, /user-scalable\s*[:=]\s*no/);
+});
+
+test("wide tables, code samples and circuit diagrams are named keyboard-scrollable regions", () => {
+  const paths = [
+    ["modules/academics/workspace.tsx",3],
+    ["modules/learning/code-trace.tsx",1],
+    ["app/account/chat-answer.tsx",1],
+    ["modules/arena/games/LogicCircuitLab.tsx",2],
+  ];
+  for (const [path,count] of paths) {
+    const tags = [...read(path).matchAll(/<div[^>]*className="[^"]*jarvis-scroll-region[^"]*"[^>]*>/g)].map(match=>match[0]);
+    assert.equal(tags.length,count,path);
+    for (const tag of tags) {
+      assert.match(tag,/tabIndex=\{0\}/,path);
+      assert.match(tag,/role="region"/,path);
+      assert.match(tag,/aria-label=\{t\("Scrollable /,path);
+    }
+  }
+  const translations=read("lib/interface-copy.ts");
+  for(const key of ["grade table","timetable","code example","truth table","circuit diagram"])
+    assert.match(translations,new RegExp('"Scrollable '+key+'"\\s*:\\s*\\["[^"]+", "[^"]+", "[^"]+"\\]'));
+});

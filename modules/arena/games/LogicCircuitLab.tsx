@@ -1,5 +1,6 @@
 
 import React, { useMemo, useState } from 'react';
+import { useInterfaceCopy } from '@/app/components/interface-language';
 import { CheckCircle2, Cpu, Zap } from 'lucide-react';
 import { soundFx } from '../sound';
 import { useRoundTransition } from '../round-transition';
@@ -11,6 +12,7 @@ export const LogicCircuitLab: React.FC<ActiveGameRenderProps> = ({
   difficulty,
   onFinish,
 }) => {
+  const t = useInterfaceCopy();
   const stages = getCircuitStages(difficulty);
   const [stageIndex, setStageIndex] = useState(0);
   const [gate1, setGate1] = useState<GateType>(stages[0].availableGates[0]);
@@ -128,7 +130,7 @@ export const LogicCircuitLab: React.FC<ActiveGameRenderProps> = ({
             </span>
           </div>
 
-          <div className="w-full overflow-x-auto">
+          <div className="w-full jarvis-scroll-region" tabIndex={0} role="region" aria-label={t("Scrollable circuit diagram")}>
             <svg
               viewBox="0 0 600 240"
               className="w-full min-w-[440px] h-auto select-none"
@@ -379,7 +381,7 @@ export const LogicCircuitLab: React.FC<ActiveGameRenderProps> = ({
             </span>
           </div>
 
-          <div className="overflow-x-auto">
+          <div className="jarvis-scroll-region" tabIndex={0} role="region" aria-label={t("Scrollable truth table")}>
             <table className="w-full text-left text-xs font-mono tabular-nums">
               <thead>
                 <tr className="border-b border-slate-800 text-slate-400">

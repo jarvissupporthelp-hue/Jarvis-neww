@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { useInterfaceCopy } from "@/app/components/interface-language";
 
 function inline(text: string): ReactNode[] {
   return text.split(/(\[UFAR §[0-9]+[A-H]?\]\(\/ufar-reference#section-[0-9]+[A-H]?\)|\*\*[^*]+\*\*|`[^`]+`)/g).filter(Boolean).map((part, index) => {
@@ -11,6 +12,7 @@ function inline(text: string): ReactNode[] {
 }
 
 export function ChatAnswer({ text }: { text: string }) {
+  const t = useInterfaceCopy();
   const lines = text.replace(/\r\n/g, "\n").split("\n");
   const blocks: ReactNode[] = [];
   let index = 0;
@@ -27,7 +29,7 @@ export function ChatAnswer({ text }: { text: string }) {
       if (index < lines.length) index++;
       blocks.push(<div key={blocks.length} className="overflow-hidden rounded-xl border border-[var(--stroke)] bg-[#101522] text-white">
         {language && <p className="border-b border-white/15 px-4 py-1.5 text-xs uppercase tracking-wide text-[#c4cfea]">{language}</p>}
-        <pre className="overflow-x-auto p-4 text-sm leading-6"><code>{code.join("\n")}</code></pre>
+        <div className="jarvis-scroll-region" role="region" aria-label={t("Scrollable code example")} tabIndex={0}><pre className="p-4 text-sm leading-6"><code>{code.join("\n")}</code></pre></div>
       </div>);
       continue;
     }

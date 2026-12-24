@@ -77,6 +77,7 @@ const timetableSlots = [
 ];
 
 function Timetable({ items, day }: { items: Event[]; day: string }) {
+  const t = useInterfaceCopy();
   const [daily, setDaily] = useState(false);
   const [date, setDate] = useState(day);
   const first = new Date(date + "T00:00:00+04:00");
@@ -98,7 +99,7 @@ function Timetable({ items, day }: { items: Event[]; day: string }) {
       <label><UiText value="Date"/> <input className={field} type="date" value={date} onChange={(event) => { if (event.target.value) setDate(event.target.value); }} /></label>
     </div>
     {days.length ? days.map((value) => (
-      <div key={value} className="overflow-x-auto">
+      <div key={value} className="jarvis-scroll-region" tabIndex={0} role="region" aria-label={t("Scrollable timetable") + ": " + dayLabel.format(new Date(value + "T12:00:00+04:00"))}>
         <table className="w-full min-w-[460px] table-fixed border-collapse text-center text-sm">
           <caption className="bg-[#234c3c] p-2 font-semibold text-white">{dayLabel.format(new Date(value + "T12:00:00+04:00"))}</caption>
           <thead className="jarvis-theme-surface">
@@ -128,6 +129,7 @@ function Timetable({ items, day }: { items: Event[]; day: string }) {
 }
 
 function GradeSheet({ official, calculator }: { official: GradeModule[]; calculator: boolean }) {
+  const t = useInterfaceCopy();
   const [semester, setSemester] = useState("2");
   const [mode, setMode] = useState<MissingMode>("zero");
   const [policy, setPolicy] = useState<RetakePolicy>("latest");
@@ -163,7 +165,7 @@ function GradeSheet({ official, calculator }: { official: GradeModule[]; calcula
       </>}
     </div>
     {calculator && <p>Hypothetical scores are never saved. Minimums assume the other blank scores are zero.</p>}
-    <div className="overflow-x-auto">
+    <div className="jarvis-scroll-region" tabIndex={0} role="region" aria-label={t("Scrollable grade table")}>
       <table className="w-full min-w-[780px] border-collapse text-left text-sm">
         <thead><tr className="jarvis-theme-surface"><th className="p-3">Module / Course</th><th>ECTS</th><th>Weighted components</th><th>Grade / 20</th><th>Validation</th></tr></thead>
         {modules.map((module, moduleIndex) => {
@@ -238,6 +240,7 @@ function Assignments({ role, schedule }: { role: Role; schedule: ReturnType<type
 }
 
 function Gradebook({ published, publish }: { published: Published; publish: (value: Published) => void }) {
+  const t = useInterfaceCopy();
   const [drafts, setDrafts] = useDemoValue<Record<string, Edit>>("jarvis-academics-drafts", {});
   const [audit, setAudit] = useDemoValue<string[]>("jarvis-academics-audit", []);
   const [notice, setNotice] = useState("");
@@ -274,7 +277,7 @@ function Gradebook({ published, publish }: { published: Published; publish: (val
       }
       publish(updates); setAudit(history); setDrafts(next); setNotice("Scores published to the student view.");
     }} className="space-y-4" key={selected}>
-      <div className="overflow-x-auto"><table className="min-w-max text-left"><thead><tr><th className="pr-4"><UiText value="Student"/></th>{course.components.map((component) => <th key={component.name} className="p-2">{component.name}</th>)}</tr></thead>
+      <div className="jarvis-scroll-region" tabIndex={0} role="region" aria-label={t("Scrollable grade table")}><table className="min-w-max text-left"><thead><tr><th className="pr-4"><UiText value="Student"/></th>{course.components.map((component) => <th key={component.name} className="p-2">{component.name}</th>)}</tr></thead>
       <tbody><tr><th>Demo Student</th>{course.components.map((component, index) => {
         const key = `${course.code}:${index}`;
         return <td className="p-2" key={key}><input className={`w-24 ${field}`} aria-label={component.name} name={key} type="number" min="0" max="20" step="0.01" defaultValue={drafts[key]?.value ?? published[key] ?? component.score ?? ""} /></td>;
