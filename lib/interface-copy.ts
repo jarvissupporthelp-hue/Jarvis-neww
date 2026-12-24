@@ -1,4 +1,13 @@
 export const interfaceCopy: Record<string, readonly [string,string,string]> = {
+  "Could not load meeting requests. Please retry.": ["Չհաջողվեց բեռնել հանդիպումների հայտերը։ Կրկին փորձիր։", "Impossible de charger les demandes de rendez-vous. Réessayez.", "Не удалось загрузить встречи. Повторите попытку."],
+  "Could not confirm this meeting update. Refresh before trying again.": ["Չհաջողվեց հաստատել հանդիպման փոփոխությունը։ Թարմացրու ցանկը՝ նորից փորձելուց առաջ։", "Impossible de confirmer la mise à jour. Actualisez avant de réessayer.", "Не удалось подтвердить изменение встречи. Обновите список перед повторной попыткой."],
+  "Refresh meetings": ["Թարմացնել հանդիպումները", "Actualiser les rendez-vous", "Обновить встречи"],
+  "Loading meeting requests…": ["Հանդիպումների հայտերը բեռնվում են…", "Chargement des demandes…", "Загрузка встреч…"],
+  "Choose a future lesson period within 90 days.": ["Ընտրիր առաջիկա 90 օրվա դասաժամերից մեկը։", "Choisissez un créneau dans les 90 prochains jours.", "Выберите занятие в ближайшие 90 дней."],
+  "Choose up to eight classmates.": ["Ընտրիր առավելագույնը ութ համակուրսեցի։", "Choisissez au maximum huit camarades.", "Выберите до восьми одногруппников."],
+  "Sign in to request a meeting.": ["Հանդիպում խնդրելու համար մուտք գործիր։", "Connectez-vous pour demander un rendez-vous.", "Войдите, чтобы запросить встречу."],
+  "Meeting request sent.": ["Հանդիպման հայտը ուղարկված է։", "Demande de rendez-vous envoyée.", "Запрос на встречу отправлен."],
+  "Meeting updated.": ["Հանդիպումը թարմացված է։", "Rendez-vous mis à jour.", "Встреча обновлена."],
   "Saved.": ["Պահպանված է։", "Enregistré.", "Сохранено."],
   "Could not load your Career workspace. Please retry.": ["Չհաջողվեց բեռնել կարիերայի բաժինը։ Կրկին փորձիր։", "Impossible de charger votre espace Carrière. Réessayez.", "Не удалось загрузить раздел карьеры. Повторите попытку."],
   "Could not confirm your Career update. Your draft is still here.": ["Չհաջողվեց հաստատել փոփոխությունը։ Սևագիրն այս էջում է։", "Impossible de confirmer la mise à jour. Votre brouillon est toujours présent.", "Не удалось подтвердить изменение. Ваш черновик остался на странице."],
