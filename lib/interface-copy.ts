@@ -1,4 +1,8 @@
 export const interfaceCopy: Record<string, readonly [string,string,string]> = {
+  "Saved.": ["Պահպանված է։", "Enregistré.", "Сохранено."],
+  "Could not load your Career workspace. Please retry.": ["Չհաջողվեց բեռնել կարիերայի բաժինը։ Կրկին փորձիր։", "Impossible de charger votre espace Carrière. Réessayez.", "Не удалось загрузить раздел карьеры. Повторите попытку."],
+  "Could not confirm your Career update. Your draft is still here.": ["Չհաջողվեց հաստատել փոփոխությունը։ Սևագիրն այս էջում է։", "Impossible de confirmer la mise à jour. Votre brouillon est toujours présent.", "Не удалось подтвердить изменение. Ваш черновик остался на странице."],
+  "Sign in to save your Career work.": ["Մուտք գործիր կարիերայի աշխատանքը պահպանելու համար։", "Connectez-vous pour enregistrer votre travail.", "Войдите, чтобы сохранить свою работу."],
   "Renewal could not be confirmed. Refresh your loans before trying again.": ["Չհաջողվեց հաստատել երկարաձգումը։ Թարմացրու փոխառությունները՝ կրկին փորձելուց առաջ։", "Impossible de confirmer la prolongation. Actualisez vos emprunts avant de réessayer.", "Не удалось подтвердить продление. Обновите список выдач перед повторной попыткой."],
   "Could not refresh your loans. The displayed dates may be outdated.": ["Չհաջողվեց թարմացնել փոխառությունները։ Ցուցադրվող ամսաթվերը կարող են հնացած լինել։", "Impossible d’actualiser vos emprunts. Les dates affichées peuvent être obsolètes.", "Не удалось обновить выдачи. Отображаемые даты могут быть устаревшими."],
   "Refreshing your loans…": ["Փոխառությունները թարմացվում են…", "Actualisation des emprunts…", "Обновление выдач…"],

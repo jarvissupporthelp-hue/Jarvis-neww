@@ -1,15 +1,16 @@
 "use client";
-import {UiText} from "@/app/components/interface-language";
+import {UiText, useInterfaceCopy} from "@/app/components/interface-language";
 
 
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useLearningData } from "@/modules/learning/storage";
 import { pathways } from "./pathways";
-import { getAccessToken } from "@/lib/browser-supabase";
+import { getAccessToken, getClient } from "@/lib/browser-supabase";
+import { confirmsCareerReview, confirmsCareerSave, readCareerSnapshot, type CareerSnapshot } from "./payloads";
 import { mentors, postings, skills } from "./catalog";
 import { canonicalSkill, cvFields, newProfile, portfolioScore, sampleCv, stages,
-  type Cv, type MentorRequest, type Profile, type Project } from "./rules";
+  type Cv, type Profile, type Project } from "./rules";
 
 const panel = "rounded-2xl border border-slate-200 bg-white p-5";
 const field = "mt-1 block w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm";
@@ -18,23 +19,31 @@ const secondary = "ui-action-secondary";
 const sections = ["Opportunities", "Applications", "CV builder", "Skill portfolio"] as const;
 type Section = typeof sections[number] | "Review";
 type Posting = typeof postings[number];
-type Snapshot = { role: "student"; profile: Profile; completed: string[] } | {
-  role: "staff" | "mentor"; review: { userId: string; projects: Project[]; requests: MentorRequest[] }[];
-};
 type Save = (values: Record<string, unknown>) => Promise<boolean>;
 const date = (value: string) => new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(value));
 const docs = ["Agreement", "Learning objectives", "Supervisor evaluation"];
 const badge = "rounded-full bg-[var(--highlight)] px-2 py-1 text-xs font-semibold text-[var(--violet)]";
 
+class CareerValidationError extends Error {}
+
 async function api(payload?: Record<string, unknown>) {
-  const token = await getAccessToken().catch(() => undefined);
-  if (!token) return null;
+  const {data:{session}, error} = await getClient().auth.getSession();
+  if (error) throw error;
+  if (!session) return null;
+  const token = session.access_token;
   const response = await fetch("/api/career", { method: payload ? "POST" : "GET",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-    body: payload ? JSON.stringify(payload) : undefined,
+    body: payload ? JSON.stringify(payload) : undefined, signal: AbortSignal.timeout(15_000),
   });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.error);
+  if (!response.ok) {
+    if (response.status === 400 || response.status === 413) {
+      const data = await response.json().catch(() => null);
+      if (typeof data?.error === "string" && data.error.length <= 500) throw new CareerValidationError(data.error);
+    }
+    throw new Error("Career request failed.");
+  }
+  const data: unknown = await response.json();
+  if (data === null) throw new Error("Missing Career response.");
   return data;
 }
 
@@ -198,8 +207,8 @@ function CvBuilder({ initial, uploaded, save, pending }: { initial: Cv; uploaded
 
     <form className={`${panel} space-y-3`} onSubmit={(event) => { event.preventDefault(); void save({ action: "cv", cv }); }}>
       <h2 className="text-xl font-semibold">CV builder</h2>
-      {cvFields.map((name) => <label key={name} className="block capitalize">{name}<textarea className={field} maxLength={2200} rows={2} value={cv[name]} onChange={(e) => setCv({ ...cv, [name]: e.target.value })} /></label>)}
-      <div className="flex flex-wrap gap-2"><button className={primary} disabled={pending}>Save CV</button><button type="button" className={secondary} onClick={() => setCv(sampleCv)}>Use sample</button>
+      {cvFields.map((name) => <label key={name} className="block capitalize">{name}<textarea className={field} maxLength={2200} rows={2} disabled={pending} value={cv[name]} onChange={(e) => setCv({ ...cv, [name]: e.target.value })} /></label>)}
+      <div className="flex flex-wrap gap-2"><button className={primary} disabled={pending}>Save CV</button><button type="button" className={secondary} disabled={pending} onClick={() => setCv(sampleCv)}>Use sample</button>
       <button type="button" className={secondary} disabled={exporting} onClick={() => void exportPdf()}><UiText value={exporting ? "Exporting…" : "Export PDF"}/></button>
       <Link className={secondary} href="/api/career/pdf" prefetch={false}>Sample PDF</Link></div>
     </form>
@@ -316,49 +325,69 @@ function Portfolio({ profile, completed, save, pending, demo }: { profile: Profi
 export function CareerWorkspace({ initialJob }: { initialJob?: string }) {
   const [section, setSection] = useState<Section>("Opportunities");
   const [selected, setSelected] = useState(initialJob ?? "");
-  const [snapshot, setSnapshot] = useState<Snapshot>();
+  const t = useInterfaceCopy();
+  const [snapshot, setSnapshot] = useState<CareerSnapshot>();
   const [notice, setNotice] = useState("");
   const [pending, setPending] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const [saveFailed, setSaveFailed] = useState(false);
   useEffect(() => {
     let alive = true;
-    api().then((value) => { if (alive && value) setSnapshot(value); },
-      (error: Error) => { if (alive) setNotice(error.message); }).finally(() => { if (alive) setLoading(false); });
+    api().then((value) => {
+      if (!alive) return;
+      if (value === null) { setSnapshot(undefined); return; }
+      const loaded = readCareerSnapshot(value);
+      if (!loaded) throw new Error();
+      setSnapshot(loaded);
+    }).catch(() => { if (alive) setLoadFailed(true); }).finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
-  }, []);
+  }, [loadAttempt]);
   async function save(values: Record<string, unknown>) {
-    setPending(true); setNotice("");
+    if (loading || loadFailed || pending) return false;
+    setNotice(""); setSaveFailed(false);
+    if (!snapshot) { setNotice("Sign in to save your Career work."); return false; }
+    setPending(true);
     try {
       const result = await api(values);
-      if (!result) { setNotice("Sign in to save your Career work."); return false; }
-      if (result.profile) setSnapshot((previous) => ({ role: "student", profile: result.profile,
-        completed: previous?.role === "student" ? previous.completed : [] }));
-      else {
-        const updated = await api();
-        if (updated) setSnapshot(updated);
+      if (result === null) { setNotice("Sign in to save your Career work."); return false; }
+      if (snapshot.role === "student") {
+        if (!confirmsCareerSave(result, snapshot.profile, values)) throw new Error();
+        setSnapshot({ role: "student", profile: result.profile, completed: snapshot.completed });
+      } else {
+        if (!confirmsCareerReview(result)) throw new Error();
+        const updated = readCareerSnapshot(await api());
+        if (!updated || updated.role !== snapshot.role) throw new Error();
+        setSnapshot(updated);
       }
       setNotice("Saved.");
       return true;
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Could not save.");
+      setNotice(error instanceof CareerValidationError ? error.message : "Could not confirm your Career update. Your draft is still here.");
+      setSaveFailed(true);
       return false;
     } finally { setPending(false); }
   }
+  const actionsBlocked = pending || loading || loadFailed;
   const profile = snapshot?.role === "student" ? snapshot.profile : newProfile();
   const completed = snapshot?.role === "student" ? snapshot.completed : [];
   const review = snapshot && snapshot.role !== "student" ? snapshot.review : undefined;
   const job = postings.find(({ id }) => id === selected);
   return <div className="space-y-5">
     <nav aria-label="Career tools" className="jarvis-section-nav">{[...sections, ...(review ? ["Review" as const] : [])].map((tab) =>
-      <button key={tab} aria-pressed={section === tab} type="button" onClick={() => { setSection(tab); if (tab === "Opportunities") setSelected(""); }}>{tab}</button>
+      <button key={tab} aria-pressed={section === tab} type="button" disabled={pending} onClick={() => { setSection(tab); if (tab === "Opportunities") setSelected(""); }}>{tab}</button>
     )}</nav>
-    {notice && <p role="status" className="rounded-lg bg-slate-100 p-3">{notice} {notice.startsWith("Sign in") && <Link href="/account" className="underline"><UiText value="Open account"/></Link>}</p>}
-    {!loading && !snapshot && !notice && <p className="text-sm text-[var(--muted)]">Browse sample opportunities, or <Link href="/account" className="underline">sign in</Link> to save your work.</p>}
-    {section === "Opportunities" && (job ? <Job key={job.id} job={job} profile={profile} save={save} pending={pending} /> :
-      <Opportunities profile={profile} save={save} pending={pending} />)}
-    {section === "Applications" && <Board profile={profile} save={save} pending={pending} />}
-    {section === "CV builder" && !loading && <CvBuilder initial={profile.cv} uploaded={profile.uploadedCv} save={save} pending={pending} />}
-    {section === "Skill portfolio" && <Portfolio profile={profile} completed={completed} save={save} pending={pending} demo={!snapshot} />}
+    {notice && <p role={saveFailed ? "alert" : "status"} className="rounded-lg bg-slate-100 p-3">{t(notice)} {notice.startsWith("Sign in") && <Link href="/account" className="underline"><UiText value="Open account"/></Link>}</p>}
+    {loadFailed && <div className="jarvis-panel space-y-2"><p role="alert">{t("Could not load your Career workspace. Please retry.")}</p>
+      <button type="button" className={secondary} onClick={() => { setLoading(true); setLoadFailed(false); setLoadAttempt(value => value + 1); }}>{t("Retry")}</button></div>}
+    {loading && <p role="status">{t("Loading…")}</p>}
+    {!loading && !loadFailed && !snapshot && !notice && <p className="text-sm text-[var(--muted)]">Browse sample opportunities, or <Link href="/account" className="underline">sign in</Link> to save your work.</p>}
+    {section === "Opportunities" && (job ? <Job key={job.id} job={job} profile={profile} save={save} pending={actionsBlocked} /> :
+      <Opportunities profile={profile} save={save} pending={actionsBlocked} />)}
+    {section === "Applications" && !loading && !loadFailed && <Board profile={profile} save={save} pending={pending} />}
+    {section === "CV builder" && !loading && !loadFailed && <CvBuilder initial={profile.cv} uploaded={profile.uploadedCv} save={save} pending={pending} />}
+    {section === "Skill portfolio" && !loading && !loadFailed && <Portfolio profile={profile} completed={completed} save={save} pending={pending} demo={!snapshot} />}
     {section === "Review" && review && <section className="space-y-3"><h2 className="text-xl font-semibold">Review work samples and mentoring requests</h2>
       {!review.length && <p>Nothing to review.</p>}
       {review.map(({ userId, projects, requests }) => <div className={`${panel} space-y-3`} key={userId}>
