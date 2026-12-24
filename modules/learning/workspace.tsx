@@ -131,9 +131,9 @@ function Flashcards({ course }: { course: Course }) {
       <button className={mode === "due" ? button : field} onClick={() => { setMode("due"); setRevealed(false); }}><UiText value="Due review"/></button>
       <button className={mode === "browse" ? button : field} onClick={() => { setMode("browse"); setRevealed(false); }}><UiText value="Browse deck"/></button>
     </div>
-    <p>{deck.length} {"cards ·"} {due.length} {"due"}</p>
+    <p>{deck.length} {"cards -"} {due.length} {"due"}</p>
     {card ? <div className="space-y-3 rounded-xl border bg-[var(--panel-raised)] p-5">
-      <p className="text-sm">{card.topic} {"· Box"} {reviews[card.id]?.box ?? 1} {"of 5"}{mode === "browse" ? ` · ${index % deck.length + 1}/${deck.length}` : ""}</p>
+      <p className="text-sm">{card.topic} {"- Box"} {reviews[card.id]?.box ?? 1} {"of 5"}{mode === "browse" ? ` - ${index % deck.length + 1}/${deck.length}` : ""}</p>
       <p className="text-lg font-semibold">{card.text}</p>
       {revealed ? <><p>{card.choices[card.answer]}</p>
         {mode === "due" && <div className="flex gap-3">{[false, true].map((correct) => (
@@ -165,7 +165,7 @@ function ExamPlan({ exams, slots }: { exams: Exam[]; slots: Slot[] }) {
     {exams.length ? exams.map((exam) => <label className="block" key={exam.id}>
       <input type="checkbox" checked={selected.includes(exam.id)} onChange={(event) => {
         setSelected(event.target.checked ? [...selected, exam.id] : selected.filter((id) => id !== exam.id)); setPlan(null);
-      }} /> {exam.title} · {time.format(exam.start)}
+      }} /> {exam.title} - {time.format(exam.start)}
     </label>) : <p><UiText value="No upcoming exams in Academics."/></p>}
     {inputs.map((exam) => <fieldset className="space-y-3 rounded border p-3" key={exam.id}><legend className="font-semibold">{exam.title}</legend>
       {exam.topics.map((topic) => <div className="flex flex-wrap items-center gap-3" key={topic.title}>
@@ -183,7 +183,7 @@ function ExamPlan({ exams, slots }: { exams: Exam[]; slots: Slot[] }) {
       {!dates.length && <p><UiText value="No study blocks fit the available time."/></p>}
       {dates.map((date) => <section key={date} className="rounded border p-3"><h3 className="font-semibold">{date}</h3>
         <ul>{plan.blocks.filter((block) => day.format(block.start) === date).map((block) => <li key={block.start} className="mt-2">
-          <strong><UiText value={block.kind === "revision" ? "Revision · " : ""}/>{block.title}</strong>
+          <strong><UiText value={block.kind === "revision" ? "Revision - " : ""}/>{block.title}</strong>
           <p>{time.format(block.start)} – {time.format(block.end)}</p><p className="text-sm">{block.why}</p>
         </li>)}</ul>
       </section>)}

@@ -17,6 +17,7 @@ test("UI and functionality routes respond successfully", async (t) => {
       assert.equal(response.status, 200, path + ": " + response.status);
       const html = await response.text();
       assert.ok(html.includes("JARVIS") || html.includes("jarvis"), path + " did not render JARVIS");
+      assert.doesNotMatch(html, /\u00b7/, path + " contains a legacy separator");
     });
   }
 });
@@ -29,6 +30,7 @@ test("public landing offers all modules and keeps the selected language", async 
       assert.ok(html.includes(`href="${href}?lang=${lang}"`), `missing ${lang} landing link ${href}`);
     }
     assert.ok(html.includes('id="jarvis-explore-title"'), "missing accessible module heading");
+    assert.doesNotMatch(html, /\u00b7/, lang + " contains a legacy separator");
     assert.match(html, /class="jarvis-university-chip">UFAR<\/span>/);
     assert.match(html, /One connected academic workspace for UFAR\./);
     assert.doesNotMatch(html, /UFAR.{0,12}pilot|pilote?\s+UFAR|Пилот\s+UFAR|UFAR.{0,12}փորձնական/i);

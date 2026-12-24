@@ -164,10 +164,10 @@ export function DigitalLibrary({ locale }: { locale: Locale }) {
     </div>
     <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
       {matches.map(({ id, title, author, language, category, faculties, source, download }) => <li className={`${panel} flex min-w-0 flex-col border-l-4 border-l-emerald-700 shadow-sm transition-shadow hover:shadow-md`} key={id}>
-        <p className="text-xs font-semibold text-[#426852]">{copy.languages[language]} · {copy.categories[category]}</p>
+        <p className="text-xs font-semibold text-[#426852]">{copy.languages[language]} - {copy.categories[category]}</p>
         <h3 lang={language} className="mb-1 mt-2 break-words font-serif text-xl font-semibold leading-tight">{title}</h3>
         <p lang={language} className="text-sm text-slate-600">{author}</p>
-        {faculties.length > 0 && <p className="mt-1 text-xs text-slate-600">{faculties.map((value) => copy.faculties[value]).join(" · ")}</p>}
+        {faculties.length > 0 && <p className="mt-1 text-xs text-slate-600">{faculties.map((value) => copy.faculties[value]).join(" - ")}</p>}
         <div className="mt-3 flex flex-wrap gap-3 text-sm">
           {(!download || download.url !== source) && <a href={source} target="_blank" rel="noreferrer" className="font-semibold underline" aria-label={`${copy.read} — ${title}`}><UiText value={copy.read}/> ↗</a>}
           {download && <a href={download.url} download={download.hosted || undefined} target={download.hosted ? undefined : "_blank"} rel="noreferrer" className="underline" aria-label={`${copy.download} ${download.format} — ${title}`}><UiText value={copy.download}/> {download.format}<UiText value={download.hosted ? "" : " ↗"}/></a>}

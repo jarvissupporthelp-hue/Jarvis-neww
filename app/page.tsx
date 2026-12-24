@@ -27,7 +27,7 @@ export default function Home() {
           <p className="jarvis-landing-description">{t("Your classes, course materials, tasks, and study time in one place.")}</p>
           <div className="jarvis-landing-actions">
             <Link className="jarvis-landing-primary" href={localized("/account")}>{t("Open your workspace")} <ArrowRight size={18} aria-hidden="true"/></Link>
-            <span className="jarvis-landing-secondary"><ShieldCheck size={16} aria-hidden="true"/>{t("Invitation-only access · UFAR")}</span>
+            <span className="jarvis-landing-secondary"><ShieldCheck size={16} aria-hidden="true"/>{t("Invitation-only access - UFAR")}</span>
           </div>
         </div>
         <div className="jarvis-preview" aria-label={t("Illustration of the JARVIS academic dashboard")}>

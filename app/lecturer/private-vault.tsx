@@ -123,7 +123,7 @@ export function LecturerPrivateVault({ offeringId }: { offeringId: string }) {
     </form>
     <ul className="space-y-2">{files.map((item) => <li key={item.id} className="rounded bg-[#eef3ee] p-3">
       <strong>{item.title}</strong> ({item.filename}){" "}
-      <button className="underline" onClick={() => void download(item.id)}><UiText value="Download"/></button>{" · "}
+      <button className="underline" onClick={() => void download(item.id)}><UiText value="Download"/></button>{" - "}
       <button className="underline" onClick={() => void remove(item.id, "file")}><UiText value="Delete"/></button>
     </li>)}</ul>
     <form className="space-y-2 border-t pt-4" onSubmit={ask}>

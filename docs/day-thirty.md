@@ -15,10 +15,10 @@
 
 ## Two-minute pitch walkthrough
 
-- **0:00–0:25 · The student problem.** “Students have a timetable, course materials, and exam deadlines, but deciding what to study next still takes work. JARVIS brings those inputs together in one workspace.”
-- **0:25–1:10 · Student demo.** Show the next class, ask a question against a course PDF, and point out the page citation. Confirm a study plan around the timetable and show its sessions on the calendar.
-- **1:10–1:40 · Lecturer and admin.** Show how an assigned lecturer publishes a deadline, then show the student calendar. Explain that an admin controls invitations and course assignments.
-- **1:40–2:00 · Close.** “The goal is to turn course material into an actionable study schedule that the student controls. Our public site is live and the staged workflows use synthetic course data. Production judge access is pending release verification.”
+- **0:00–0:25 - The student problem.** “Students have a timetable, course materials, and exam deadlines, but deciding what to study next still takes work. JARVIS brings those inputs together in one workspace.”
+- **0:25–1:10 - Student demo.** Show the next class, ask a question against a course PDF, and point out the page citation. Confirm a study plan around the timetable and show its sessions on the calendar.
+- **1:10–1:40 - Lecturer and admin.** Show how an assigned lecturer publishes a deadline, then show the student calendar. Explain that an admin controls invitations and course assignments.
+- **1:40–2:00 - Close.** “The goal is to turn course material into an actionable study schedule that the student controls. Our public site is live and the staged workflows use synthetic course data. Production judge access is pending release verification.”
 
 Use staging with pre-verified demo access for a walkthrough. If staging access is unavailable, show the public landing page and walk through the prepared demo sequence verbally. Identify any simulated steps during the pitch.
 

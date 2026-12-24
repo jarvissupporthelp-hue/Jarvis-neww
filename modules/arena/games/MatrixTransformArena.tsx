@@ -204,10 +204,10 @@ export const MatrixTransformArena: React.FC<ActiveGameRenderProps> = ({
 
           <div className="grid grid-cols-2 gap-3">
             {[
-              { idx: 0 as const, label: 'a (î·x)', color: 'text-amber-300' },
-              { idx: 1 as const, label: 'b (ĵ·x)', color: 'text-violet-300' },
-              { idx: 2 as const, label: 'c (î·y)', color: 'text-amber-300' },
-              { idx: 3 as const, label: 'd (ĵ·y)', color: 'text-violet-300' },
+              { idx: 0 as const, label: 'a (⟨î, x⟩)', color: 'text-amber-300' },
+              { idx: 1 as const, label: 'b (⟨ĵ, x⟩)', color: 'text-violet-300' },
+              { idx: 2 as const, label: 'c (⟨î, y⟩)', color: 'text-amber-300' },
+              { idx: 3 as const, label: 'd (⟨ĵ, y⟩)', color: 'text-violet-300' },
             ].map((cell) => (
               <div
                 key={cell.idx}

@@ -343,7 +343,7 @@ function TheoryPanel() {
               f'(x) = lim_(h→0) [f(x+h) - f(x)] / h
             </div>
             <ul className="space-y-1 text-xs">
-              <li>• d/dx[xⁿ] = n·xⁿ⁻¹ (Power Rule)</li>
+              <li>• d/dx[xⁿ] = n × xⁿ⁻¹ (Power Rule)</li>
               <li>• d/dx[sin x] = cos x</li>
               <li>• d/dx[eˣ] = eˣ (unique!)</li>
               <li>• d/dx[ln x] = 1/x</li>

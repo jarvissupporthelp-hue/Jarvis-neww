@@ -25,6 +25,6 @@ test("branded workspace labels use portable punctuation without changing Armenia
   assert.ok(interfaceCopy["JARVIS. Academic workspace"][0].includes("Ուսումնական հարթակ"));
   for (const file of ["app/page.tsx", "app/account/account-screen.tsx", "lib/interface-copy.ts", "lib/locales.ts"]) {
     const source = readFileSync(new URL("../" + file, import.meta.url), "utf8");
-    assert.doesNotMatch(source, /JARVIS\s*(?:·|գ(?:[^\u0531-\u0587]|$))/u, file);
+    assert.doesNotMatch(source, /JARVIS\s*(?:\u00b7|գ(?:[^\u0531-\u0587]|$))/u, file);
   }
 });

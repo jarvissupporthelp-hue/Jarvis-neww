@@ -289,7 +289,7 @@ export function AccountForm({ view = "dashboard", adminSection, locale = "en" }:
                 : !pending.length ? <p><UiText value={workspace.pendingEmpty}/></p> : <ul className="divide-y divide-[var(--stroke)]">
                   {pending.map((item) => <li key={item.email} className="flex flex-wrap items-center justify-between gap-2 py-2">
                     <div className="min-w-0"><strong className="break-all">{item.email}</strong>
-                      <p className="text-sm text-[var(--muted)]">{workspace[item.role]}{item.group_name && ` · ${item.group_name}`}</p>
+                      <p className="text-sm text-[var(--muted)]">{workspace[item.role]}{item.group_name && ` - ${item.group_name}`}</p>
                     </div>
                     {item.role !== "admin" && <button type="button" className="underline disabled:opacity-50" disabled={busy} onClick={() => {
                       if (item.role === "admin") return;

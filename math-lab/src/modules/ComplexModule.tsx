@@ -149,7 +149,7 @@ export default function ComplexModule() {
     ctx.fillText(`arg(z) = ${(arg * 180 / Math.PI).toFixed(2)}°`, 22, 50);
     ctx.fillText(`z* = ${a.toFixed(2)} - ${b.toFixed(2)}i`, 22, 68);
     ctx.fillStyle = '#3B82F6'; ctx.font = '11px JetBrains Mono, monospace';
-    ctx.fillText(`e^(i·${(arg).toFixed(3)}) · ${mag.toFixed(3)}`, 22, 86);
+    ctx.fillText(`e^(i × ${(arg).toFixed(3)}) × ${mag.toFixed(3)}`, 22, 86);
     ctx.restore();
   }, [a, b, showPower, power, xMin, yMin, xMax, yMax]);
 
@@ -276,12 +276,12 @@ function ComplexTheory() {
         <div className="glass rounded-xl p-6">
           <h3 className="font-bold text-white mb-4">Complex Numbers</h3>
           <div className="glass rounded-lg p-3 font-mono text-xs text-[#EC4899] mb-3">z = a + bi, where i² = -1</div>
-          <p className="text-sm text-[var(--text-secondary)]">Complex multiplication rotates and scales: z₁ · z₂ multiplies magnitudes and adds arguments.</p>
+          <p className="text-sm text-[var(--text-secondary)]">Complex multiplication rotates and scales: z₁ × z₂ multiplies magnitudes and adds arguments.</p>
         </div>
         <div className="glass rounded-xl p-6">
           <h3 className="font-bold text-white mb-4">Euler's Formula</h3>
-          <div className="glass rounded-lg p-3 font-mono text-xs text-[#3B82F6] mb-3">e^(iθ) = cos(θ) + i·sin(θ)</div>
-          <p className="text-sm text-[var(--text-secondary)]">Every complex number can be written as r·e^(iθ) — a magnitude r at angle θ.</p>
+          <div className="glass rounded-lg p-3 font-mono text-xs text-[#3B82F6] mb-3">e^(iθ) = cos(θ) + i × sin(θ)</div>
+          <p className="text-sm text-[var(--text-secondary)]">Every complex number can be written as r × e^(iθ) — a magnitude r at angle θ.</p>
         </div>
       </div>
     </motion.div>

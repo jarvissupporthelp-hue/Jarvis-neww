@@ -121,13 +121,13 @@ export function CatalogTools({controls:c}: {controls:Controls}) {
         </form>
       </details>}
       {data.manager && <details className={card} id="library-access" open={pending.length>0 || (typeof window !== "undefined" && window.location.hash === "#library-access")}>
-        <summary className="cursor-pointer font-semibold">{hy?"Հայտեր":"Requests"} ({pending.length}) · {hy?"Խմբագիրներ":"Editors"} ({editors.length}) · {hy?"Հեռացված գրքեր":"Removed books"} ({data.archive?.length})</summary>
+        <summary className="cursor-pointer font-semibold">{hy?"Հայտեր":"Requests"} ({pending.length}) - {hy?"Խմբագիրներ":"Editors"} ({editors.length}) - {hy?"Հեռացված գրքեր":"Removed books"} ({data.archive?.length})</summary>
         {[...pending,...editors].map(r=><div className="space-y-2 break-words border-t border-[var(--stroke)] py-3" key={r.id}>
-          <strong>{r.name}</strong> · {r.email}
+          <strong>{r.name}</strong> - {r.email}
           {r.state==="pending" ? <><p>{r.reason}</p>
             <button className={button} onClick={()=>void act("approve",{id:r.id})}>{hy?"Հաստատել":"Approve"}</button>{" "}
             <button className={button} onClick={()=>void act("deny",{id:r.id})}>{hy?"Մերժել":"Decline"}</button></>
-            : <button className={button} onClick={()=>{if(window.confirm(r.email+" · "+(hy?"Դադարեցնե՞լ իրավունքը։":"Revoke editor access?"))) void act("revoke",{id:r.id});}}>{hy?"Դադարեցնել իրավունքը":"Revoke access"}</button>}
+            : <button className={button} onClick={()=>{if(window.confirm(r.email+" - "+(hy?"Դադարեցնե՞լ իրավունքը։":"Revoke editor access?"))) void act("revoke",{id:r.id});}}>{hy?"Դադարեցնել իրավունքը":"Revoke access"}</button>}
         </div>)}
         {data.archive?.map(b=><div className="flex items-center justify-between gap-2" key={b.id}><span>{b.title}</span>
           <button className={button} onClick={()=>void act("restore",{id:b.id})}>{hy?"Վերականգնել":"Restore"}</button></div>)}

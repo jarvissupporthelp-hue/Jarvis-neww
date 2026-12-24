@@ -89,7 +89,7 @@ export function MeetingPanel() {
           {[...timetableLecturers].map(([name, course]) => {
             const account = lecturerByName.get(normalizeName(name));
             return <option key={name} value={account?.id ?? ""} disabled={!account}>
-              {name} · {course}{!account && " (account unavailable)"}
+              {name} - {course}{!account && " (account unavailable)"}
             </option>;
           })}
         </optgroup>
@@ -115,7 +115,7 @@ export function MeetingPanel() {
       {!data.meetings.length && <p>No meetings yet.</p>}
       {data.meetings.map((meeting) => <article key={meeting.id} className="space-y-2 rounded-xl border bg-white p-4">
         <h4 className="font-semibold">{meeting.topic} <span className="rounded bg-slate-100 px-2 py-1 text-sm capitalize">{meeting.status}</span></h4>
-        <p className="text-sm">{displayTime.formatRange(new Date(meeting.startAt), new Date(Date.parse(meeting.startAt) + meeting.durationMinutes * 60_000))} · {data.role === "lecturer" ? name(meeting.studentId, "Student") : name(meeting.lecturerId, "Lecturer")}</p>
+        <p className="text-sm">{displayTime.formatRange(new Date(meeting.startAt), new Date(Date.parse(meeting.startAt) + meeting.durationMinutes * 60_000))} - {data.role === "lecturer" ? name(meeting.studentId, "Student") : name(meeting.lecturerId, "Lecturer")}</p>
         <p className="whitespace-pre-wrap break-words">{meeting.agenda}</p>
         {meeting.response && <p className="whitespace-pre-wrap break-words text-sm">{"Lecturer reply:"} {meeting.response}</p>}
         {data.role === "lecturer" && meeting.status === "pending" && <form className="space-y-2" onSubmit={(event) => {

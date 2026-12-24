@@ -1,4 +1,5 @@
 "use client";
+import { displayLabel } from "@/lib/display-label";
 import {UiText} from "@/app/components/interface-language";
 
 
@@ -62,7 +63,7 @@ function RoleEditor({ user, groups, save, hy }: {
     : { student: "Student", lecturer: "Lecturer", admin: "Administrator" };
   return <form className="space-y-3 rounded-xl border border-[var(--stroke)] p-3" onSubmit={event => {
     event.preventDefault();
-    const summary = user.email + " · " + labels[user.role] + " → " + labels[role];
+    const summary = user.email + " - " + labels[user.role] + " → " + labels[role];
     if (role && window.confirm(summary + "\n" + (hy ? "Հաստատե՞լ փոփոխությունը։" : "Confirm role change?"))) void save(event);
   }}>
     <input type="hidden" name="action" value="user_role"/>
@@ -152,7 +153,7 @@ export function AdminWorkspace({ getToken, section = "users", locale = "en" }: {
   const group = data.groups.find((item) => item.id === selected);
   const user = data.users.find((item) => item.id === selected);
   const users = data.users.map((item) => ({
-    id: item.id, name: `${item.display_name} · ${item.email} · ${item.role} · ${item.status}`,
+    id: item.id, name: `${item.display_name} - ${item.email} - ${item.role} - ${item.status}`,
   }));
   const offerings = data.offerings.map((item) => ({ id: item.id, name: item.label }));
   const assignments = data.assignments.filter((item) => item.user_id === user?.id);
@@ -216,7 +217,7 @@ export function AdminWorkspace({ getToken, section = "users", locale = "en" }: {
                 <label>{locale === "hy" ? "Ուսանողական խումբ" : "Student group"}
                   <select className={field} value={groupFilter} onChange={event => { setGroupFilter(event.target.value); setSelected(""); setLimit(50); }}>
                     <option value="">{locale === "hy" ? "Բոլոր խմբերը" : "All groups"}</option>
-                    {data.groups.map(g => <option key={g.id} value={g.id}>{g.name} · {g.code}</option>)}
+                    {data.groups.map(g => <option key={g.id} value={g.id}>{g.name} - {g.code}</option>)}
                   </select>
                 </label>
                 <p className="jarvis-directory-count" role="status">{filteredUsers.length} {"of"} {data.users.length} {"accounts shown"}</p>
@@ -229,7 +230,7 @@ export function AdminWorkspace({ getToken, section = "users", locale = "en" }: {
                     <span className="jarvis-directory-person-text">
                       <strong>{person.display_name || person.email}</strong>
                       <small>{person.email}</small>
-                      <span>{person.role} · {person.status}</span>
+                      <span>{person.role} - {person.status}</span>
                     </span>
                   </button>
                 ))}
@@ -248,7 +249,7 @@ export function AdminWorkspace({ getToken, section = "users", locale = "en" }: {
               {user && <div className="jarvis-directory-person-heading">
                 <span className="jarvis-person-avatar jarvis-person-avatar-lg" aria-hidden="true">{(user.display_name || user.email).slice(0,1).toUpperCase()}</span>
                 <div className="min-w-0"><h4>{user.display_name || "Unnamed account"}</h4>
-                  <p className="break-all">{user.email}</p><span className="jarvis-admin-status">{user.role} · {user.status}</span>
+                  <p className="break-all">{user.email}</p><span className="jarvis-admin-status">{user.role} - {user.status}</span>
                 </div>
               </div>}
               {user && user.id === data.actor && <p className="jarvis-muted">{locale === "hy" ? "Ձեր մուտքը կարող է փոխել միայն մեկ այլ ադմինիստրատոր։" : "Only another administrator can change your access."}</p>}
@@ -331,7 +332,7 @@ export function AdminWorkspace({ getToken, section = "users", locale = "en" }: {
               <input type="hidden" name="action" value="offering" />
               <Select name="courseId" label="Course" options={data.courses} />
               <Select name="semesterId" label={locale === "hy" ? "Կիսամյակ" : "Semester"}
-                options={data.semesters.map(term => ({ id: term.id, name: `${term.name} (${term.starts_on} – ${term.ends_on})` }))} />
+                options={data.semesters.map(term => ({ id: term.id, name: `${displayLabel(term.name)} (${term.starts_on} – ${term.ends_on})` }))} />
               <p className="jarvis-muted text-sm">{locale === "hy" ? "Կիսամյակները միասնական են բոլոր ֆակուլտետների համար և չեն խմբագրվում այստեղ։" : "Semesters are fixed for all faculties and cannot be edited here."}</p>
               <Select name="groupId" label="Group" options={data.groups} />
               <button className={button}>Create offering</button>
@@ -342,8 +343,8 @@ export function AdminWorkspace({ getToken, section = "users", locale = "en" }: {
         {section === "audit" && (
           data.audit.length ? <ul className="space-y-2">
             {data.audit.map((entry) => <li key={entry.id}>
-              <strong>{entry.action.replaceAll("_", " ")}</strong> · {new Date(entry.created_at).toLocaleString()}
-              <span className="block break-all text-sm">{"Actor"} {users.find((item) => item.id === entry.actor_id)?.name ?? entry.actor_id} {"· Record"} {users.find(item => item.id === entry.resource_id)?.name ?? entry.resource_id}</span>
+              <strong>{displayLabel(entry.action.replaceAll("_", " "))}</strong> - {new Date(entry.created_at).toLocaleString()}
+              <span className="block break-all text-sm">{"Actor"} {users.find((item) => item.id === entry.actor_id)?.name ?? entry.actor_id} {"- Record"} {users.find(item => item.id === entry.resource_id)?.name ?? entry.resource_id}</span>
             </li>)}
           </ul> : <p>No admin changes recorded yet.</p>
         )}

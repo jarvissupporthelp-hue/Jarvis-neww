@@ -1,4 +1,5 @@
 "use client";
+import { displayLabel } from "@/lib/display-label";
 import {UiText} from "@/app/components/interface-language";
 
 
@@ -57,7 +58,7 @@ export function AcademicPortal({ locale, page, offeringId }: { locale: Locale; p
         : <Link href={`/?${lang}`} className={link}><UiText value={copy.home}/></Link>}
       <h1 className="mt-4 break-words text-3xl font-semibold sm:text-5xl">{offering?.course.name ?? title}</h1>
       {(offering || page === "overview") && <p className="mt-2 text-[var(--muted)]">{offering
-        ? [offering.course.code, offering.group?.name, offering.semester.name].filter(Boolean).join(" · ") : copy.description}</p>}
+        ? [offering.course.code, offering.group?.name, displayLabel(offering.semester.name)].filter(Boolean).join(" - ") : copy.description}</p>}
     </header>
     {!response && <p role="status"><UiText value={copy.loading}/></p>}
     {response?.status === 401 && <div className={tile}><p><UiText value={copy.signedOut}/></p><Link href={`/account?${lang}`} className={link}><UiText value={copy.signIn}/></Link></div>}
@@ -85,8 +86,8 @@ export function AcademicPortal({ locale, page, offeringId }: { locale: Locale; p
           {[...data.courses].sort((a, b) => a.course.name.localeCompare(b.course.name, locale)).map((item) => (
             <li key={item.id} className={tile}>
               <h3 className="text-lg font-semibold">{item.course.name}</h3>
-              <p className="mb-2 text-sm text-[var(--muted)]">{[item.course.code, item.group?.name, item.semester.name].filter(Boolean).join(" · ")}</p>
-              <Link aria-label={[copy.open, item.course.name, item.group?.name, item.semester.name].filter(Boolean).join(" · ")} className={link} href={`/academics/courses/${item.id}?${lang}`}><UiText value={copy.open}/> →</Link>
+              <p className="mb-2 text-sm text-[var(--muted)]">{[item.course.code, item.group?.name, displayLabel(item.semester.name)].filter(Boolean).join(" - ")}</p>
+              <Link aria-label={[copy.open, item.course.name, item.group?.name, displayLabel(item.semester.name)].filter(Boolean).join(" - ")} className={link} href={`/academics/courses/${item.id}?${lang}`}><UiText value={copy.open}/> →</Link>
             </li>
           ))}
         </ul>}
@@ -97,7 +98,7 @@ export function AcademicPortal({ locale, page, offeringId }: { locale: Locale; p
           <ul className="space-y-3">{data.assignments.map((item) => <li key={item.id}>
             <h3 className="font-semibold">{item.title}</h3>
             {!offering && <p>{data.courses.find(({ id }) => id === item.offering_id)?.course.name}</p>}
-            <time dateTime={`${item.due_on}T${item.due_at}+04:00`}>{item.due_on} · {item.due_at.slice(0, 5)} {"· Asia/Yerevan"}</time>
+            <time dateTime={`${item.due_on}T${item.due_at}+04:00`}>{item.due_on} - {item.due_at.slice(0, 5)} {"- Asia/Yerevan"}</time>
             <p className="whitespace-pre-wrap break-words">{item.brief}</p>
           </li>)}</ul>}
     </section>}

@@ -21,7 +21,7 @@ test("math wrapper renders the requested language and preserves it across links"
       assert.match(html, new RegExp(`lang=${locale}&amp;module=matrices`));
       assert.match(html, new RegExp(`href="/chat\\?lang=${locale}"`));
       assert.match(html, /JARVIS\. /);
-      assert.doesNotMatch(html, /JARVIS · /);
+      assert.doesNotMatch(html, /JARVIS \u00b7 /);
       assert.ok(!/<iframe[^>]*math-lab/.test(html), "the lab still requires sign-in");
     });
   }

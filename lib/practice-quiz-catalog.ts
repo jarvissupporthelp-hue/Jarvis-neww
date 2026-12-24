@@ -14,7 +14,7 @@ export const practiceQuizzes = practiceSubjects.flatMap(subject =>
   subjects[subject].flatMap((topic, topicIndex) =>
     Array.from({ length: 5 }, (_, index) => ({
       id: `${subject.toLowerCase()}-${topicIndex + 1}-${index + 1}`,
-      title: `${topic} · Set ${index + 1}`,
+      title: `${topic} - Set ${index + 1}`,
       subject,
       topic,
       topicIndex,

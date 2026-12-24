@@ -1,4 +1,5 @@
 "use client";
+import { displayLabel } from "@/lib/display-label";
 import {UiText} from "@/app/components/interface-language";
 
 
@@ -109,9 +110,9 @@ function CoursePage({ offering, initialAssignments }: { offering: Offering; init
   return (
     <div className="jarvis-lecturer-workspace">
       <header className="jarvis-role-hero">
-        <span className="jarvis-eyebrow">{"COURSE WORKSPACE ·"} {offering.group.name}</span>
+        <span className="jarvis-eyebrow">{"COURSE WORKSPACE -"} {offering.group.name}</span>
         <h1>{offering.course.name}</h1>
-        <p>{offering.course.code} · {offering.semester.name}</p>
+        <p>{offering.course.code} - {displayLabel(offering.semester.name)}</p>
         <div className="jarvis-role-hero-links"><a href="#publish-assignment">Publish assignment ↓</a><a href="#course-pdf-resources">Course PDFs ↓</a></div>
       </header>
       <form className={card} onSubmit={saveProfile}>
@@ -151,7 +152,7 @@ function CoursePage({ offering, initialAssignments }: { offering: Offering; init
             {assignments.map((item) => (
               <li key={item.id} className="jarvis-muted-panel p-3">
                 <strong className="break-words">{item.title}</strong>
-                <p className="text-sm">{"Due"} {item.due_on} · {item.due_at.slice(0, 5)} {"Yerevan"}</p>
+                <p className="text-sm">{"Due"} {item.due_on} - {item.due_at.slice(0, 5)} {"Yerevan"}</p>
                 <p className="whitespace-pre-wrap break-words">{item.brief}</p>
               </li>
             ))}
@@ -216,7 +217,7 @@ export function LecturerWorkspace({ offeringId }: { offeringId?: string }) {
               <li key={item.id}>
                 <Link className="jarvis-course-card jarvis-course-link" href={"/lecturer/"+item.id}>
                   <span className="jarvis-course-symbol" aria-hidden="true">{item.course.code.slice(0,2).toUpperCase()}</span>
-                  <span className="min-w-0"><strong>{item.course.name}</strong><small>{item.course.code} · {item.group.name} · {item.semester.name}</small></span>
+                  <span className="min-w-0"><strong>{item.course.name}</strong><small>{item.course.code} - {item.group.name} - {displayLabel(item.semester.name)}</small></span>
                   <span className="jarvis-course-chevron" aria-hidden="true">↗</span>
                 </Link>
               </li>

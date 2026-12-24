@@ -12,7 +12,7 @@ interface LandingChallenge {
 const ZONES_BY_TIER: Record<'Standard' | 'Honors' | 'Olympiad', LandingChallenge[]> = {
   Standard: [
     {
-      name: 'Range Calibration · Earth',
+      name: 'Range Calibration - Earth',
       gravity: 9.81,
       planetLabel: 'Earth (g = 9.81 m/s²)',
       targetX: 65,
@@ -20,7 +20,7 @@ const ZONES_BY_TIER: Record<'Standard' | 'Honors' | 'Olympiad', LandingChallenge
       windAccel: 0,
     },
     {
-      name: 'Mid-Range Arc · Earth',
+      name: 'Mid-Range Arc - Earth',
       gravity: 9.81,
       planetLabel: 'Earth (g = 9.81 m/s²)',
       targetX: 92,
@@ -46,7 +46,7 @@ const ZONES_BY_TIER: Record<'Standard' | 'Honors' | 'Olympiad', LandingChallenge
       windAccel: -0.6,
     },
     {
-      name: 'Headwind Correction · Earth',
+      name: 'Headwind Correction - Earth',
       gravity: 9.81,
       planetLabel: 'Earth (g = 9.81 m/s²)',
       targetX: 74,
@@ -54,7 +54,7 @@ const ZONES_BY_TIER: Record<'Standard' | 'Honors' | 'Olympiad', LandingChallenge
       windAccel: -1.4,
     },
     {
-      name: 'Throw with a Tailwind · Mars',
+      name: 'Throw with a Tailwind - Mars',
       gravity: 3.72,
       planetLabel: 'Mars (g = 3.72 m/s²)',
       targetX: 118,
@@ -64,7 +64,7 @@ const ZONES_BY_TIER: Record<'Standard' | 'Honors' | 'Olympiad', LandingChallenge
   ],
   Olympiad: [
     {
-      name: 'Precision Headwind · Earth',
+      name: 'Precision Headwind - Earth',
       gravity: 9.81,
       planetLabel: 'Earth (g = 9.81 m/s²)',
       targetX: 104,
@@ -80,7 +80,7 @@ const ZONES_BY_TIER: Record<'Standard' | 'Honors' | 'Olympiad', LandingChallenge
       windAccel: 1.2,
     },
     {
-      name: 'Crosswind Precision · Mars',
+      name: 'Crosswind Precision - Mars',
       gravity: 3.72,
       planetLabel: 'Mars (g = 3.72 m/s²)',
       targetX: 125,

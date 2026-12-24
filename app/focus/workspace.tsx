@@ -105,7 +105,7 @@ export function FocusWorkspace({ courseLabel }: { courseLabel?: string }) {
         {!signIn && !snapshot && !error && <p role="status"><UiText value="Loading your focus timer…"/></p>}
         {active ? (
           <>
-            <p className="font-semibold">{active.mode === "focus" ? t("Focus") : t("Break")} · {active.state === "paused" ? t("Paused") : t("Running")}</p>
+            <p className="font-semibold">{active.mode === "focus" ? t("Focus") : t("Break")} - {active.state === "paused" ? t("Paused") : t("Running")}</p>
             {active.label && <p className="break-words">{active.label}</p>}
             <div className="flex flex-wrap gap-3">
               <button type="button" className={button} disabled={busy || seconds === 0}
@@ -139,12 +139,12 @@ export function FocusWorkspace({ courseLabel }: { courseLabel?: string }) {
       </section>
       {snapshot && <section className={card}>
         <h2 className="text-xl font-semibold"><UiText value="Focus history"/></h2>
-        <p role="status">{snapshot.today_minutes} {t("min today")} · {snapshot.week_minutes} {t("min this week")}</p>
+        <p role="status">{snapshot.today_minutes} {t("min today")} - {snapshot.week_minutes} {t("min this week")}</p>
         {snapshot.history.length ? (
           <ul className="space-y-2">{snapshot.history.map((item) => (
             <li key={item.id} className="break-words">
               <strong>{item.label || t("Focus session")}</strong>
-              <p className="text-sm">{item.duration_minutes} {"min ·"} {historyDate.format(new Date(item.completed_at))} {"Yerevan"}</p>
+              <p className="text-sm">{item.duration_minutes} {"min -"} {historyDate.format(new Date(item.completed_at))} {"Yerevan"}</p>
             </li>
           ))}</ul>
         ) : <p><UiText value="No completed focus sessions yet."/></p>}

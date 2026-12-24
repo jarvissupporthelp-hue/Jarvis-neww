@@ -91,13 +91,13 @@ export function SchedulePreview({ planId, hasSessions, practiceTopics, refreshPl
       {rebalanceSaved && <p role="status">Rebalance saved to your calendar.</p>}
       {schedule && (
         <div className="space-y-2">
-          <h3 ref={resultHeading} tabIndex={-1} className="font-semibold"><UiText value={confirmed ? "Confirmed sessions" : "Proposed sessions"}/> {"· Yerevan time"}</h3>
+          <h3 ref={resultHeading} tabIndex={-1} className="font-semibold"><UiText value={confirmed ? "Confirmed sessions" : "Proposed sessions"}/> {"- Yerevan time"}</h3>
           {schedule.sessions.length ? (
             <ol className="list-decimal space-y-1 pl-5">{schedule.sessions.map((session) => (
               <li key={session.id ?? session.topicPosition ?? "review"} className="break-words">
-                <strong>{session.title}</strong> · {session.date} · {session.start}–{session.end}
+                <strong>{session.title}</strong> - {session.date} - {session.start}–{session.end}
                 {session.completedAt && (
-                  <p className="text-sm font-semibold"><UiText value="Completed"/>{session.confidenceAfter ? ` · Confidence ${session.confidenceAfter}/5` : ""}</p>
+                  <p className="text-sm font-semibold"><UiText value="Completed"/>{session.confidenceAfter ? ` - Confidence ${session.confidenceAfter}/5` : ""}</p>
                 )}
                 {confirmed && session.id && !session.completedAt && (
                   <SessionCompletion sessionId={session.id} topic={session.topicPosition === null ? null : session.title}

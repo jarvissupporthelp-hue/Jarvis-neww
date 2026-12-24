@@ -171,7 +171,7 @@ export const PeriodicElementForge: React.FC<ActiveGameRenderProps> = ({
           </svg>
 
           <div className="text-xs font-mono text-slate-400 tabular-nums mt-2">
-            {"Shells: K="}{kShell}/2 · L={lShell}/8 · M={mShell}/8
+            {"Shells: K="}{kShell}/2 - L={lShell}/8 - M={mShell}/8
           </div>
         </div>
 
@@ -179,7 +179,7 @@ export const PeriodicElementForge: React.FC<ActiveGameRenderProps> = ({
         <div className="lg:col-span-6 bg-[#0B0F17] border border-slate-800 rounded-xl p-4 sm:p-5 space-y-4">
           {[
             {
-              label: 'Protons (p⁺ · Atomic Number Z)',
+              label: 'Protons (p⁺ - Atomic Number Z)',
               val: protons,
               min: 1,
               max: 20,
@@ -187,7 +187,7 @@ export const PeriodicElementForge: React.FC<ActiveGameRenderProps> = ({
               color: 'text-amber-400',
             },
             {
-              label: 'Neutrons (n⁰ · Isotope Stability)',
+              label: 'Neutrons (n⁰ - Isotope Stability)',
               val: neutrons,
               min: 0,
               max: 24,
@@ -195,7 +195,7 @@ export const PeriodicElementForge: React.FC<ActiveGameRenderProps> = ({
               color: 'text-slate-200',
             },
             {
-              label: 'Electrons (e⁻ · Shell Configuration)',
+              label: 'Electrons (e⁻ - Shell Configuration)',
               val: electrons,
               min: 0,
               max: 18,

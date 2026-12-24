@@ -12,7 +12,7 @@ export default function UfarReference() {
         <h3 className="font-semibold">{professor.name}, {professor.degree}</h3>
         <p>{professor.role}</p>
         {professor.courses.length > 0 && <ul className="mt-2 list-disc pl-5">
-          {professor.courses.map(({ year, subjects }) => <li key={year}>Year {year} · {subjects.join(", ")}</li>)}
+          {professor.courses.map(({ year, subjects }) => <li key={year}>Year {year} - {subjects.join(", ")}</li>)}
         </ul>}
       </article>)}
     </section>

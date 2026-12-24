@@ -117,21 +117,21 @@ export const ProjectileMotionLab: React.FC<ActiveGameRenderProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <div className="text-xs font-mono text-amber-400">
-            {"ZONE"} {roundIdx + 1} {"OF"} {targets.length} · {target.planetLabel}
+            {"ZONE"} {roundIdx + 1} {"OF"} {targets.length} - {target.planetLabel}
           </div>
           <h2 className="font-display text-lg sm:text-xl font-bold text-slate-50 mt-0.5">
             {target.name}
           </h2>
           <p className="text-xs sm:text-sm text-slate-400 mt-1">
             Landing zone: <span className="font-mono text-slate-100">{target.targetX} {"m"}</span>{' '}
-            (±{target.tolerance} {"m) · Wind Acceleration:"}{' '}
+            (±{target.tolerance} {"m) - Wind Acceleration:"}{' '}
             <span className="font-mono text-sky-300">
               {target.windAccel >= 0 ? `+${target.windAccel}` : target.windAccel} {"m/s²"}
             </span>
           </p>
         </div>
         <div className="font-mono text-xs bg-slate-900 border border-slate-800 rounded-lg px-3 py-2 text-slate-300 tabular-nums">
-          x(t) = v₀cos(θ)t + ½a_wind·t²
+          x(t) = v₀cos(θ)t + ½a_wind × t²
         </div>
       </div>
 

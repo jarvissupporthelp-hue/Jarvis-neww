@@ -20,7 +20,7 @@ const CHALLENGES_BY_TIER: Record<'Standard' | 'Honors' | 'Olympiad', MatrixChall
     },
     {
       title: 'Horizontal Shear',
-      description: 'Keep Y unchanged while shearing X by +1·Y.',
+      description: 'Keep Y unchanged while shearing X by +1 × Y.',
       targetMatrix: [1, 1, 0, 1],
     },
   ],

@@ -158,7 +158,7 @@ export function PhysicalLibrary({ initialBooks }: { initialBooks: PhysicalBook[]
       <h3 className="font-semibold">{t("Library alerts")}</h3>
       <ul className="divide-y divide-[var(--stroke)]">
         {alerts.slice(0, 10).map(entry => <li key={entry.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-          <p><strong>{bookById.get(entry.book_id)?.title}</strong> · {t("Returned to the library")}</p>
+          <p><strong>{bookById.get(entry.book_id)?.title}</strong> - {t("Returned to the library")}</p>
           {entry.read_at ? <span className="text-sm text-[var(--muted)]">{t("Read")}</span>
             : <button type="button" className="ui-action-secondary" disabled={pending} onClick={() => void act(() =>
               getClient().from("physical_library_waitlist").update({ read_at: new Date().toISOString() }).eq("id", entry.id),
@@ -174,7 +174,7 @@ export function PhysicalLibrary({ initialBooks }: { initialBooks: PhysicalBook[]
         const due = book.expected_return;
         return <li key={book.id} className="jarvis-panel flex min-w-0 flex-col gap-3">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-            <span className="font-semibold text-[var(--muted)]">{t(digitalLibrary.en.categories[book.category])} · {t(digitalLibrary.en.languages[book.language])}</span>
+            <span className="font-semibold text-[var(--muted)]">{t(digitalLibrary.en.categories[book.category])} - {t(digitalLibrary.en.languages[book.language])}</span>
             <span className={due ? "rounded-full border border-[var(--stroke)] bg-[var(--panel-raised)] px-2 py-1 font-semibold" : "rounded-full bg-[#234c3c] px-2 py-1 font-semibold text-white"}>{t(due ? "On loan" : "Available")}</span>
           </div>
           <div>
@@ -182,8 +182,8 @@ export function PhysicalLibrary({ initialBooks }: { initialBooks: PhysicalBook[]
             <p className="text-sm text-[var(--muted)]" lang={book.language}>{book.author}</p>
           </div>
           <div className="text-sm">{due
-            ? <>{t(due < today ? "Return overdue" : "Expected return")} · <time dateTime={due}>{date.format(new Date(due + "T00:00:00Z"))}</time></>
-            : <>{t("Shelf")} · {book.shelf}</>}</div>
+            ? <>{t(due < today ? "Return overdue" : "Expected return")} - <time dateTime={due}>{date.format(new Date(due + "T00:00:00Z"))}</time></>
+            : <>{t("Shelf")} - {book.shelf}</>}</div>
           {shelf.user && <button type="button" className="ui-action-secondary inline-flex items-center gap-2 self-start" aria-pressed={liked.has(book.id)}
             disabled={shelf.busy} onClick={() => void shelf.saveBook(book.id, { liked: !liked.has(book.id) })}>
             <Heart size={16} fill={liked.has(book.id) ? "currentColor" : "none"}/>{t(liked.has(book.id) ? "Liked" : "Like")}

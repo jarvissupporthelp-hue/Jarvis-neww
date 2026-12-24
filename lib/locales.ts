@@ -372,7 +372,7 @@ export const digitalLibrary = {
         "fr": "Французский",
         "ru": "Русский"
     }
-, books: (count: number) => `книг · ${count}` },
+, books: (count: number) => `книг - ${count}` },
   fr: {
     "title": "Bibliothèque numérique",
     "description": "Manuels et classiques en quatre langues.",
@@ -418,7 +418,7 @@ export const digitalLibrary = {
         "fr": "Français",
         "ru": "Russe"
     }
-, books: (count: number) => `livres · ${count}` },
+, books: (count: number) => `livres - ${count}` },
   en: {
     title: "Digital library",
     description: "Find textbooks and classic works in four languages.",

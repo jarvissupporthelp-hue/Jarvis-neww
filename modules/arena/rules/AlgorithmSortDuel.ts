@@ -7,19 +7,19 @@ interface SortPuzzle {
 
 const PUZZLES_BY_TIER: Record<'Standard' | 'Honors' | 'Olympiad', SortPuzzle[]> = {
   Standard: [
-    { title: 'Round 1 · 5-Element Array', initial: [42, 18, 65, 29, 11] },
-    { title: 'Round 2 · Nearly Sorted Array', initial: [14, 52, 27, 38, 64, 45] },
-    { title: 'Round 3 · Reverse Pair Array', initial: [71, 33, 58, 19, 44, 26] },
+    { title: 'Round 1 - 5-Element Array', initial: [42, 18, 65, 29, 11] },
+    { title: 'Round 2 - Nearly Sorted Array', initial: [14, 52, 27, 38, 64, 45] },
+    { title: 'Round 3 - Reverse Pair Array', initial: [71, 33, 58, 19, 44, 26] },
   ],
   Honors: [
-    { title: 'Round 1 · 7-Element Permutation', initial: [64, 22, 85, 12, 47, 39, 73] },
-    { title: 'Round 2 · Interleaved Peaks', initial: [91, 15, 68, 29, 82, 41, 55] },
-    { title: 'Round 3 · Cyclic Shift Recovery', initial: [40, 55, 70, 85, 10, 25, 32] },
+    { title: 'Round 1 - 7-Element Permutation', initial: [64, 22, 85, 12, 47, 39, 73] },
+    { title: 'Round 2 - Interleaved Peaks', initial: [91, 15, 68, 29, 82, 41, 55] },
+    { title: 'Round 3 - Cyclic Shift Recovery', initial: [40, 55, 70, 85, 10, 25, 32] },
   ],
   Olympiad: [
-    { title: 'Round 1 · 8-Element Cycle Sort', initial: [88, 19, 63, 41, 77, 12, 54, 30] },
-    { title: 'Round 2 · Inverted Sequence', initial: [94, 78, 61, 49, 36, 24, 15, 8] },
-    { title: 'Round 3 · Dense Disordered Set', initial: [51, 93, 27, 68, 14, 82, 39, 75] },
+    { title: 'Round 1 - 8-Element Cycle Sort', initial: [88, 19, 63, 41, 77, 12, 54, 30] },
+    { title: 'Round 2 - Inverted Sequence', initial: [94, 78, 61, 49, 36, 24, 15, 8] },
+    { title: 'Round 3 - Dense Disordered Set', initial: [51, 93, 27, 68, 14, 82, 39, 75] },
   ],
 };
 

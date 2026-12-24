@@ -1,4 +1,5 @@
 "use client";
+import { displayLabel } from "@/lib/display-label";
 import {UiText} from "@/app/components/interface-language";
 
 
@@ -98,14 +99,14 @@ export function QuizWorkspace() {
           setError("");
         }} className="block w-full rounded border border-[#789181] bg-white p-2">
           <option value="" disabled><UiText value={"Choose a course quiz"}/></option>
-          {quizzes.map((item) => <option key={item.id} value={item.id}>{item.name} · {item.semester}</option>)}
+          {quizzes.map((item) => <option key={item.id} value={item.id}>{item.name} - {displayLabel(item.semester)}</option>)}
         </select>
       </label>
       {quiz && !result && (
         <form className="space-y-3" key={`${quiz.id}-${attempt}`} onSubmit={submit}>
           {quiz.questions.map((question, index) => (
             <fieldset key={question.id} className={card} disabled={busy}>
-              <legend className="px-1 font-semibold">{"Question"} {index + 1} · {question.topic}</legend>
+              <legend className="px-1 font-semibold">{"Question"} {index + 1} - {question.topic}</legend>
               <p>{question.prompt}</p>
               {question.options.map((option, choice) => (
                 <label key={option} className="flex items-start gap-2">
@@ -123,7 +124,7 @@ export function QuizWorkspace() {
           <ul className="space-y-3">
             {result.feedback.map((item) => (
               <li key={item.id}>
-                <strong>{item.topic} · <UiText value={item.correct ? "Correct" : "Needs practice"}/></strong>
+                <strong>{item.topic} - <UiText value={item.correct ? "Correct" : "Needs practice"}/></strong>
                 <p>{"Answer:"} {item.correctAnswer}. {item.explanation}</p>
               </li>
             ))}

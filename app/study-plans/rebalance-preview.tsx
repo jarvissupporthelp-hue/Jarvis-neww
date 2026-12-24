@@ -9,7 +9,7 @@ import type { RebalanceMove } from "@/lib/study-rebalance";
 type Preview = { moves: RebalanceMove[]; unplaced: string[] };
 
 function slot(date: string, start: string, end: string) {
-  return `${date} · ${start.slice(0, 5)}–${end.slice(0, 5)}`;
+  return `${date} - ${start.slice(0, 5)}–${end.slice(0, 5)}`;
 }
 
 export function RebalancePreview({ planId, practiceTopics, onApplied }: {

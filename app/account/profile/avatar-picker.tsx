@@ -12,10 +12,10 @@ const groups = [
 ];
 
 const copy = {
-  en: ["Choose avatar", "Close", "Current selection", "JPG, PNG or WebP · up to 8 MB", "Could not open this image.", "Choose a JPG, PNG or WebP up to 8 MB.", "Could not save your avatar. Try again."],
-  hy: ["Ընտրել ավատար", "Փակել", "Ընտրված ավատար", "JPG, PNG կամ WebP · մինչև 8 ՄԲ", "Չհաջողվեց բացել նկարը։", "Ընտրեք JPG, PNG կամ WebP նկար՝ մինչև 8 ՄԲ։", "Չհաջողվեց պահպանել ավատարը։ Փորձեք կրկին։"],
-  fr: ["Choisir un avatar", "Fermer", "Avatar sélectionné", "JPG, PNG ou WebP · 8 Mo maximum", "Impossible d’ouvrir cette image.", "Choisissez une image JPG, PNG ou WebP de 8 Mo maximum.", "Impossible d’enregistrer l’avatar. Réessayez."],
-  ru: ["Выбрать аватар", "Закрыть", "Выбранный аватар", "JPG, PNG или WebP · до 8 МБ", "Не удалось открыть изображение.", "Выберите JPG, PNG или WebP размером до 8 МБ.", "Не удалось сохранить аватар. Попробуйте ещё раз."],
+  en: ["Choose avatar", "Close", "Current selection", "JPG, PNG or WebP - up to 8 MB", "Could not open this image.", "Choose a JPG, PNG or WebP up to 8 MB.", "Could not save your avatar. Try again."],
+  hy: ["Ընտրել ավատար", "Փակել", "Ընտրված ավատար", "JPG, PNG կամ WebP - մինչև 8 ՄԲ", "Չհաջողվեց բացել նկարը։", "Ընտրեք JPG, PNG կամ WebP նկար՝ մինչև 8 ՄԲ։", "Չհաջողվեց պահպանել ավատարը։ Փորձեք կրկին։"],
+  fr: ["Choisir un avatar", "Fermer", "Avatar sélectionné", "JPG, PNG ou WebP - 8 Mo maximum", "Impossible d’ouvrir cette image.", "Choisissez une image JPG, PNG ou WebP de 8 Mo maximum.", "Impossible d’enregistrer l’avatar. Réessayez."],
+  ru: ["Выбрать аватар", "Закрыть", "Выбранный аватар", "JPG, PNG или WebP - до 8 МБ", "Не удалось открыть изображение.", "Выберите JPG, PNG или WebP размером до 8 МБ.", "Не удалось сохранить аватар. Попробуйте ещё раз."],
 };
 
 const languageIndex = { en: 0, hy: 1, fr: 2, ru: 3 };

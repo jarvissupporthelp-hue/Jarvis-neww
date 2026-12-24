@@ -15,7 +15,7 @@ const SCENARIOS_BY_TIER: Record<'Standard' | 'Honors' | 'Olympiad', MarketScenar
   Standard: [
     {
       title: 'Semiconductor Baseline',
-      shockDescription: 'Demand: P = 100 - 2Q · Supply: P = 20 + 2Q. Set price P to clear the market.',
+      shockDescription: 'Demand: P = 100 - 2Q - Supply: P = 20 + 2Q. Set price P to clear the market.',
       dIntercept: 100,
       dSlope: 2,
       sIntercept: 20,
