@@ -1,4 +1,5 @@
 export const interfaceCopy: Record<string, readonly [string,string,string]> = {
+  "Could not confirm the timer change. Refresh before trying again.": ["Չհաջողվեց հաստատել ժամաչափի փոփոխությունը։ Թարմացրու՝ նորից փորձելուց առաջ։", "Impossible de confirmer la modification du minuteur. Actualisez avant de réessayer.", "Не удалось подтвердить изменение таймера. Обновите перед повторной попыткой."],
   "Could not load the resources.": ["Չհաջողվեց բեռնել նյութերը։", "Impossible de charger les supports.", "Не удалось загрузить материалы."],
   "Could not load your courses.": ["Չհաջողվեց բեռնել դասընթացները։", "Impossible de charger vos cours.", "Не удалось загрузить ваши курсы."],
   "Could not confirm publication. Retry with the same file and title.": ["Չհաջողվեց հաստատել հրապարակումը։ Կրկին փորձիր նույն ֆայլով և վերնագրով։", "Publication non confirmée. Réessayez avec le même fichier et le même titre.", "Публикация не подтверждена. Повторите с тем же файлом и названием."],
