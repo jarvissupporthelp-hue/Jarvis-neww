@@ -4,7 +4,7 @@ import { quizQuestions, gradeQuiz, publicQuizQuestions, gradeQuestions } from "@
 import { practiceQuestions } from "@/lib/practice-quiz-questions";
 import { createStudyClient } from "@/lib/study-context";
 
-type Course = { id: string; code: string; name: string; semester: string };
+import { readCourseReferences } from "@/lib/quiz-payload";
 
 function reply(body: unknown, status = 200) {
   return Response.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
@@ -19,8 +19,9 @@ async function loadCourses(request: Request) {
   if (!client) return reply({ error: "Course quizzes are unavailable." }, 503);
   const { data, error } = await client.rpc("student_dashboard");
   if (error?.code === "42501") return reply({ error: "Active student access required." }, 403);
-  if (error || !Array.isArray(data?.courses)) return reply({ error: "Course quizzes are unavailable." }, 503);
-  return data.courses as Course[];
+  const courses = readCourseReferences(data?.courses);
+  if (error || !courses) return reply({ error: "Course quizzes are unavailable." }, 503);
+  return courses;
 }
 
 export async function GET(request: Request) {

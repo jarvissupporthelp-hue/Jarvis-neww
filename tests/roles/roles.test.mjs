@@ -284,3 +284,12 @@ test("lecturer writes never report unconfirmed publications, profiles, notes, up
   const long = await fetch(origin+"/api/lecturer/profile",{method:"PUT",headers:{Authorization:"Bearer "+tokens.lecturer,"Content-Type":"application/json"},body:JSON.stringify({...profile,professor_name:"x".repeat(161)})});
   assert.equal(long.status,400);
 });
+
+test("course quizzes reject malformed enrolled-course rows for both listing and grading", async () => {
+  for (const method of ["GET", "POST"]) {
+    const response = await call(method, "/api/quizzes", "bad-quiz-courses-student-token");
+    assert.equal(response.status, 503);
+    assert.equal(response.headers.get("cache-control"), "private, no-store");
+    assert.equal((await response.json()).error, "Course quizzes are unavailable.");
+  }
+});

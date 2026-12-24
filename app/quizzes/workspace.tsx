@@ -1,6 +1,6 @@
 "use client";
 import { displayLabel } from "@/lib/display-label";
-import {UiText} from "@/app/components/interface-language";
+import {UiText, useInterfaceCopy} from "@/app/components/interface-language";
 
 
 import Link from "next/link";
@@ -8,9 +8,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { getAccessToken } from "@/lib/browser-supabase";
 import { studyPlanHandoffKey, type QuizPlanHandoff } from "@/lib/study-plan-handoff";
-import type { gradeQuiz, quizQuestions } from "@/lib/course-quizzes";
+import { readCourseQuizzes, readQuizResult, type CourseQuiz } from "@/lib/quiz-payload";
+import type { gradeQuiz } from "@/lib/course-quizzes";
 
-type Quiz = { id: string; name: string; semester: string; questions: NonNullable<ReturnType<typeof quizQuestions>> };
 type Result = NonNullable<ReturnType<typeof gradeQuiz>>;
 
 const card = "space-y-3 rounded-xl border border-[#afbeb3] bg-white p-4";
@@ -18,10 +18,12 @@ const button = "rounded jarvis-primary-button px-4 py-2 text-white disabled:opac
 
 export function QuizWorkspace() {
   const router = useRouter();
-  const [quizzes, setQuizzes] = useState<Quiz[] | null>(null);
+  const t = useInterfaceCopy();
+  const [quizzes, setQuizzes] = useState<CourseQuiz[] | null>(null);
   const [selected, setSelected] = useState("");
   const [result, setResult] = useState<Result | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [needsSignIn, setNeedsSignIn] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -41,15 +43,17 @@ export function QuizWorkspace() {
         if (!response.ok) throw new Error();
         const data = await response.json();
         if (controller.signal.aborted) return;
-        setQuizzes(data.quizzes);
-        setSelected(data.quizzes.length === 1 ? data.quizzes[0].id : "");
+        const loaded = readCourseQuizzes(data?.quizzes);
+        if (!loaded) throw new Error();
+        setQuizzes(loaded);
+        setSelected(loaded.length === 1 ? loaded[0].id : "");
       } catch {
-        if (!controller.signal.aborted) setError("Could not load course quizzes. Reload to try again.");
+        if (!controller.signal.aborted) setError("Could not load course quizzes. Please retry.");
       }
     }
     void load();
     return () => controller.abort();
-  }, []);
+  }, [loadAttempt]);
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -65,11 +69,12 @@ export function QuizWorkspace() {
         headers: { Authorization: `Bearer ${token ?? ""}`, "Content-Type": "application/json" },
         body: JSON.stringify({ offeringId: quiz.id, answers }),
       });
-      const data = await response.json();
-      if (response.ok) setResult(data);
-      else setError(data.error ?? "Could not check your answers.");
+      if (!response.ok) throw new Error();
+      const graded = readQuizResult(await response.json(), quiz.questions, answers);
+      if (!graded) throw new Error();
+      setResult(graded);
     } catch {
-      setError("Could not check your answers. Try submitting again.");
+      setError("Could not check your answers. Your answers are still here.");
     } finally {
       setBusy(false);
     }
@@ -87,8 +92,8 @@ export function QuizWorkspace() {
   }
 
   if (needsSignIn) return <p><UiText value="Sign in with an active student account."/> <Link className="underline" href="/account"><UiText value="Sign in"/></Link></p>;
-  if (!quizzes) return error ? <p role="alert">{error}</p> : <p role="status"><UiText value={"Loading your course quizzes…"}/></p>;
-  if (!quizzes.length) return <p>No practice quizzes are available for your enrolled courses yet.</p>;
+  if (!quizzes) return error ? <div><p role="alert">{t(error)}</p><button type="button" className="ui-action-secondary min-h-11 mt-2" onClick={() => { setError(""); setLoadAttempt(value => value + 1); }}>{t("Retry")}</button></div> : <p role="status"><UiText value={"Loading your course quizzes…"}/></p>;
+  if (!quizzes.length) return <p>{t("No practice quizzes are available for your enrolled courses yet.")}</p>;
 
   return (
     <div className="space-y-4">
@@ -137,7 +142,7 @@ export function QuizWorkspace() {
           }}><UiText value="Try again"/></button>
         </section>
       )}
-      {error && <p role="alert">{error}</p>}
+      {error && <p role="alert">{t(error)}</p>}
     </div>
   );
 }
