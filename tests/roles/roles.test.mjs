@@ -293,3 +293,19 @@ test("course quizzes reject malformed enrolled-course rows for both listing and 
     assert.equal((await response.json()).error, "Course quizzes are unavailable.");
   }
 });
+
+test("academic portal rejects malformed courses and preserves valid course data if assignments fail", async () => {
+  const path="/api/academic-portal?offering="+id;
+  const invalid=await call("GET",path,"bad-payload-lecturer-token");
+  assert.equal(invalid.status,503);
+  assert.equal(invalid.headers.get("cache-control"),"private, no-store");
+  assert.equal((await call("GET",path,"missing-course-lecturer-token")).status,404);
+  const partial=await call("GET",path,"portal-bad-assignment-lecturer-token");
+  assert.equal(partial.status,200);
+  const body=await partial.json();
+  assert.equal(body.courses[0].id,id);
+  assert.equal(body.assignments,null);
+  const valid=await call("GET",path,tokens.lecturer);
+  assert.equal(valid.status,200);
+  assert.equal((await valid.json()).assignments[0].title,"Exercise");
+});

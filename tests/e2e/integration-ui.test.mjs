@@ -135,11 +135,15 @@ test("academic navigation opens the selected page and keeps its language", async
     ["/academics/courses?lang=en", "Courses"],
     ["/academics/assignments?lang=en", "Assignments"],
     ["/academics/assignments?lang=hy", "Առաջադրանքներ"],
+    ["/academics/courses?lang=fr", "Cours"],
+    ["/academics/assignments?lang=ru", "Задания"],
   ]) {
     const response = await fetch(origin + path, { redirect: "manual" });
     assert.equal(response.status, 200, path);
     assert.match(await response.text(), new RegExp(`<h1[^>]*>${title}</h1>`), path);
   }
+  const localized = await fetch(origin + "/academics/courses?lang=ru", {headers:{Cookie:"jarvis-language=fr"}});
+  assert.match(await localized.text(), /<main[^>]+lang="ru"/);
   const manage = await fetch(origin + "/academics/manage?lang=en", { redirect: "manual" });
   assert.equal(manage.status, 307);
   assert.equal(manage.headers.get("location"), "/account/admin/group?lang=en");

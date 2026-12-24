@@ -175,8 +175,8 @@ test("exhausted or unavailable AI quota avoids provider calls and saves no incom
 test("course pages return published assignments only for the requested visible offering", async () => {
   const unseen = "abcdef00-1234-4234-8234-123456789012";
   const calls = [];
-  const offering = { id, course: { code: "CS101", name: "Computing" } };
-  const assignment = { id: unseen, offering_id: id, title: "Week 1" };
+  const offering = { id, course: { code: "CS101", name: "Computing" }, semester: { name: "Semester 1" }, group: null };
+  const assignment = { id: unseen, offering_id: id, title: "Week 1", brief: "Read chapter one", due_on: "2027-01-15", due_at: "09:00:00" };
   doubles.chat = {
     from: (table) => {
       let selected;

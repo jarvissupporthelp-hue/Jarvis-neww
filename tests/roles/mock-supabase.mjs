@@ -11,6 +11,7 @@ export const identities = {
   "missing-study-student-token": { id: "10000000-0000-4000-8000-000000000001", role: "student", active: true },
   "student-token": { id: "10000000-0000-4000-8000-000000000001", role: "student", active: true },
   "other-student-token": { id: "10000000-0000-4000-8000-000000000006", role: "student", active: true },
+  "portal-bad-assignment-lecturer-token": { id: "10000000-0000-4000-8000-000000000002", role: "lecturer", active: true },
   "bad-payload-lecturer-token": { id: "10000000-0000-4000-8000-000000000002", role: "lecturer", active: true },
   "missing-course-lecturer-token": { id: "10000000-0000-4000-8000-000000000002", role: "lecturer", active: true },
   "new-profile-lecturer-token": { id: "10000000-0000-4000-8000-000000000002", role: "lecturer", active: true },
@@ -73,7 +74,7 @@ export function startMockSupabase(port, { demoPassword } = {}) {
       if (url.pathname === "/rest/v1/course_offerings")
         return send(200, missing ? [] : malformed ? [{id:offeringId,course:null}] : [offering]);
       if (url.pathname === "/rest/v1/course_assignments")
-        return send(200, malformed ? null : [{id:offeringId,offering_id:offeringId,title:"Exercise",brief:"Solve", due_on:"2026-12-29",due_at:"23:59:00"}]);
+        return send(200, malformed ? null : token === "portal-bad-assignment-lecturer-token" ? [{id:offeringId,offering_id:offeringId,due_at:null}] : [{id:offeringId,offering_id:offeringId,title:"Exercise",brief:"Solve", due_on:"2026-12-29",due_at:"23:59:00"}]);
       if (url.pathname === "/rest/v1/lecturer_assignments")
         return send(200, missing ? [] : [{lecturer_id:identity.id}]);
       if (url.pathname === "/rest/v1/professor_ai_profiles") {

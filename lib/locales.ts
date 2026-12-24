@@ -282,6 +282,28 @@ export const academicPortal = {
     missing: "This course is unavailable to your account.", failed: "Could not load the data.",
     empty: "No courses are available yet.", noAssignments: "No assignments have been published.",
   },
+  fr: {
+    title: "Portail universitaire", description: "Vos cours, devoirs, supports de cours et outils d’étude IA au même endroit.",
+    overview: "Vue d’ensemble", home: "Accueil JARVIS", language: "Langue", openMath: "Ouvrir le laboratoire de mathématiques", courses: "Cours", allCourses: "Tous les cours", open: "Ouvrir le cours",
+    calendar: "Emploi du temps", dashboard: "Ma journée universitaire", chat: "Assistant IA", plans: "Plans de révision",
+    ask: "Poser une question sur ce cours", search: "Rechercher dans les PDF du cours",
+    assignments: "Devoirs", resources: "PDF du cours", lecturer: "Espace enseignant", admin: "Administration",
+    demo: "Notes et progression de démonstration", loading: "Chargement…", retry: "Réessayer", signIn: "Se connecter",
+    signedOut: "Connectez-vous à JARVIS pour voir vos cours.", denied: "Ce compte ne dispose pas d’un accès actif.",
+    missing: "Ce cours n’est pas accessible à votre compte.", failed: "Impossible de charger les données.",
+    empty: "Aucun cours n’est encore disponible.", noAssignments: "Aucun devoir n’a été publié.",
+  },
+  ru: {
+    title: "Учебный портал", description: "Ваши курсы, задания, учебные материалы и ИИ-инструменты в одном месте.",
+    overview: "Обзор", home: "Главная JARVIS", language: "Язык", openMath: "Открыть математическую лабораторию", courses: "Курсы", allCourses: "Все курсы", open: "Открыть курс",
+    calendar: "Расписание", dashboard: "Мой учебный день", chat: "ИИ-ассистент", plans: "Учебные планы",
+    ask: "Задать вопрос по курсу", search: "Поиск в PDF курса",
+    assignments: "Задания", resources: "PDF курса", lecturer: "Кабинет преподавателя", admin: "Управление",
+    demo: "Демонстрационные оценки и успеваемость", loading: "Загрузка…", retry: "Повторить", signIn: "Войти",
+    signedOut: "Войдите в JARVIS, чтобы увидеть свои курсы.", denied: "У этой учётной записи нет активного доступа.",
+    missing: "Этот курс недоступен вашей учётной записи.", failed: "Не удалось загрузить данные.",
+    empty: "Пока нет доступных курсов.", noAssignments: "Задания ещё не опубликованы.",
+  },
 } as const;
 
 export const roleWorkspace = {
