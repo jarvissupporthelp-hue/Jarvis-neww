@@ -6,9 +6,7 @@ import {UiText} from "@/app/components/interface-language";
 import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { getAccessToken } from "@/lib/browser-supabase";
-import { maxPdfBytes, type CourseResource } from "@/lib/course-resources";
-
-type Offering = { id: string; course: { name: string }; group: { name: string }; semester: { name: string } };
+import { maxPdfBytes, hasPdfMarkers, readResourceOfferings, readCourseResources, confirmsCoursePublication, isIndexStatus, type CourseResource, type ResourceOffering } from "@/lib/course-resources";
 
 const field = "block w-full rounded border border-[#789181] bg-white p-2";
 const indexLabels = { pending: "Awaiting indexing", indexed: "Available in course PDF search", unsearchable: "Text could not be indexed" };
@@ -17,7 +15,7 @@ const button = "rounded bg-[#1e3328] px-4 py-2 text-white disabled:opacity-50";
 async function resourceRequest(query: string, options: RequestInit = {}) {
   const token = await getAccessToken();
   return fetch(`/api/resources${query}`, {
-    ...options, headers: { ...options.headers, Authorization: `Bearer ${token ?? ""}` },
+    ...options, cache: "no-store", signal: options.signal ? AbortSignal.any([options.signal, AbortSignal.timeout(15_000)]) : AbortSignal.timeout(options.method === "POST" || options.method === "PATCH" ? 45_000 : 15_000), headers: { ...options.headers, Authorization: `Bearer ${token ?? ""}` },
   });
 }
 
@@ -25,6 +23,7 @@ export function CourseResources({ offeringId, canPublish = false }: { offeringId
   const [resources, setResources] = useState<CourseResource[] | null>(null);
   const [search, setSearch] = useState("");
   const [loadError, setLoadError] = useState("");
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [uploading, setUploading] = useState(false);
@@ -42,14 +41,15 @@ export function CourseResources({ offeringId, canPublish = false }: { offeringId
         const response = await resourceRequest(`?course=${encodeURIComponent(offeringId)}`, { signal: controller.signal });
         const result = await response.json();
         if (controller.signal.aborted) return;
-        if (response.ok) setResources(result.resources);
-        else setLoadError(result.error ?? "Could not load the resources.");
+        const rows = readCourseResources(result?.resources, offeringId);
+        if (response.ok && rows) setResources(rows);
+        else setLoadError("Could not load the resources.");
       } catch {
-        if (!controller.signal.aborted) setLoadError("Could not load the resources. Reload to try again.");
+        if (!controller.signal.aborted) setLoadError("Could not load the resources.");
       }
     })();
     return () => controller.abort();
-  }, [offeringId]);
+  }, [offeringId, loadAttempt]);
 
   useEffect(() => {
     return () => { if (opened) URL.revokeObjectURL(opened.url); };
@@ -79,6 +79,10 @@ export function CourseResources({ offeringId, canPublish = false }: { offeringId
         setError(result.error ?? "Could not publish the PDF.");
         return;
       }
+      if (!confirmsCoursePublication(result, { id: pending.current!, offeringId, title: String(data.get("title")), filename: file.name, size: file.size })) {
+        setError("Could not confirm publication. Retry with the same file and title.");
+        return;
+      }
       setResources((items) => [result, ...(items ?? []).filter((item) => item.id !== result.id)]);
       pending.current = null;
       form.reset();
@@ -98,7 +102,7 @@ export function CourseResources({ offeringId, canPublish = false }: { offeringId
         method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }),
       });
       const result = await response.json();
-      if (!response.ok) setError(result.error ?? "Could not index the PDF.");
+      if (!response.ok || !isIndexStatus(result?.index_status) || result.index_status === "pending") setError("Could not index the PDF. Try again.");
       else setResources((items) => items?.map((item) => item.id === id ? { ...item, index_status: result.index_status } : item) ?? null);
     } catch {
       setError("Could not index the PDF. Try again.");
@@ -119,7 +123,12 @@ export function CourseResources({ offeringId, canPublish = false }: { offeringId
         setError(result.error ?? "Could not open the PDF.");
         return;
       }
-      setOpened({ id: item.id, url: URL.createObjectURL(await response.blob()) });
+      const blob = await response.blob();
+      if (blob.type !== "application/pdf" || blob.size !== item.size_bytes || blob.size > maxPdfBytes || !hasPdfMarkers(new Uint8Array(await blob.arrayBuffer()))) {
+        setError("Could not open the PDF. Try again.");
+        return;
+      }
+      setOpened({ id: item.id, url: URL.createObjectURL(blob) });
     } catch {
       setError("Could not open the PDF. Try again.");
     } finally {
@@ -140,9 +149,9 @@ export function CourseResources({ offeringId, canPublish = false }: { offeringId
           </fieldset>
         </form>
       )}
-      {message && <p role="status">{message}</p>}
-      {error && <p role="alert">{error}</p>}
-      {loadError && <p role="alert">{loadError}</p>}
+      {message && <p role="status"><UiText value={message}/></p>}
+      {error && <p role="alert"><UiText value={error}/></p>}
+      {loadError && <div><p role="alert"><UiText value={loadError}/></p><button type="button" className={button} onClick={() => { setLoadError(""); setLoadAttempt(attempt => attempt + 1); }}><UiText value="Retry"/></button></div>}
       {resources === null ? !loadError && <p role="status"><UiText value={"Loading PDFs…"}/></p> : (
         <>
           <label><UiText value={"Search PDFs"}/><input className={field} type="search" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
@@ -152,11 +161,11 @@ export function CourseResources({ offeringId, canPublish = false }: { offeringId
                 <li key={item.id} className="space-y-1 rounded jarvis-theme-surface p-3">
                   <strong className="break-words">{item.title}</strong>
                   <p className="break-words text-sm">{item.filename} - {Math.ceil(item.size_bytes / 1024)} {"KB"}</p>
-                  <p className="text-sm">{indexLabels[item.index_status]}</p>
+                  <p className="text-sm"><UiText value={indexLabels[item.index_status]}/></p>
                   {canPublish && item.index_status !== "indexed" && (
                     <button type="button" className="mr-3 underline" disabled={indexing !== null}
                       onClick={() => void indexPdf(item.id)}>
-                      {indexing === item.id ? "Indexing…" : item.index_status === "pending" ? "Index PDF" : "Retry indexing"}
+                      <UiText value={indexing === item.id ? "Indexing…" : item.index_status === "pending" ? "Index PDF" : "Retry indexing"}/>
                     </button>
                   )}
                   {opened?.id === item.id ? (
@@ -177,10 +186,11 @@ export function CourseResources({ offeringId, canPublish = false }: { offeringId
 }
 
 export function ResourceWorkspace() {
-  const [courses, setCourses] = useState<Offering[] | null>(null);
+  const [courses, setCourses] = useState<ResourceOffering[] | null>(null);
   const [selected, setSelected] = useState("");
   const [error, setError] = useState("");
   const [needsSignIn, setNeedsSignIn] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -189,23 +199,24 @@ export function ResourceWorkspace() {
         const response = await resourceRequest("", { signal: controller.signal });
         const result = await response.json();
         if (controller.signal.aborted) return;
+        const rows = readResourceOfferings(result?.courses);
         if (response.status === 401 || response.status === 403) setNeedsSignIn(true);
-        else if (!response.ok) setError(result.error ?? "Could not load your courses.");
+        else if (!response.ok || !rows) setError("Could not load your courses.");
         else {
-          setCourses(result.courses);
-          if (result.courses.length === 1) setSelected(result.courses[0].id);
+          setCourses(rows);
+          if (rows.length === 1) setSelected(rows[0].id);
         }
       } catch {
-        if (!controller.signal.aborted) setError("Could not load your courses. Reload to try again.");
+        if (!controller.signal.aborted) setError("Could not load your courses.");
       }
     })();
     return () => controller.abort();
-  }, []);
+  }, [loadAttempt]);
 
-  if (needsSignIn) return <p>Sign in with an active student or lecturer account. <Link href="/account" className="underline"><UiText value="Sign in"/></Link></p>;
-  if (error) return <p role="alert">{error}</p>;
+  if (needsSignIn) return <p><UiText value="Sign in with an active student or lecturer account."/> <Link href="/account" className="underline"><UiText value="Sign in"/></Link></p>;
+  if (error) return <div><p role="alert"><UiText value={error}/></p><button type="button" className={button} onClick={() => { setError(""); setLoadAttempt(attempt => attempt + 1); }}><UiText value="Retry"/></button></div>;
   if (!courses) return <p role="status"><UiText value={"Loading your courses…"}/></p>;
-  if (!courses.length) return <p>No courses available.</p>;
+  if (!courses.length) return <p><UiText value="No courses available."/></p>;
   return (
     <div className="space-y-3">
       <label><UiText value="Course"/>

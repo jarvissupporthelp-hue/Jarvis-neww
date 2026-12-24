@@ -2,7 +2,8 @@ import { parseJsonRequest, parsePdfForm } from "@/lib/api-json";
 import { authorize } from "@/lib/authorization";
 import { createStudyClient } from "@/lib/study-context";
 import { indexCoursePdf } from "@/lib/course-pdf-index";
-import { hasPdfMarkers, maxPdfBytes } from "@/lib/course-resources";
+import { hasPdfMarkers, maxPdfBytes, readResourceOfferings, readCourseResources, matchingResourceId } from "@/lib/course-resources";
+import { decodePrivatePdf } from "@/lib/lecturer-payloads";
 import { indexInChroma } from "@/lib/chroma-retrieval";
 
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -31,8 +32,10 @@ export async function GET(request: Request) {
     if (!uuid.test(id)) return reply({ error: "PDF not found." }, 404);
     const { data, error } = await auth.client.rpc("read_course_pdf", { p_id: id });
     if (error) return reply({ error: "Could not load the PDF." }, 503);
-    if (!data) return reply({ error: "PDF not found." }, 404);
-    return new Response(Uint8Array.from(Buffer.from(data, "base64")), {
+    if (data === null) return reply({ error: "PDF not found." }, 404);
+    const bytes = decodePrivatePdf(data);
+    if (!bytes) return reply({ error: "Could not load the PDF." }, 503);
+    return new Response(new Uint8Array(bytes), {
       headers: {
         ...headers,
         "Content-Type": "application/pdf",
@@ -45,16 +48,19 @@ export async function GET(request: Request) {
   if (offering === null) {
     const { data, error } = await auth.client.from("course_offerings")
       .select("id,course:courses!inner(name),group:student_groups!inner(name),semester:semesters!inner(name)").order("id");
-    return error ? reply({ error: "Could not load your courses." }, 503) : reply({ courses: data });
+    const courses = readResourceOfferings(data);
+    return error || !courses ? reply({ error: "Could not load your courses." }, 503) : reply({ courses });
   }
   if (!uuid.test(offering)) return reply({ error: "Course not found." }, 404);
   const { data: course, error: courseError } = await auth.client.from("course_offerings")
     .select("id").eq("id", offering).maybeSingle();
   if (courseError) return reply({ error: "Could not load the course." }, 503);
   if (!course) return reply({ error: "Course not found." }, 404);
+  if (!matchingResourceId(course.id, offering)) return reply({ error: "Could not load the course." }, 503);
   const { data, error } = await auth.client.from("course_resources").select(listFields)
     .eq("offering_id", offering).order("published_at", { ascending: false }).order("id");
-  return error ? reply({ error: "Could not load course resources." }, 503) : reply({ resources: data });
+  const resources = readCourseResources(data, offering);
+  return error || !resources ? reply({ error: "Could not load course resources." }, 503) : reply({ resources });
 }
 
 export async function POST(request: Request) {
@@ -79,14 +85,14 @@ export async function POST(request: Request) {
 
   const bytes = new Uint8Array(await file.arrayBuffer());
   if (!hasPdfMarkers(bytes)) return reply({ error: "This file does not look like a complete PDF." }, 400);
-  const { error } = await auth.client.rpc("publish_course_pdf", {
+  const { data: publishedId, error } = await auth.client.rpc("publish_course_pdf", {
     p_id: id, p_offering_id: offering, p_title: title.trim(), p_filename: file.name,
     p_base64: Buffer.from(bytes).toString("base64"),
   });
   if (error?.code === "42501") return reply({ error: "You can publish only for a course group you teach." }, 403);
   if (error?.code === "23505") return reply({ error: "This upload was already used for another resource. Select the PDF again." }, 409);
-  if (error?.code.startsWith("22") || error?.code === "23514") return reply({ error: "Choose a valid PDF and resource title." }, 400);
-  if (error) return reply({ error: "Could not publish the PDF. Retry with the same file and title." }, 503);
+  if (error?.code?.startsWith("22") || error?.code === "23514") return reply({ error: "Choose a valid PDF and resource title." }, 400);
+  if (error || !matchingResourceId(publishedId, id)) return reply({ error: "Could not publish the PDF. Retry with the same file and title." }, 503);
   const status = await indexCoursePdf(auth.client, id, bytes).catch(() => null);
   const chromaIndexed = await indexInChroma(id, offering, title.trim(), bytes).catch(() => false);
   return reply({
@@ -107,11 +113,13 @@ export async function PATCH(request: Request) {
 
   const { data, error } = await auth.client.rpc("read_course_pdf", { p_id: id });
   if (error) return reply({ error: "Could not load the PDF." }, 503);
-  if (!data) return reply({ error: "PDF not found." }, 404);
-  const status = await indexCoursePdf(auth.client, id, Uint8Array.from(Buffer.from(data, "base64"))).catch(() => null);
+  if (data === null) return reply({ error: "PDF not found." }, 404);
+  const bytes = decodePrivatePdf(data);
+  if (!bytes) return reply({ error: "Could not load the PDF." }, 503);
+  const status = await indexCoursePdf(auth.client, id, bytes).catch(() => null);
   if (status) {
     const resource = await auth.client.from("course_resources").select("offering_id,title").eq("id", id).maybeSingle();
-    if (resource.data) await indexInChroma(id, resource.data.offering_id, resource.data.title, Uint8Array.from(Buffer.from(data, "base64"))).catch(() => false);
+    if (resource.data) await indexInChroma(id, resource.data.offering_id, resource.data.title, bytes).catch(() => false);
   }
   return status ? reply({ index_status: status }) : reply({ error: "Could not save the PDF index. Try again." }, 503);
 }
