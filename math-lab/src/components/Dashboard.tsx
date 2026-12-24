@@ -82,8 +82,8 @@ export default function Dashboard({ onNavigate }: Props) {
             transition={{ delay: 0.3 }}
           >
             <div className="flex items-center gap-2 mb-3">
-              <Lightbulb size={16} className="text-[#F59E0B]" />
-              <span className="text-xs font-semibold text-[#F59E0B] uppercase tracking-widest">Did You Know?</span>
+              <Lightbulb size={16} className="text-[var(--accent-amber)]" />
+              <span className="text-xs font-semibold text-[var(--accent-amber)] uppercase tracking-widest">Did You Know?</span>
             </div>
             <motion.p
               key={factIdx}
@@ -124,7 +124,7 @@ export default function Dashboard({ onNavigate }: Props) {
             />
             <div className="flex items-center gap-3 mb-3">
               <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-[#06B6D4]/20">
-                <Shuffle size={18} className="text-[#06B6D4]" />
+                <Shuffle size={18} className="text-[var(--accent-cyan)]" />
               </div>
               <div>
                 <div className="text-sm font-semibold text-white">Surprise Me</div>
@@ -146,10 +146,10 @@ export default function Dashboard({ onNavigate }: Props) {
             <div className="text-xs font-semibold text-[var(--text-secondary)] uppercase tracking-widest mb-4">Modules</div>
             <div className="grid grid-cols-2 gap-3">
               {[
-                { label: 'Modules', value: '8', color: '#3B82F6' },
-                { label: 'Presets', value: '6+', color: '#10B981' },
-                { label: 'Interactive', value: '∞', color: '#F59E0B' },
-                { label: 'Real-time', value: '60fps', color: '#06B6D4' },
+                { label: 'Modules', value: '8', color: '#82B4FF' },
+                { label: 'Presets', value: '6+', color: '#76E7BD' },
+                { label: 'Interactive', value: '∞', color: '#FFC46D' },
+                { label: 'Real-time', value: '60fps', color: '#6EE2F2' },
               ].map(s => (
                 <div key={s.label} className="text-center">
                   <div className="text-2xl font-bold" style={{ color: s.color }}>{s.value}</div>

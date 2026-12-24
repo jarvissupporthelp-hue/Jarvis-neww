@@ -7,7 +7,7 @@ interface Props {
   color?: string;
 }
 
-export default function TabBar({ tabs, active, onChange, color = '#3B82F6' }: Props) {
+export default function TabBar({ tabs, active, onChange, color = '#82B4FF' }: Props) {
   return (
     <div className="flex border-b border-[var(--border)] mb-4">
       {tabs.map(tab => (

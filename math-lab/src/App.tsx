@@ -47,7 +47,7 @@ export default function App() {
     <div className="flex flex-col h-screen overflow-hidden" style={{ background: 'var(--bg-primary)' }}>
       <header className="glass-bright border-b border-[var(--border)] px-4 py-3 flex items-center justify-between flex-shrink-0 md:hidden">
         <span className="text-lg font-bold">
-          Math<span style={{ color: '#3B82F6' }}>Space</span>
+          Math<span style={{ color: '#82B4FF' }}>Space</span>
         </span>
         <span className="text-xs text-[var(--text-muted)] uppercase tracking-wider">
           {active === 'dashboard' ? 'Dashboard' : active}

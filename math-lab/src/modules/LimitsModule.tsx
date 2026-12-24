@@ -116,9 +116,9 @@ export default function LimitsModule() {
     ctx.beginPath(); ctx.roundRect(12, h - 70, 200, 58, 8); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#8B9CC0'; ctx.font = '11px JetBrains Mono, monospace';
     ctx.fillText(`lim (x→${c}) ${expr}`, 22, h - 52);
-    ctx.fillStyle = '#3B82F6'; ctx.font = 'bold 13px JetBrains Mono, monospace';
+    ctx.fillStyle = '#82B4FF'; ctx.font = 'bold 13px JetBrains Mono, monospace';
     ctx.fillText(`≈ ${L.toFixed(6)}`, 22, h - 30);
-    ctx.fillStyle = 'rgba(139,156,192,0.6)'; ctx.font = '10px JetBrains Mono, monospace';
+    ctx.fillStyle = '#A6B8D7'; ctx.font = '10px JetBrains Mono, monospace';
     ctx.fillText(`ε = ${epsilon.toFixed(2)}, δ = ${delta.toFixed(2)}`, 22, h - 14);
     ctx.restore();
   }, [expr, c, epsilon, t, panOffsetX, panOffsetY]);
@@ -186,20 +186,20 @@ export default function LimitsModule() {
 
   return (
     <div className="flex flex-col h-full">
-      <TabBar tabs={TABS} active={tab} onChange={setTab} color="#EF4444" />
+      <TabBar tabs={TABS} active={tab} onChange={setTab} color="#FF9B9B" />
       {tab === 'theory' ? <LimitTheory /> : (
         <div className="flex flex-1 flex-col lg:flex-row gap-4 min-h-0">
           <div className="flex-1 min-w-0 relative rounded-xl overflow-hidden">
             <canvas ref={canvasRef} className="w-full h-full" style={{ minHeight: 300 }} />
           </div>
           <div className="w-full lg:w-64 lg:overflow-y-auto flex flex-col gap-3 flex-shrink-0">
-            <GlassPanel title="Expression" accentColor="#EF4444">
+            <GlassPanel title="Expression" accentColor="#FF9B9B">
               <input type="text" value={expr} onChange={e => setExpr(e.target.value)} className="w-full" placeholder="e.g. sin(x)/x" />
             </GlassPanel>
-            <GlassPanel title="Approach Point" accentColor="#3B82F6">
+            <GlassPanel title="Approach Point" accentColor="#82B4FF">
               <SliderRow label="c (approach)" value={c} min={-5} max={5} step={0.1} onChange={setC} color="#3B82F6" />
             </GlassPanel>
-            <GlassPanel title="Epsilon-Delta" accentColor="#10B981">
+            <GlassPanel title="Epsilon-Delta" accentColor="#76E7BD">
               <SliderRow label="ε (epsilon)" value={epsilon} min={0.05} max={2} step={0.05} onChange={setEpsilon} color="#10B981" />
               <p className="text-xs text-[var(--text-muted)]">Green band = ε-tube around L. Red band = δ-interval around c.</p>
               <button
@@ -207,20 +207,20 @@ export default function LimitsModule() {
                 className="w-full py-2 rounded-lg text-sm font-medium transition-all mt-1"
                 style={{
                   background: animating ? 'rgba(239,68,68,0.15)' : 'rgba(59,130,246,0.15)',
-                  color: animating ? '#EF4444' : '#3B82F6',
+                  color: animating ? '#FF9B9B' : '#82B4FF',
                 }}
               >
                 {animating ? 'Stop' : 'Animate Approach'}
               </button>
             </GlassPanel>
-            <GlassPanel title="Classic Limits" accentColor="#F59E0B">
+            <GlassPanel title="Classic Limits" accentColor="#FFC46D">
               {[
                 { expr: 'sin(x)/x', c: 0, label: 'lim sin(x)/x' },
                 { expr: '(1 + 1/x)^x', c: 1000, label: 'lim (1+1/x)^x' },
                 { expr: '(x^2-1)/(x-1)', c: 1, label: 'Removable' },
                 { expr: 'abs(x)/x', c: 0, label: 'Step (DNE)' },
               ].map(p => (
-                <button key={p.label} onClick={() => { setExpr(p.expr); setC(p.c); }} className="text-left text-xs text-[var(--text-secondary)] hover:text-[#F59E0B] font-mono transition-colors py-0.5">
+                <button key={p.label} onClick={() => { setExpr(p.expr); setC(p.c); }} className="text-left text-xs text-[var(--text-secondary)] hover:text-[var(--accent-amber)] font-mono transition-colors py-0.5">
                   {p.label}
                 </button>
               ))}
@@ -238,15 +238,15 @@ function LimitTheory() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="glass rounded-xl p-6">
           <h3 className="font-bold text-white mb-4">Epsilon-Delta Definition</h3>
-          <div className="glass rounded-lg p-3 font-mono text-xs text-[#EF4444] mb-3">lim_(x→c) f(x) = L</div>
+          <div className="glass rounded-lg p-3 font-mono text-xs text-[var(--accent-red)] mb-3">lim_(x→c) f(x) = L</div>
           <p className="text-sm text-[var(--text-secondary)]">For every ε {">"} 0, there exists δ {">"} 0 such that if 0 {"<"} |x - c| {"<"} δ, then |f(x) - L| {"<"} ε.</p>
         </div>
         <div className="glass rounded-xl p-6">
           <h3 className="font-bold text-white mb-4">One-Sided Limits</h3>
           <p className="text-sm text-[var(--text-secondary)]">A limit exists only if both one-sided limits agree:</p>
           <div className="space-y-2 mt-3">
-            <div className="glass rounded-lg p-2 text-xs font-mono text-[#3B82F6]">lim_(x→c⁻) f(x) = L (left)</div>
-            <div className="glass rounded-lg p-2 text-xs font-mono text-[#10B981]">lim_(x→c⁺) f(x) = L (right)</div>
+            <div className="glass rounded-lg p-2 text-xs font-mono text-[var(--accent-blue)]">lim_(x→c⁻) f(x) = L (left)</div>
+            <div className="glass rounded-lg p-2 text-xs font-mono text-[var(--accent-green)]">lim_(x→c⁺) f(x) = L (right)</div>
           </div>
         </div>
       </div>

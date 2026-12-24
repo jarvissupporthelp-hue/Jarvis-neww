@@ -69,7 +69,7 @@ export function drawGrid(
   ctx.beginPath(); ctx.moveTo(x0, 0); ctx.lineTo(x0, h); ctx.stroke();
 
   // Axis labels
-  ctx.fillStyle = 'rgba(139,156,192,0.7)';
+  ctx.fillStyle = '#A6B8D7';
   ctx.font = '10px JetBrains Mono, monospace';
   ctx.textAlign = 'center';
   for (let x = Math.ceil(xMin / gridX) * gridX; x <= xMax; x += gridX) {

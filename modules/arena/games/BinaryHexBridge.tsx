@@ -125,7 +125,7 @@ export const BinaryHexBridge: React.FC<ActiveGameRenderProps> = ({
                     : 'bg-slate-900 border-slate-800 text-slate-400 hover:border-slate-600'
                 }`}
               >
-                <span className="font-mono text-[11px] text-slate-500">
+                <span className="font-mono text-[11px] text-slate-300">
                   2^{7 - bitIdx} ({weight})
                 </span>
                 <span className="font-mono text-2xl font-bold tabular-nums">

@@ -27,7 +27,7 @@ export default function Sidebar({ active, onSelect, collapsed, onToggle }: Props
             animate={{ opacity: 1 }}
             className="text-sm font-bold tracking-wide text-white"
           >
-            Math<span className="text-[#3B82F6]">Space</span>
+            Math<span className="text-[var(--accent-blue)]">Space</span>
           </motion.span>
         )}
         <button
@@ -45,7 +45,7 @@ export default function Sidebar({ active, onSelect, collapsed, onToggle }: Props
           id="dashboard"
           icon={<Home size={16} />}
           label="Dashboard"
-          color="#3B82F6"
+          color="#82B4FF"
           active={active === 'dashboard'}
           collapsed={collapsed}
           onSelect={() => onSelect('dashboard')}

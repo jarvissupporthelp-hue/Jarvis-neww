@@ -139,7 +139,7 @@ export const AlgorithmSortDuel: React.FC<ActiveGameRenderProps> = ({
                       : 'bg-sky-500/25 border-sky-400/50 group-hover:bg-sky-500/40'
                   }`}
                 />
-                <span className="font-mono text-[11px] text-slate-500 mt-1.5 tabular-nums">
+                <span className="font-mono text-[11px] text-slate-300 mt-1.5 tabular-nums">
                   [{idx}]
                 </span>
               </button>

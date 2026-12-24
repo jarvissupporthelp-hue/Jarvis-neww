@@ -9,7 +9,7 @@ interface Props {
 
 export default function BottomNav({ active, onSelect }: Props) {
   const items = [
-    { id: 'dashboard' as const, icon: <Home size={18} />, label: 'Home', color: '#3B82F6' },
+    { id: 'dashboard' as const, icon: <Home size={18} />, label: 'Home', color: '#82B4FF' },
     ...MODULES.map(m => ({ id: m.id, icon: <span className="font-mono text-sm font-bold">{m.icon}</span>, label: m.label.split(' ')[0], color: m.color })),
   ];
 
