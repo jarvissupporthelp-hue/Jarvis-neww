@@ -111,7 +111,7 @@ export function LecturerPrivateVault({ offeringId }: { offeringId: string }) {
       <label className="block"><UiText value="Notes"/><textarea className="block w-full rounded border p-2" name="content" rows={5} maxLength={12000} required placeholder="Draft exam guidance, marking considerations, or teaching preparation. This stays private to your account." /></label>
       <button className="rounded bg-[#1e3328] px-4 py-2 text-white disabled:opacity-50" disabled={busy}>Save private note</button>
     </form>
-    <ul className="space-y-2">{notes.map((item) => <li className="rounded bg-[#eef3ee] p-3" key={item.id}>
+    <ul className="space-y-2">{notes.map((item) => <li className="rounded jarvis-theme-surface p-3" key={item.id}>
       <strong>{item.title}</strong><p className="whitespace-pre-wrap">{item.content}</p>
       <button className="underline" onClick={() => void remove(item.id, "note")}>Delete note</button>
     </li>)}</ul>
@@ -121,7 +121,7 @@ export function LecturerPrivateVault({ offeringId }: { offeringId: string }) {
       <label className="block">PDF<input className="block w-full rounded border p-2" name="pdf" type="file" accept="application/pdf,.pdf" required /></label>
       <button className="rounded bg-[#1e3328] px-4 py-2 text-white disabled:opacity-50" disabled={busy}>Upload private PDF</button>
     </form>
-    <ul className="space-y-2">{files.map((item) => <li key={item.id} className="rounded bg-[#eef3ee] p-3">
+    <ul className="space-y-2">{files.map((item) => <li key={item.id} className="rounded jarvis-theme-surface p-3">
       <strong>{item.title}</strong> ({item.filename}){" "}
       <button className="underline" onClick={() => void download(item.id)}><UiText value="Download"/></button>{" - "}
       <button className="underline" onClick={() => void remove(item.id, "file")}><UiText value="Delete"/></button>
@@ -138,7 +138,7 @@ export function LecturerPrivateVault({ offeringId }: { offeringId: string }) {
       <label className="block">Question<textarea className="block w-full rounded border p-2" rows={3} maxLength={2000} required value={question} onChange={(event) => setQuestion(event.target.value)} /></label>
       <label className="flex gap-2 text-sm"><input type="checkbox" checked={aiConsent} onChange={(event) => setAiConsent(event.target.checked)} />I agree to send my question and selected private excerpts to the external AI provider. The free preview provider may retain or use them for model improvement.</label>
       <button className="rounded bg-[#1e3328] px-4 py-2 text-white disabled:opacity-50" disabled={busy || !aiConsent || !question.trim()}><UiText value={busy ? "Thinking…" : "Ask JARVIS"}/></button>
-      {answer && <div className="whitespace-pre-wrap rounded bg-[#eef3ee] p-3" role="status"><ChatAnswer text={answer} /></div>}
+      {answer && <div className="whitespace-pre-wrap rounded jarvis-theme-surface p-3" role="status"><ChatAnswer text={answer} /></div>}
     </form>
     {message && <p role="status">{message}</p>}
   </section>;

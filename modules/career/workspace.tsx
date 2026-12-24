@@ -24,7 +24,7 @@ type Snapshot = { role: "student"; profile: Profile; completed: string[] } | {
 type Save = (values: Record<string, unknown>) => Promise<boolean>;
 const date = (value: string) => new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(value));
 const docs = ["Agreement", "Learning objectives", "Supervisor evaluation"];
-const badge = "rounded-full bg-purple-100 px-2 py-1 text-xs font-semibold text-purple-800";
+const badge = "rounded-full bg-[var(--highlight)] px-2 py-1 text-xs font-semibold text-[var(--violet)]";
 
 async function api(payload?: Record<string, unknown>) {
   const token = await getAccessToken().catch(() => undefined);
@@ -59,7 +59,7 @@ function WorkSample({ project }: { project: Project }) {
   return <div className="flex flex-wrap items-center gap-2 text-sm">
     {project.link && <a className="underline" href={project.link} target="_blank" rel="noreferrer">Open work sample ↗</a>}
     {project.file && <button type="button" className="underline" onClick={download}><UiText value="Download"/> {project.file.name}</button>}
-    <span className="text-slate-600"><UiText value={project.verified ? "Verified" : "Unverified"}/></span>
+    <span className="text-[var(--muted)]"><UiText value={project.verified ? "Verified" : "Unverified"}/></span>
   </div>;
 }
 
@@ -80,11 +80,11 @@ function Opportunities({ profile, save, pending }: { profile: Profile; save: Sav
       <label>Deadline by<input type="date" className={field} value={deadline} onChange={(e) => setDeadline(e.target.value)} /></label>
       <label>Skill<select className={field} value={skill} onChange={(e) => setSkill(e.target.value)}><option value="">All skills</option>{skills.map(([name]) => <option key={name}>{name}</option>)}</select></label>
     </div>
-    <p role="status" className="text-sm text-slate-600">{items.length} {"sample opportunities"}</p>
+    <p role="status" className="text-sm text-[var(--muted)]">{items.length} {"sample opportunities"}</p>
     <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{items.map((job) => <li className={`${panel} flex flex-col gap-3`} key={job.id}>
-      <p className="text-xs font-semibold uppercase tracking-wide text-[#305f4a]">{job.type} - {job.location}</p>
+      <p className="text-xs font-semibold uppercase tracking-wide text-[var(--success-text)]">{job.type} - {job.location}</p>
       <div><h2 className="text-lg font-semibold"><Link href={`/career/${job.id}`} className="hover:underline">{job.title}</Link></h2>
-      <p className="text-sm text-slate-600">{job.employer} {"- Due"} {date(job.deadline)}</p></div>
+      <p className="text-sm text-[var(--muted)]">{job.employer} {"- Due"} {date(job.deadline)}</p></div>
       <div className="flex flex-wrap gap-2">{job.requirements.map((item) => <span key={item} className="rounded-full bg-slate-100 px-2 py-1 text-xs">{item}</span>)}</div>
       <button className={`${secondary} mt-auto w-fit`} disabled={pending || !!profile.applications[job.id]} onClick={() => void save({ action: "application", id: job.id, stage: "saved" })}>
         <UiText value={profile.applications[job.id] ? "On your board" : "Save opportunity"}/>
@@ -99,7 +99,7 @@ function Job({ job, profile, save, pending }: { job: Posting; profile: Profile; 
   return <section className="space-y-4">
     <Link className={secondary} href="/career">All opportunities</Link>
     <article className={panel}>
-      <p className="text-sm font-semibold text-[#305f4a]">{job.type} - {job.location} {"- Sample posting"}</p>
+      <p className="text-sm font-semibold text-[var(--success-text)]">{job.type} - {job.location} {"- Sample posting"}</p>
       <h2 className="mt-2 text-3xl font-semibold">{job.title}</h2><p>{job.employer} {"- Due"} {date(job.deadline)}</p>
       <p className="my-4">{job.description}</p>
       <h3 className="font-semibold">Requirements</h3><ul className="my-2 list-disc pl-5">{job.requirements.map((item) => <li key={item}>{item}</li>)}</ul>
@@ -254,25 +254,25 @@ function Portfolio({ profile, completed, save, pending, demo }: { profile: Profi
     if (await save({ action: "project", skill, title: values.get("title"), level: values.get("level"), link: values.get("link"), file: sample })) form.reset();
   }
   return <section className="space-y-4">
-    <div className="rounded-2xl bg-[#183b30] p-6 text-white sm:p-8">
+    <div className="jarvis-contrast-hero rounded-2xl bg-[#183b30] p-6 text-white sm:p-8">
       <h2 className="text-2xl font-semibold">Skill Portfolio <span className={badge}>Smart</span></h2>
       <p className="mt-2 text-sm text-emerald-50">Choose a profession, review its requirements, and attach evidence of your skills.</p>
       <label className="mt-5 block max-w-md text-sm font-semibold">Target profession
-        <select className={`${field} text-slate-900`} value={profession} onChange={(event) => chooseProfession(event.target.value)}>
+        <select className={`${field} text-[var(--text)]`} value={profession} onChange={(event) => chooseProfession(event.target.value)}>
           {pathways.map(({ title }) => <option key={title}>{title}</option>)}
         </select>
       </label>
     </div>
     <section className={`${panel} space-y-4`}>
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div><h3 className="text-xl font-semibold">{pathway.title}</h3><p className="text-sm text-slate-600">{pathway.description}</p></div>
-        <p className="rounded-full bg-emerald-50 px-3 py-1 text-sm font-semibold text-emerald-900">{count} {"of"} {requirements.length} {"complete -"} {evidenced} {"with evidence"}</p>
+        <div><h3 className="text-xl font-semibold">{pathway.title}</h3><p className="text-sm text-[var(--muted)]">{pathway.description}</p></div>
+        <p className="jarvis-status-success rounded-full px-3 py-1 text-sm font-semibold">{count} {"of"} {requirements.length} {"complete -"} {evidenced} {"with evidence"}</p>
       </div>
-      {"qualifications" in pathway && <p className="rounded-xl bg-slate-50 p-3 text-sm">{pathway.qualifications}</p>}
-      {demo && <p className="text-sm text-slate-600">Your checklist is saved in this browser. Sign in to track skills in your Career profile.</p>}
+      {"qualifications" in pathway && <p className="rounded-xl jarvis-theme-surface p-3 text-sm">{pathway.qualifications}</p>}
+      {demo && <p className="text-sm text-[var(--muted)]">Your checklist is saved in this browser. Sign in to track skills in your Career profile.</p>}
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {requirements.map(({ name, description, priority, evidence }) => <li key={name} className={`rounded-xl border p-4 ${skill === name ? "border-emerald-700 bg-emerald-50" : "border-slate-200"}`}>
-          <p className="text-xs font-semibold text-slate-600">{priority} - {evidence.score}{"% evidence"}</p>
+        {requirements.map(({ name, description, priority, evidence }) => <li key={name} className={`rounded-xl border p-4 ${skill === name ? "jarvis-theme-selected" : "border-slate-200"}`}>
+          <p className="text-xs font-semibold text-[var(--muted)]">{priority} - {evidence.score}{"% evidence"}</p>
           <h4 className="mt-1 font-semibold">{name}</h4><p className="mt-1 text-sm">{description}</p>
           <label className="mt-3 flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={tracked.has(name)} disabled={pending} onChange={(event) => toggleSkill(name, event.target.checked)} /><UiText value={tracked.has(name) ? "Complete" : "Mark complete"}/></label>
           <button type="button" aria-pressed={skill === name} className={`${secondary} mt-3`} onClick={() => { setSelectedSkill(name); setMessage(""); }}>View evidence</button>
@@ -283,8 +283,8 @@ function Portfolio({ profile, completed, save, pending, demo }: { profile: Profi
     <div className={`${panel} space-y-3`}>
       <h3 className="text-xl font-semibold">{skill} {"evidence"}</h3>
       <label className="flex items-center gap-2 font-semibold"><input type="checkbox" checked={tracked.has(skill)} disabled={pending} onChange={(event) => toggleSkill(skill, event.target.checked)} /><UiText value={tracked.has(skill) ? "Complete" : "Mark skill complete"}/></label>
-      <p className="text-sm text-slate-600">{"Completion is self-reported. Evidence score:"} {result.score}%.</p>
-      <p className="text-sm text-slate-600">Course evidence 40% - Project 30% - Verified sample 30%</p>
+      <p className="text-sm text-[var(--muted)]">{"Completion is self-reported. Evidence score:"} {result.score}%.</p>
+      <p className="text-sm text-[var(--muted)]">Course evidence 40% - Project 30% - Verified sample 30%</p>
       <div className="grid gap-3 md:grid-cols-3">
         <div><h3 className="font-semibold">Course → Skill</h3><p>{result.courses.join(", ") || "No completed course evidence"}</p><p>{skill}</p></div>
         <div><h3 className="font-semibold">Skill → Project</h3>{result.work.map((project) => <p key={project.id}>{project.title} {"- Level"} {project.level}</p>)}</div>
@@ -294,10 +294,10 @@ function Portfolio({ profile, completed, save, pending, demo }: { profile: Profi
     </div>
     <section className={`${panel} space-y-3`}>
       <h3 className="text-lg font-semibold">Related professions</h3>
-      {!recommendations.length && <p className="text-sm text-slate-600">Mark a skill complete to see professions that use it.</p>}
+      {!recommendations.length && <p className="text-sm text-[var(--muted)]">Mark a skill complete to see professions that use it.</p>}
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{recommendations.map(({ item, shared }) => <li className="rounded-xl border p-4" key={item.title}>
         <h4 className="font-semibold">{item.title}</h4><p className="text-sm">{shared.length} {"of"} {item.requirements.length} {"skills complete"}</p>
-        <p className="mt-1 text-sm text-slate-600">{shared.join(", ")}</p>
+        <p className="mt-1 text-sm text-[var(--muted)]">{shared.join(", ")}</p>
         <button type="button" className={`${secondary} mt-3`} onClick={() => chooseProfession(item.title)}>{"Explore"} {item.title}</button>
       </li>)}</ul>
     </section>
@@ -353,7 +353,7 @@ export function CareerWorkspace({ initialJob }: { initialJob?: string }) {
       <button key={tab} aria-pressed={section === tab} type="button" onClick={() => { setSection(tab); if (tab === "Opportunities") setSelected(""); }}>{tab}</button>
     )}</nav>
     {notice && <p role="status" className="rounded-lg bg-slate-100 p-3">{notice} {notice.startsWith("Sign in") && <Link href="/account" className="underline"><UiText value="Open account"/></Link>}</p>}
-    {!loading && !snapshot && !notice && <p className="text-sm text-slate-600">Browse sample opportunities, or <Link href="/account" className="underline">sign in</Link> to save your work.</p>}
+    {!loading && !snapshot && !notice && <p className="text-sm text-[var(--muted)]">Browse sample opportunities, or <Link href="/account" className="underline">sign in</Link> to save your work.</p>}
     {section === "Opportunities" && (job ? <Job key={job.id} job={job} profile={profile} save={save} pending={pending} /> :
       <Opportunities profile={profile} save={save} pending={pending} />)}
     {section === "Applications" && <Board profile={profile} save={save} pending={pending} />}

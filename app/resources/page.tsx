@@ -14,9 +14,9 @@ export default async function ResourcesPage({ searchParams }: PageProps<"/resour
     <main className="mx-auto max-w-3xl space-y-4 px-4 py-8 sm:px-6">
       <Link href="/account" className="font-semibold underline"><UiText value="Back to account"/></Link>
       <h1 className="text-3xl font-semibold"><UiText value="Course PDF library"/></h1>
-      <aside className="rounded-xl border border-[#dbe6dc] bg-[#eef3ee] p-4">
+      <aside className="rounded-xl border border-[#dbe6dc] jarvis-theme-surface p-4">
         <Link href={address} className="font-semibold underline">{library.title} - {library.books(books.length)}</Link>
-        <p className="mt-1 text-sm text-slate-700">{library.courseLibraryHelp}</p>
+        <p className="mt-1 text-sm text-[var(--muted)]">{library.courseLibraryHelp}</p>
       </aside>
       <ResourceWorkspace />
     </main>

@@ -78,7 +78,7 @@ export function MeetingPanel() {
   const students = data?.people.filter(({ role, id }) => role === "student" && id !== data.viewer) ?? [];
   const name = (id: string, fallback: string) => data?.people.find((person) => person.id === id)?.name ?? fallback;
   return <section className="space-y-5">
-    <div><h2 className="text-xl font-semibold">Academic meetings</h2><p className="text-slate-600"><UiText value="Book one 80-minute lesson period with a lecturer."/></p></div>
+    <div><h2 className="text-xl font-semibold">Academic meetings</h2><p className="text-[var(--muted)]"><UiText value="Book one 80-minute lesson period with a lecturer."/></p></div>
     {message && <p role="status" className="rounded-lg bg-slate-100 p-3">{message} {message.startsWith("Sign in") && <Link href="/account" className="underline"><UiText value="Open account"/></Link>}</p>}
     {!data && !message && <p>Loading meeting requests…</p>}
     {data?.role !== "lecturer" && <form className="grid gap-4 rounded-xl border bg-white p-5 sm:grid-cols-2" onSubmit={submit}>
