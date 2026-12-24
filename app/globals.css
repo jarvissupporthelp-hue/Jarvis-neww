@@ -1001,3 +1001,26 @@ html[data-theme="light"] .ui-task-tag.is-overdue { color:#a64037; }
   .jarvis-preview-bar strong { overflow-wrap: anywhere; }
   .jarvis-preview-stat { min-width: 0; overflow-wrap: anywhere; }
 }
+
+/* Study assistant and expanded conversation */
+:root {
+  --chat-danger: #ffb5b0;
+  --chat-secondary: #bbc5db;
+}
+html[data-theme="light"] {
+  --chat-danger: #982f32;
+  --chat-secondary: #505b74;
+}
+.jarvis-chat-page > header nav a {
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--stroke);
+  border-radius: 12px;
+  padding: .6rem .9rem;
+}
+.jarvis-chat-page > header nav a:hover { background: var(--highlight); }
+.jarvis-chat-page .jarvis-chat-panel { color: var(--text); }
+.jarvis-chat-page :is(input, textarea)::placeholder { color: var(--chat-secondary); opacity: 1; }
+.jarvis-chat-page .jarvis-chat-panel .jarvis-primary-button { background: #6142c5 !important; color: white; }
+.jarvis-chat-page button:disabled { opacity: 1; color: var(--chat-secondary); background: var(--panel-raised); }
+.jarvis-chat-page .jarvis-chat-layout aside { overflow-y: auto; }

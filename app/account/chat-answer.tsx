@@ -4,8 +4,8 @@ function inline(text: string): ReactNode[] {
   return text.split(/(\[UFAR §[0-9]+[A-H]?\]\(\/ufar-reference#section-[0-9]+[A-H]?\)|\*\*[^*]+\*\*|`[^`]+`)/g).filter(Boolean).map((part, index) => {
     const citation = /^\[UFAR §(\d+[A-H]?)\]\(\/ufar-reference#section-\1\)$/.exec(part);
     if (citation) return <a key={index} className="underline" href={`/ufar-reference#section-${citation[1]}`}>UFAR §{citation[1]}</a>;
-    if (part.startsWith("**") && part.endsWith("**")) return <strong key={index} className="font-semibold text-[#173326]">{part.slice(2, -2)}</strong>;
-    if (part.startsWith("`") && part.endsWith("`")) return <code key={index} className="rounded bg-[#e9f0e8] px-1 py-0.5 font-mono text-[0.9em]">{part.slice(1, -1)}</code>;
+    if (part.startsWith("**") && part.endsWith("**")) return <strong key={index} className="font-semibold text-[var(--text)]">{part.slice(2, -2)}</strong>;
+    if (part.startsWith("`") && part.endsWith("`")) return <code key={index} className="rounded bg-[var(--panel-raised)] px-1 py-0.5 font-mono text-[0.9em]">{part.slice(1, -1)}</code>;
     return part;
   });
 }
@@ -25,15 +25,15 @@ export function ChatAnswer({ text }: { text: string }) {
       index++;
       while (index < lines.length && !lines[index].trim().startsWith("```")) code.push(lines[index++]);
       if (index < lines.length) index++;
-      blocks.push(<div key={blocks.length} className="overflow-hidden rounded-xl border border-[#263b32] bg-[#172b23] text-[#eef8ee]">
-        {language && <p className="border-b border-white/15 px-4 py-1.5 text-xs uppercase tracking-wide text-[#b8d3bd]">{language}</p>}
+      blocks.push(<div key={blocks.length} className="overflow-hidden rounded-xl border border-[var(--stroke)] bg-[#101522] text-white">
+        {language && <p className="border-b border-white/15 px-4 py-1.5 text-xs uppercase tracking-wide text-[#c4cfea]">{language}</p>}
         <pre className="overflow-x-auto p-4 text-sm leading-6"><code>{code.join("\n")}</code></pre>
       </div>);
       continue;
     }
 
     if (/^#{1,3}\s+/.test(line)) {
-      blocks.push(<h3 key={blocks.length} className="pt-1 text-base font-semibold text-[#173326]">{inline(line.replace(/^#{1,3}\s+/, ""))}</h3>);
+      blocks.push(<h3 key={blocks.length} className="pt-1 text-base font-semibold text-[var(--text)]">{inline(line.replace(/^#{1,3}\s+/, ""))}</h3>);
       index++;
       continue;
     }
@@ -46,8 +46,8 @@ export function ChatAnswer({ text }: { text: string }) {
       while (index < lines.length && marker.test(lines[index].trim())) items.push(lines[index++].trim().replace(marker, ""));
       const children = items.map((item, itemIndex) => <li key={itemIndex}>{inline(item)}</li>);
       blocks.push(ordered
-        ? <ol key={blocks.length} className="list-decimal space-y-1 pl-5 marker:font-semibold marker:text-[#477250]">{children}</ol>
-        : <ul key={blocks.length} className="list-disc space-y-1 pl-5 marker:text-[#477250]">{children}</ul>);
+        ? <ol key={blocks.length} className="list-decimal space-y-1 pl-5 marker:font-semibold marker:text-[var(--violet)]">{children}</ol>
+        : <ul key={blocks.length} className="list-disc space-y-1 pl-5 marker:text-[var(--violet)]">{children}</ul>);
       continue;
     }
 
@@ -58,5 +58,5 @@ export function ChatAnswer({ text }: { text: string }) {
     blocks.push(<p key={blocks.length} className="leading-7">{inline(paragraph.join(" "))}</p>);
   }
 
-  return <div className="space-y-3 break-words text-[15px] text-[#293c30] sm:text-base">{blocks}</div>;
+  return <div className="space-y-3 break-words text-[15px] text-[var(--text)] sm:text-base">{blocks}</div>;
 }

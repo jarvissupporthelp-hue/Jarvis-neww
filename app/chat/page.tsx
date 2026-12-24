@@ -18,10 +18,10 @@ export default async function ChatPage({ searchParams }: PageProps<"/chat">) {
     <main className="jarvis-chat-page mx-auto max-w-7xl space-y-5 px-3 py-5 sm:px-6 sm:py-7">
       <header className="flex flex-wrap items-end justify-between gap-3 px-1">
         <div>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight text-[#1e3328] sm:text-4xl"><UiText value={copy.chat}/></h1>
+          <h1 className="mt-1 text-3xl font-semibold tracking-tight text-[var(--text)] sm:text-4xl"><UiText value={copy.chat}/></h1>
           {offeringId && <p className="mt-2 text-sm text-[var(--muted)]"><UiText value={pdf ? copy.search : copy.ask}/></p>}
         </div>
-        <nav className="flex flex-wrap gap-4 text-sm font-semibold underline underline-offset-4">
+        <nav className="flex flex-wrap gap-2 text-sm font-semibold">
           {!offeringId && <Link href={`/chat/math-visualization?lang=${locale}`}><UiText value={copy.openMath}/></Link>}
           <Link href={offeringId ? `/academics/courses/${offeringId}?lang=${locale}` : `/academics?lang=${locale}`}>← <UiText value={copy.title}/></Link>
           {offeringId && <Link href={`/chat?lang=${locale}`}><UiText value={copy.chat}/></Link>}
