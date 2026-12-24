@@ -1,17 +1,17 @@
 export const landing = {
   hy: {
     brand: "JARVIS",
-    pilot: "ՀՖՀՀ փորձնական ծրագիր",
+    university: "UFAR",
     description: "Ուսումնական հարթակ՝ դասընթացների, դասացուցակի և քննություններին պատրաստվելու համար։",
-    invitation: "Փորձնական հարթակը հասանելի է հրավերով։",
+    invitation: "Հարթակը հասանելի է հրավերով։",
     signIn: "Մուտք գործել JARVIS",
     language: "Լեզու",
   },
   en: {
     brand: "JARVIS",
-    pilot: "UFAR pilot",
+    university: "UFAR",
     description: "An academic workspace for your courses, timetable, and exam preparation.",
-    invitation: "Pilot access is by invitation.",
+    invitation: "Access is by invitation.",
     signIn: "Sign in to JARVIS",
     language: "Language",
   },

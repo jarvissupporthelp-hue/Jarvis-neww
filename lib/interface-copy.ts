@@ -84,7 +84,7 @@ export const interfaceCopy: Record<string, readonly [string,string,string]> = {
   "Good morning.": ["Բարի լույս։", "Bonjour.", "Доброе утро."],
   "JARVIS. Academic workspace": ["JARVIS. Ուսումնական հարթակ", "JARVIS. Espace universitaire", "JARVIS. Учебная платформа"],
   "Illustration of the JARVIS academic dashboard": ["JARVIS-ի ուսումնական վահանակի օրինակ", "Aperçu du tableau de bord JARVIS", "Пример учебной панели JARVIS"],
-  "Invitation-only access · UFAR pilot": ["Մուտքը՝ հրավերով · ՀՖՀՀ փորձնական ծրագիր", "Accès sur invitation · Pilote UFAR", "Вход по приглашению · Пилот UFAR"],
+  "Invitation-only access · UFAR": ["Մուտքը՝ հրավերով · UFAR", "Accès sur invitation · UFAR", "Вход по приглашению · UFAR"],
   "Open your workspace": ["Բացել իմ հարթակը", "Ouvrir mon espace", "Открыть рабочее пространство"],
   "Your classes, course materials, tasks, and study time in one place.": ["Դասերը, ուսումնական նյութերը, առաջադրանքներն ու ուսման ժամանակը՝ մեկ հարթակում։", "Vos cours, ressources, tâches et temps d’étude réunis au même endroit.", "Занятия, материалы, задания и время для учёбы в одном месте."],
   "One workspace.": ["Մեկ հարթակում։", "Un seul espace.", "В одном месте."],
