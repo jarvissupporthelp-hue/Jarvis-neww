@@ -1,4 +1,9 @@
 export const interfaceCopy: Record<string, readonly [string,string,string]> = {
+  "Could not load this quiz. Please retry.": ["Չհաջողվեց բեռնել թեստը։ Կրկին փորձիր։", "Impossible de charger ce quiz. Réessayez.", "Не удалось загрузить тест. Повторите попытку."],
+  "Could not load course quizzes. Please retry.": ["Չհաջողվեց բեռնել դասընթացի թեստերը։ Կրկին փորձիր։", "Impossible de charger les quiz de cours. Réessayez.", "Не удалось загрузить тесты по курсам. Повторите попытку."],
+  "Could not score your quiz. Your answers are still here.": ["Չհաջողվեց գնահատել թեստը։ Պատասխաններդ պահպանվել են։", "Impossible de noter le quiz. Vos réponses sont conservées.", "Не удалось оценить тест. Ваши ответы сохранены."],
+  "Could not check your answers. Your answers are still here.": ["Չհաջողվեց ստուգել պատասխանները։ Պատասխաններդ պահպանվել են։", "Impossible de vérifier vos réponses. Elles sont conservées.", "Не удалось проверить ответы. Ваши ответы сохранены."],
+  "No practice quizzes are available for your enrolled courses yet.": ["Քո դասընթացների համար դեռ փորձնական թեստեր չկան։", "Aucun quiz d'entraînement n'est encore disponible pour vos cours.", "Для ваших курсов пока нет тренировочных тестов."],
   "Scrollable grade table": ["Ոլորվող գնահատականների աղյուսակ", "Tableau des notes défilant", "Прокручиваемая таблица оценок"],
   "Scrollable timetable": ["Ոլորվող դասացուցակ", "Emploi du temps défilant", "Прокручиваемое расписание"],
   "Scrollable code example": ["Ոլորվող կոդի օրինակ", "Exemple de code défilant", "Прокручиваемый пример кода"],

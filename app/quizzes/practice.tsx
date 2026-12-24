@@ -3,6 +3,7 @@
 import { useInterfaceCopy } from "@/app/components/interface-language";
 import { useEffect, useRef, useState } from "react";
 import { practiceQuestionCount, practiceQuizzes, practiceSubjects } from "@/lib/practice-quiz-catalog";
+import { readQuizQuestions, readQuizResult } from "@/lib/quiz-payload";
 import type { gradeQuestions, publicQuizQuestions } from "@/lib/course-quizzes";
 
 type Quiz = (typeof practiceQuizzes)[number];
@@ -73,6 +74,7 @@ function PracticeAttempt({ quiz, onBack }: { quiz: Quiz; onBack: () => void }) {
   const [index, setIndex] = useState(0);
   const [result, setResult] = useState<Result>();
   const [busy, setBusy] = useState(false);
+  const [loadAttempt, setLoadAttempt] = useState(0);
   const [error, setError] = useState("");
   const heading = useRef<HTMLHeadingElement>(null);
   const question = questions?.[index];
@@ -89,27 +91,32 @@ function PracticeAttempt({ quiz, onBack }: { quiz: Quiz; onBack: () => void }) {
         const response = await fetch(`/api/quizzes?practice=${encodeURIComponent(quiz.id)}`, { signal: controller.signal });
         if (!response.ok) throw new Error();
         const data = await response.json();
-        if (!controller.signal.aborted) setQuestions(data.questions);
+        const loaded = readQuizQuestions(data?.questions, practiceQuestionCount);
+        if (!loaded) throw new Error();
+        if (!controller.signal.aborted) setQuestions(loaded);
       } catch {
-        if (!controller.signal.aborted) setError("Could not load this quiz. Return to the catalog and try again.");
+        if (!controller.signal.aborted) setError("Could not load this quiz. Please retry.");
       }
     }
     void load();
     return () => controller.abort();
-  }, [quiz.id]);
+  }, [quiz.id, loadAttempt]);
 
   async function finish() {
     if (!questions || answered !== questions.length || busy) return;
+    const submitted = questions.map(({ id }) => ({ id, choice: answers[id] }));
     setBusy(true);
     setError("");
     try {
       const response = await fetch("/api/quizzes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ practiceId: quiz.id, answers: questions.map(({ id }) => ({ id, choice: answers[id] })) }),
+        body: JSON.stringify({ practiceId: quiz.id, answers: submitted }),
       });
       if (!response.ok) throw new Error();
-      setResult(await response.json());
+      const graded = readQuizResult(await response.json(), questions, submitted);
+      if (!graded) throw new Error();
+      setResult(graded);
     } catch {
       setError("Could not score your quiz. Your answers are still here.");
     } finally {
@@ -125,7 +132,11 @@ function PracticeAttempt({ quiz, onBack }: { quiz: Quiz; onBack: () => void }) {
           <p className="text-sm text-[var(--muted)]">{t(quiz.subject)}</p>
           <h2 id="attempt-heading" ref={heading} tabIndex={-1} className="text-2xl font-semibold">{quiz.title}</h2>
         </header>
-        {error && <p role="alert">{error}</p>}
+        {error && <div><p role="alert">{t(error)}</p>
+          {!questions && <button type="button" className={secondary + " mt-2"} onClick={() => {
+            setError(""); setLoadAttempt(value => value + 1);
+          }}>{t("Retry")}</button>}
+        </div>}
         {!question && !error && <p role="status">{t("Loading quiz…")}</p>}
         {result && (
           <div className="space-y-4">

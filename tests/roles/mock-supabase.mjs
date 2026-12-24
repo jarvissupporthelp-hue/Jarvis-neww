@@ -3,6 +3,7 @@
 import { createServer } from "node:http";
 
 export const identities = {
+  "bad-quiz-courses-student-token": { id: "10000000-0000-4000-8000-000000000001", role: "student", active: true },
   "bad-study-list-student-token": { id: "10000000-0000-4000-8000-000000000001", role: "student", active: true },
   "bad-study-rpc-student-token": { id: "10000000-0000-4000-8000-000000000001", role: "student", active: true },
   "bad-study-write-student-token": { id: "10000000-0000-4000-8000-000000000001", role: "student", active: true },
@@ -119,6 +120,7 @@ export function startMockSupabase(port, { demoPassword } = {}) {
         return send(200, token === "bad-study-write-student-token" ? null : 1);
       if (rpc === "pending_account_invitations") return send(200, []);
       if (rpc === "student_dashboard") {
+        if (token === "bad-quiz-courses-student-token") return send(200, { courses: [null] });
         const result = {name:"Fixture Student",date:"2026-12-24",today:[],next:null,courses:[],studyProgress:[]};
         if (token === "slow-workspace-student-token") {
           // Deliberately slower than the workspace client's existing five-second deadline.
