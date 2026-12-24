@@ -170,6 +170,7 @@ html:not([data-theme="light"]) .jarvis-app .bg-slate-100 { background-color: var
 .jarvis-account-flow form label :is(input,select,textarea) { margin-top: 7px; }
 .jarvis-account-flow form button.jarvis-primary-button { min-height: 43px; padding: 10px 16px; }
 .jarvis-account-flow > p:focus { outline: none; }
+.jarvis-account-status-copy { min-width:0; max-width:100%; overflow-wrap:anywhere; }
 .jarvis-admin { background: transparent !important; border: 0 !important; padding: 0 !important; box-shadow: none !important; }
 .jarvis-admin-hero { display: flex; gap: 20px; justify-content: space-between; align-items: end; padding: 26px 29px; border-radius: 20px; border: 1px solid #634ac059; background: linear-gradient(112deg,#2b1c60 0%,#273776 53%,#15527d 100%); color: white; }
 .jarvis-admin-hero h2 { font-size: clamp(24px,2.5vw,34px); font-weight: 770; }
@@ -181,8 +182,8 @@ html:not([data-theme="light"]) .jarvis-app .bg-slate-100 { background-color: var
 .jarvis-admin-metric { border: 1px solid var(--stroke); background: var(--panel); border-radius: 15px; padding: 18px 20px; }
 .jarvis-admin-metric span { display: block; color: var(--muted); font-size: 12px; }
 .jarvis-admin-metric strong { display: block; font-size: 28px; font-weight: 760; letter-spacing: -.06em; margin-top: 6px; color: var(--text); }
-.jarvis-admin-body { margin-top: 17px; border: 1px solid var(--stroke); background: var(--panel); border-radius: 18px; padding: clamp(18px,3vw,28px); }
-.jarvis-admin-body > fieldset { max-width: 740px; }
+.jarvis-admin-body { min-width: 0; overflow-wrap: anywhere; margin-top: 17px; border: 1px solid var(--stroke); background: var(--panel); border-radius: 18px; padding: clamp(18px,3vw,28px); }
+.jarvis-admin-body > fieldset { min-inline-size: 0; max-inline-size: min(100%,740px); }
 .jarvis-admin-body form { border: 1px solid var(--stroke); padding: 15px; border-radius: 13px; background: var(--panel-raised); margin-top: 12px; }
 .jarvis-admin-body form label { display: block; margin-bottom: 11px; }
 .jarvis-admin-body form :is(input,select) { margin-top: 5px; }
@@ -325,6 +326,9 @@ html[data-theme="light"] .jarvis-app [role="alert"] { color: #9a1c35; background
 .jarvis-directory-person-heading p { font-size: 12px; color: var(--muted); }
 .jarvis-person-avatar-lg { width: 48px; height: 48px; font-size: 17px; border-radius: 14px; }
 .jarvis-directory-detail form { background: var(--panel) !important; }
+.jarvis-assignment-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; }
+.jarvis-assignment-row > span { flex:1 1 12rem; min-width:0; overflow-wrap:anywhere; }
+.jarvis-assignment-row > button { flex:0 0 auto; max-width:100%; overflow-wrap:anywhere; }
 .jarvis-empty-state { display: grid; justify-items: start; align-content: center; min-height: 112px; gap: 6px; padding: 18px; border: 1px dashed var(--stroke); border-radius: 13px; background: var(--panel-raised); color: var(--text); }
 .jarvis-empty-state strong { font-weight: 730; font-size: 14px; }
 .jarvis-empty-state p { font-size: 12px; color: var(--muted); line-height: 1.55; }
@@ -464,7 +468,7 @@ html[data-theme="light"] .jarvis-app [role="alert"] { color: #9a1c35; background
 .ui-feedback { padding:12px 14px; margin-top:13px; background:var(--highlight); color:var(--text); border:1px solid var(--stroke); border-radius:10px; font-size:13px; }
 
 /* Dashboard: a clear primary workspace, no competing hero cards */
-.ui-overview { display:grid; gap:17px; min-width:0; }
+.ui-overview { display:grid; grid-template-columns:minmax(0,1fr); gap:17px; min-width:0; overflow-wrap:anywhere; }
 .ui-overview-header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:16px; padding:clamp(17px,2.7vw,27px); border:1px solid var(--stroke); border-radius:18px; background:linear-gradient(115deg,rgba(122,79,231,.11),transparent 72%),var(--panel); }
 .ui-overview-header > div { min-width:0; }
 .ui-overview-header h2 { color:var(--text); font-size:clamp(27px,3.6vw,39px); line-height:1.14; font-weight:790; letter-spacing:-.063em; margin:11px 0 7px; }
@@ -492,14 +496,14 @@ html[data-theme="light"] .ui-overview-metric[data-tone="amber"] .ui-metric-icon 
 .ui-timeline li:not(:last-child):before { position:absolute; content:""; width:1px; background:var(--stroke); top:24px; bottom:-4px; left:67px; }
 .ui-timeline time { color:var(--muted); font-size:12px; font-weight:720; padding-top:4px; font-variant-numeric:tabular-nums; }
 .ui-timeline-marker { width:10px; height:10px; margin:6px 3px; border-radius:100px; border:2px solid #8f6bfd; background:var(--panel); box-shadow:0 0 0 3px var(--highlight); }
-.ui-timeline-content { display:grid; align-content:start; gap:3px; padding-bottom:15px; }
+.ui-timeline-content { min-width:0; display:grid; grid-template-columns:minmax(0,1fr); align-content:start; gap:3px; padding-bottom:15px; }
 .ui-timeline-content strong { color:var(--text); font-weight:730; font-size:15px; overflow-wrap:anywhere; }
 .ui-timeline-content span,.ui-timeline-content small { color:var(--muted); font-size:13px; }
 .ui-panel-footer-link { display:flex; align-items:center; justify-content:space-between; padding-top:16px; margin-top:5px; border-top:1px solid var(--stroke); color:var(--violet); font-size:12px; font-weight:730; text-decoration:none; }
 .ui-panel-footer-link:hover { color:var(--blue); }
 .ui-next-panel { background:linear-gradient(145deg,rgba(112,69,208,.16),rgba(41,92,166,.08) 70%),var(--panel); display:flex; flex-direction:column; align-items:start; gap:10px; }
 .ui-next-panel h3 { color:var(--text); font-size:19px; font-weight:750; line-height:1.3; margin-top:1px; }
-.ui-next-content { display:grid; align-content:start; gap:9px; padding:16px 0; flex:1; }
+.ui-next-content { min-width:0; width:100%; display:grid; grid-template-columns:minmax(0,1fr); align-content:start; gap:9px; padding:16px 0; flex:1; }
 .ui-next-content strong { color:var(--text); font-size:20px; font-weight:760; line-height:1.3; overflow-wrap:anywhere; }
 .ui-next-content span { color:var(--muted); font-size:14px; }
 .ui-next-date { font-size:11px !important; color:var(--violet) !important; font-weight:750; }
@@ -519,7 +523,7 @@ html[data-theme="light"] .ui-overview-metric[data-tone="amber"] .ui-metric-icon 
 .ui-deadline-copy summary { color:var(--text); font-size:13px; cursor:pointer; font-weight:720; overflow-wrap:anywhere; }
 .ui-deadline-copy > span { display:block; color:var(--muted); font-size:11px; margin-top:5px; }
 .ui-deadline-copy details p { color:var(--muted); font-size:12px; margin:8px 0; white-space:pre-wrap; overflow-wrap:anywhere; }
-.ui-overview-plans li { display:grid; gap:9px; padding:12px 0; border-bottom:1px solid var(--stroke); }
+.ui-overview-plans li { display:grid; grid-template-columns:minmax(0,1fr); gap:9px; padding:12px 0; border-bottom:1px solid var(--stroke); }
 .ui-overview-plans li > div:first-child { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; }
 .ui-overview-plans strong { color:var(--text); font-size:12px; overflow-wrap:anywhere; }
 .ui-overview-plans li > div:first-child span,.ui-overview-plans small { color:var(--muted); font-size:11px; }

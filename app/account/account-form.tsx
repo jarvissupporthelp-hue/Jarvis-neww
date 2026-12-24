@@ -254,7 +254,7 @@ export function AccountForm({ view = "dashboard", adminSection, locale = "en" }:
       {role ? (
         <div className="authenticated-workspace space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border p-4" style={{ borderColor: "var(--stroke)", background: "var(--panel)" }}>
-            <p ref={accountStatus} tabIndex={-1} className="text-sm"><UiText value="Signed in as"/> <strong>{displayName || role}</strong> <span>(<UiText value={role === "student" ? "Student" : role === "lecturer" ? "Lecturer" : "Administrator"}/>)</span></p>
+            <p ref={accountStatus} tabIndex={-1} className="jarvis-account-status-copy text-sm"><UiText value="Signed in as"/> <strong>{displayName || role}</strong> <span>(<UiText value={role === "student" ? "Student" : role === "lecturer" ? "Lecturer" : "Administrator"}/>)</span></p>
             <span className="jarvis-admin-status"><span className="jarvis-connection-dot" aria-hidden="true"/><UiText value="Connected to JARVIS"/></span>
           </div>
           {view === "dashboard" && !adminSection && role !== "student" && <AccountNotifications locale={locale} />}

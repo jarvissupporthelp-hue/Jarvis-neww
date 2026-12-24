@@ -292,7 +292,7 @@ export function AdminWorkspace({ getToken, section = "users", locale = "en" }: {
                   </form>
                 )}
                 {assignments.map((assignment) => (
-                  <form key={assignment.offering_id} onSubmit={save} className="flex items-center justify-between gap-2">
+                  <form key={assignment.offering_id} onSubmit={save} className="jarvis-assignment-row">
                     <input type="hidden" name="action" value="unassign" />
                     <input type="hidden" name="id" value={user.id} />
                     <input type="hidden" name="offeringId" value={assignment.offering_id} />
