@@ -3,20 +3,21 @@ import { displayLabel } from "@/lib/display-label";
 import {UiText} from "@/app/components/interface-language";
 
 
-import { workspaceText } from "@/lib/workspace-language";
+import { workspaceText, type WorkspaceLanguage } from "@/lib/workspace-language";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { CourseResources } from "@/app/resources/workspace";
-import { getAccessToken } from "@/lib/browser-supabase";
-import { academicPortal, type Locale } from "@/lib/locales";
-import type { PortalSnapshot } from "./portal-types";
+import { getClient } from "@/lib/browser-supabase";
+import { academicPortal } from "@/lib/locales";
+import { readPortalSnapshot, type PortalSnapshot } from "./portal-types";
 
 type Page = "overview" | "courses" | "assignments";
 
-export function AcademicPortal({ locale, page, offeringId }: { locale: Locale; page: Page; offeringId?: string }) {
+export function AcademicPortal({ locale, page, offeringId }: { locale: WorkspaceLanguage; page: Page; offeringId?: string }) {
   const copy = academicPortal[locale];
   const [response, setResponse] = useState<{ data?: PortalSnapshot; status: number }>();
   const [attempt, setAttempt] = useState(0);
+  const [refreshing,setRefreshing]=useState(false);
   const lang = `lang=${locale}`;
   const title = page === "overview" ? copy.title : page === "courses" ? copy.courses : copy.assignments;
   const data = response?.data;
@@ -28,23 +29,26 @@ export function AcademicPortal({ locale, page, offeringId }: { locale: Locale; p
     const controller = new AbortController();
     void (async () => {
       try {
-        const token = await getAccessToken().catch(() => undefined);
-        if (!token) {
+        const {data:{session},error:authError}=await getClient().auth.getSession();
+        if(authError)throw authError;
+        if (!session) {
           if (!controller.signal.aborted) setResponse({ status: 401 });
           return;
         }
         const query = offeringId ? `?offering=${encodeURIComponent(offeringId)}` : page === "assignments" ? "?view=assignments" : "";
         const result = await fetch(`/api/academic-portal${query}`, {
-          cache: "no-store", signal: controller.signal, headers: { Authorization: `Bearer ${token}` },
+          cache: "no-store", signal: AbortSignal.any([controller.signal,AbortSignal.timeout(15_000)]), headers: { Authorization: `Bearer ${session.access_token}` },
         });
-        const data = result.ok ? await result.json() as PortalSnapshot : undefined;
-        if (!controller.signal.aborted) setResponse({ status: result.status, data });
+        const data=result.ok?readPortalSnapshot(await result.json(),offeringId):null;
+        if (!controller.signal.aborted) setResponse(data?{status:200,data}:{status:[401,403,404].includes(result.status)?result.status:503});
       } catch {
         if (!controller.signal.aborted) setResponse({ status: 503 });
-      }
+      } finally { if (!controller.signal.aborted) setRefreshing(false); }
     })();
     return () => controller.abort();
   }, [attempt, offeringId, page]);
+
+  function retry(){setRefreshing(true);setAttempt(n=>n+1);}
 
   const shortcuts = data?.role === "admin"
     ? [["/account/admin/group", "Student groups"], ["/account/admin/offering", "Course offerings"], ["/account/admin/timetable", "Timetable"]]
@@ -65,7 +69,7 @@ export function AcademicPortal({ locale, page, offeringId }: { locale: Locale; p
     {response?.status === 403 && <p role="status"><UiText value={copy.denied}/></p>}
     {response?.status === 404 && <p role="status"><UiText value={copy.missing}/></p>}
     {response && response.status >= 500 && <div role="status">
-      <p><UiText value={copy.failed}/></p><button type="button" className={link} onClick={() => { setResponse(undefined); setAttempt((n) => n + 1); }}><UiText value={copy.retry}/></button>
+      <p><UiText value={refreshing?copy.loading:copy.failed}/></p><button type="button" className={link} disabled={refreshing} onClick={retry}><UiText value={copy.retry}/></button>
     </div>}
     {data && (
       <nav className="jarvis-section-nav" aria-label={copy.title}>
@@ -94,7 +98,8 @@ export function AcademicPortal({ locale, page, offeringId }: { locale: Locale; p
     </section>}
     {data && data.role !== "admin" && (page === "assignments" || offering) && <section className={tile} aria-labelledby="portal-assignments">
         <h2 id="portal-assignments" className="mb-2 text-xl font-semibold"><UiText value={copy.assignments}/></h2>
-        {data.assignments === null ? <p><UiText value={copy.failed}/></p> : !data.assignments.length ? <p><UiText value={copy.noAssignments}/></p> :
+        {data.assignments === null ? <div role="status" className="space-y-2"><p><UiText value={refreshing?copy.loading:copy.failed}/></p>
+          <button type="button" disabled={refreshing} className="ui-action-secondary min-h-11" onClick={retry}><UiText value={copy.retry}/></button></div> : !data.assignments.length ? <p><UiText value={copy.noAssignments}/></p> :
           <ul className="space-y-3">{data.assignments.map((item) => <li key={item.id}>
             <h3 className="font-semibold">{item.title}</h3>
             {!offering && <p>{data.courses.find(({ id }) => id === item.offering_id)?.course.name}</p>}
