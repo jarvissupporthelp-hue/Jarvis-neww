@@ -2,7 +2,7 @@
 
 import { useCallback, useContext, useEffect, useState } from "react";
 import { Heart } from "lucide-react";
-import { useLibrary } from "./library-personal";
+import { useLibrary, LibraryLoadFeedback } from "./library-personal";
 import Link from "next/link";
 import { InterfaceLanguage, useInterfaceCopy } from "@/app/components/interface-language";
 import { getClient } from "@/lib/browser-supabase";
@@ -119,8 +119,9 @@ export function PhysicalLibrary({ initialBooks }: { initialBooks: PhysicalBook[]
       <p className="text-sm text-[var(--muted)]">{t("Add a book to your waitlist to get an alert when it is returned.")}</p>
       <nav aria-label={t("Physical Library")} className="jarvis-section-nav flex-wrap">
         {["All books", "My waitlist", "Liked books"].map(label => <button key={label} type="button" aria-pressed={view === label}
+          disabled={label === "Liked books" && (shelf.status === "loading" || shelf.status === "error")}
           onClick={() => { setView(label); setQuery(""); setLanguage(""); setCategory(""); setFaculty(""); setAvailability(""); setLimit(12); }}>
-          {t(label)}{role && label !== "All books" ? ` (${label === "My waitlist" ? waiting.size : books?.filter(book => liked.has(book.id)).length ?? 0})` : ""}
+          {t(label)}{role && label !== "All books" && (label !== "Liked books" || shelf.status === "ready") ? ` (${label === "My waitlist" ? waiting.size : books?.filter(book => liked.has(book.id)).length ?? 0})` : ""}
         </button>)}
       </nav>
       <div className="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-2 lg:grid-cols-5">
@@ -152,6 +153,7 @@ export function PhysicalLibrary({ initialBooks }: { initialBooks: PhysicalBook[]
         </label>
       </div>
     </header>
+    <LibraryLoadFeedback status={shelf.status} retry={shelf.retry}/>
     {shelf.notice && <p role="status">{t(shelf.notice)}</p>}
     {message && <p role="status" className="jarvis-panel text-sm">{t(message)}</p>}
     {role && alerts.length > 0 && <section id="availability-alerts" className="jarvis-panel scroll-mt-20 space-y-3">
@@ -168,7 +170,7 @@ export function PhysicalLibrary({ initialBooks }: { initialBooks: PhysicalBook[]
     </section>}
     {books ? <p role="status" className="text-sm text-[var(--muted)]">{matches.length} / {books.length} {t("books")}</p>
       : <p role="status">{t("Loading the catalog…")}</p>}
-    {books && !matches.length && <p className="jarvis-panel">{view !== "All books" && !role ? <Link href="/account" className="underline">{t("Sign in")}</Link> : view === "My waitlist" && !waiting.size ? t("Your waitlist is empty.") : view === "Liked books" && !books.some(book => liked.has(book.id)) ? t("Like a book to save it here.") : t("No books match these filters.")}</p>}
+    {books && !matches.length && !(view === "Liked books" && (shelf.status === "loading" || shelf.status === "error")) && <p className="jarvis-panel">{view !== "All books" && !role ? <Link href="/account" className="underline">{t("Sign in")}</Link> : view === "My waitlist" && !waiting.size ? t("Your waitlist is empty.") : view === "Liked books" && !books.some(book => liked.has(book.id)) ? t("Like a book to save it here.") : t("No books match these filters.")}</p>}
     <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
       {matches.slice(0, limit).map(book => {
         const due = book.expected_return;
