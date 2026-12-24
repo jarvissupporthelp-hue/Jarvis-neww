@@ -1,6 +1,6 @@
 # JARVIS
 
-JARVIS 2.0 is an academic workspace for the UFAR pilot. It uses the Next.js App Router, TypeScript, Tailwind CSS, and Supabase.
+JARVIS 2.0 is an academic workspace for UFAR. It uses the Next.js App Router, TypeScript, Tailwind CSS, and Supabase.
 
 Use Node.js 24. Run `npm ci` and `npm run dev`, then open http://localhost:3000.
 

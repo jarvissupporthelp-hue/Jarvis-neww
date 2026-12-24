@@ -29,6 +29,9 @@ test("public landing offers all modules and keeps the selected language", async 
       assert.ok(html.includes(`href="${href}?lang=${lang}"`), `missing ${lang} landing link ${href}`);
     }
     assert.ok(html.includes('id="jarvis-explore-title"'), "missing accessible module heading");
+    assert.match(html, /class="jarvis-university-chip">UFAR<\/span>/);
+    assert.match(html, /One connected academic workspace for UFAR\./);
+    assert.doesNotMatch(html, /UFAR.{0,12}pilot|pilote?\s+UFAR|Пилот\s+UFAR|UFAR.{0,12}փորձնական/i);
   }
   for (const [lang, appearance, dark] of [
     ["en", "Appearance", "Dark"], ["hy", "Տեսք", "Մուգ"], ["fr", "Apparence", "Sombre"], ["ru", "Оформление", "Тёмная"],

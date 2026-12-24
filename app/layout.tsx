@@ -6,7 +6,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "JARVIS | Academic Workspace",
-  description: "One connected academic workspace for the UFAR pilot.",
+  description: "One connected academic workspace for UFAR.",
   robots: { index: false, follow: false },
 };
 

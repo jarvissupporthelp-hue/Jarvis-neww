@@ -405,7 +405,7 @@ export function WorkspaceShell({ children, initialLanguage="en" }: { children: R
           <span className="jarvis-topbar-context">{workspace ? tr(roleName) : <UiText value="University platform"/>}</span>
         </div>
         <div className="jarvis-topbar-actions">
-          <span className="jarvis-university-chip">UFAR · Pilot</span>
+          <span className="jarvis-university-chip">UFAR</span>
           <ThemeSelector theme={theme} language={language} onChange={changeTheme}/>
           {!role && <Link className="jarvis-header-signin" href={`/account?lang=${language}`}><UiText value="Sign in"/> <Icon name="arrow" size={15}/></Link>}
           {role && <details key={pathname} className="relative" onKeyDown={event => {
