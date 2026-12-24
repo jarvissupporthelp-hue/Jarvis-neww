@@ -12,7 +12,8 @@ type Lesson = {
   offering_id: string; lecturer_id: string; course: string; student_group: string; lecturer: string;
 };
 
-type ConfirmedSession = { id: string; title: string; session_date: string; starts_at: string; ends_at: string; completed_at: string | null };
+import { isPersonalEventList, isStudySessionList, type ConfirmedSession } from "@/lib/personal-planner-payloads";
+import { isDeadlinePayload } from "@/lib/workspace-payloads";
 
 type AdminOptions = {
   offerings: { id: string; label: string }[];
@@ -79,10 +80,13 @@ export function Timetable({ getToken, admin, personal }: {
               .abortSignal(controller.signal).returns<AssignmentDeadline[]>(),
           ]);
           if (controller.signal.aborted) return;
-          setEvents(eventsResult.data ?? []);
-          setStudySessions(sessionsResult.data ?? []);
-          setDeadlines(deadlinesResult.data ?? []);
-          if (eventsResult.error || sessionsResult.error || deadlinesResult.error) setLoadError("Could not load all calendar entries.");
+          const validEvents = !eventsResult.error && isPersonalEventList(eventsResult.data);
+          const validSessions = !sessionsResult.error && isStudySessionList(sessionsResult.data);
+          const validDeadlines = !deadlinesResult.error && isDeadlinePayload(deadlinesResult.data);
+          setEvents(validEvents ? eventsResult.data : []);
+          setStudySessions(validSessions ? sessionsResult.data : []);
+          setDeadlines(validDeadlines ? deadlinesResult.data ?? [] : []);
+          if (!validEvents || !validSessions || !validDeadlines) setLoadError("Could not load all calendar entries.");
         }
       } catch {
         if (!controller.signal.aborted) setLoadError("Could not load the timetable.");
