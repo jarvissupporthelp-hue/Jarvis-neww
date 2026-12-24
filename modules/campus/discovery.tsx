@@ -6,7 +6,7 @@ import { lessonPeriods } from "./lesson-periods";
 import { CatalogTools, useCatalog } from "./catalog-tools";
 import { BookOpen } from "lucide-react";
 import { useState } from "react";
-import { labels, useLibrary } from "./library-personal";
+import { labels, useLibrary, LibraryLoadFeedback } from "./library-personal";
 import { digitalLibrary, type Locale } from "@/lib/locales";
 import { bookCategories, bookLanguages, filterBooks, libraryFaculties } from "./books";
 
@@ -157,7 +157,8 @@ export function DigitalLibrary({ locale }: { locale: Locale }) {
       </div>
     </div>
     {profile.user && <nav aria-label={t[0]} className="jarvis-section-nav">{["","later","reading","read","liked"].map((v,i)=><button key={v} aria-pressed={shelf===v} onClick={()=>setShelf(v)}>{i?t[i]:t[5]}</button>)}</nav>}
-    {profile.notice && <p role="status">{profile.notice}</p>}
+    <LibraryLoadFeedback status={profile.status} retry={profile.retry}/>
+    {profile.notice && <p role="status"><UiText value={profile.notice}/></p>}
     <div className="flex items-center justify-between gap-3 text-sm">
       <p role="status" className="text-[var(--muted)]">{copy.books(matches.length)}</p>
       {(faculty || language || category || query || format || shelf) && <button type="button" onClick={clearFilters} className="font-semibold text-[var(--success-text)] underline"><UiText value={copy.reset}/></button>}

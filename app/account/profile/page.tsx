@@ -1,14 +1,16 @@
 "use client";
-import {useInterfaceCopy} from "@/app/components/interface-language";
+import {InterfaceLanguage,useInterfaceCopy} from "@/app/components/interface-language";
 import {ProfessionalLinks} from "./professional-links";
 import Link from "next/link";
-import {useState,useEffect} from "react";
+import {useState,useEffect,useContext} from "react";
 import {getClient} from "@/lib/browser-supabase";
 import {AvatarPicker} from "./avatar-picker";
-import {labels,useLibrary,type Language} from "@/modules/campus/library-personal";
+import {labels,useLibrary,LibraryLoadFeedback,type Language} from "@/modules/campus/library-personal";
+import {isLibraryLanguage} from "@/lib/library-personal-payloads";
 export default function Profile(){
  const translate=useInterfaceCopy();
- const p=useLibrary("en",false), t=labels[p.language];
+ const locale=useContext(InterfaceLanguage);
+ const p=useLibrary(isLibraryLanguage(locale)?locale:"en",false), t=labels[p.language];
  const [name,setName]=useState("");
  useEffect(() => {let active=true; if(p.user) getClient().from("profiles").select("display_name").eq("id",p.user).maybeSingle().then(({data})=>{if(active)setName(data?.display_name ?? "");}); return ()=>{active=false;};},[p.user]);
  const [busy,setBusy]=useState(false);
@@ -45,7 +47,7 @@ export default function Profile(){
       </label>
     </div>
     {p.notice && <p role="status" className="mt-4 text-sm text-[var(--muted)]">{translate(p.notice)}</p>}
-  </section> : <Link href="/account" className="ui-action-primary">{t[12]}</Link>}
+  </section> : p.status==="signed-out" ? <Link href="/account" className="ui-action-primary">{t[12]}</Link> : <LibraryLoadFeedback status={p.status} retry={p.retry}/>}
   {p.user && <ProfessionalLinks key={p.user} user={p.user}/>}
  </main>;
 }
