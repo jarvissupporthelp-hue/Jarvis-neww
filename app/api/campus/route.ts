@@ -1,3 +1,4 @@
+import { JsonInputError, privateJson, readJsonObject } from "@/lib/api-json";
 import { foundationDb } from "@/lib/foundation/db";
 import { requireRole } from "@/lib/foundation/roles";
 import { borrow, CampusError, changeBooking, interval, reject, remind, renew, reserve, suggest } from "@/modules/campus/service";
@@ -5,16 +6,17 @@ import { minute } from "@/modules/campus/rules";
 
 const uuid = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i;
 const strings = (value: unknown) => typeof value === "string" ? [...new Set(value.split(",").map((part) => part.trim()).filter(Boolean))] : [];
-const failure = (error: unknown) => error instanceof CampusError
-  ? Response.json({ error: error.message }, { status: 400 })
-  : Response.json({ error: "Campus data is unavailable or the record no longer exists." }, { status: 503 });
+const failure = (error: unknown) => error instanceof JsonInputError
+  ? privateJson({ error: error.message }, error.status)
+  : error instanceof CampusError ? privateJson({ error: error.message }, 400)
+  : privateJson({ error: "Campus data is unavailable or the record no longer exists." }, 503);
 
 export async function GET(request: Request) {
   const identity = await requireRole(request);
-  if (!identity.ok) return Response.json({ error: "Sign in to access Campus Resources." }, { status: identity.status });
+  if (!identity.ok) return privateJson({ error: "Sign in to access Campus Resources." }, identity.status);
   try {
     const params = Object.fromEntries(new URL(request.url).searchParams);
-    const slot = params.start && params.end ? interval(params) : null;
+    const slot = params.start !== undefined || params.end !== undefined ? interval(params) : null;
     const db = foundationDb();
     const staff = identity.role !== "student";
     await remind(identity.userId);
@@ -31,15 +33,15 @@ export async function GET(request: Request) {
       id: { in: invites.map(({ reservationId }) => reservationId) },
       status: { in: ["pending", "confirmed"] }, endAt: { gt: new Date() },
     }, select: { id: true, resourceId: true, startAt: true, endAt: true, status: true } });
-    return Response.json({ resources, reservations, loans, occupied, invitations, staff });
+    return privateJson({ resources, reservations, loans, occupied, invitations, staff });
   } catch (error) { return failure(error); }
 }
 
 export async function POST(request: Request) {
   const identity = await requireRole(request);
-  if (!identity.ok) return Response.json({ error: "Sign in to access Campus Resources." }, { status: identity.status });
+  if (!identity.ok) return privateJson({ error: "Sign in to access Campus Resources." }, identity.status);
   try {
-    const body = await request.json() as Record<string, unknown>;
+    const body = await readJsonObject(request) as Record<string, unknown>;
     const id = String(body.id ?? "");
     const owner = identity.userId;
     const db = foundationDb();
@@ -68,10 +70,10 @@ export async function POST(request: Request) {
         range.start = Math.max(range.start, Date.now() + minute);
         const result = await suggest(range, teammates, Number(body.duration), Number(body.size), strings(body.features),
           owner);
-        return Response.json(result);
+        return privateJson(result);
       }
       case "return": case "staff-borrow": case "resource": {
-        if (identity.role === "student") return Response.json({ error: "Staff access required." }, { status: 403 });
+        if (identity.role === "student") return privateJson({ error: "Staff access required." }, 403);
         if (body.action === "return") {
           await db.campusLoan.updateMany({ where: { id, returnedAt: null }, data: { returnedAt: new Date() } });
         } else if (body.action === "staff-borrow") {
@@ -97,6 +99,6 @@ export async function POST(request: Request) {
       }
       default: reject("Unknown campus action.");
     }
-    return Response.json({ ok: true });
+    return privateJson({ ok: true });
   } catch (error) { return failure(error); }
 }

@@ -98,7 +98,6 @@ const adminNav: NavItem[] = [
   { href: "/account/admin/users", label: "Users & access", icon: "users" },
   { href: "/account/admin/group", label: "Academic tools", icon: "layers", children: [
     { href: "/account/admin/group", label: "Student groups", icon: "users" },
-    { href: "/account/admin/semester", label: "Semesters", icon: "calendar" },
     { href: "/account/admin/course", label: "Courses", icon: "courses" },
     { href: "/account/admin/offering", label: "Course offerings", icon: "layers" },
     { href: "/account/admin/timetable", label: "Timetable", icon: "calendar" },
@@ -238,17 +237,33 @@ export function WorkspaceShell({ children, initialLanguage="en" }: { children: R
   const [isGuest, setIsGuest] = useState(false);
   const [role, setRole] = useState<Role | null>(null);
   const [drawerPath, setDrawerPath] = useState<string | null>(null);
-  const drawerOpen = drawerPath === pathname;
   const menuButton = useRef<HTMLButtonElement>(null);
   const mobile = useSyncExternalStore(subscribeMobile,mobileSnapshot,() => false);
   const savedHidden = useSyncExternalStore(subscribeSidebar,sidebarSnapshot,() => false);
   const [fallbackHidden,setFallbackHidden] = useState(false);
   const hidden = savedHidden || fallbackHidden;
+  const isLanding = ["/", "/hy", "/en"].includes(pathname);
+  const workspace = !isLanding && role !== null;
+  const drawerOpen = mobile && workspace && drawerPath === pathname;
   const sidebarOpen = mobile ? drawerOpen : !hidden;
   const sidebar = useRef<HTMLElement>(null);
+  const drawerClose = useRef<HTMLButtonElement>(null);
+  const mainArea = useRef<HTMLDivElement>(null);
+  const returnFocus = useRef<"menu" | "main">("menu");
+  const wasOpen = useRef(false);
+  // Don't resurrect a drawer after browser history navigation or a desktop resize.
+  if (drawerPath !== null && (!mobile || !workspace || drawerPath !== pathname)) setDrawerPath(null);
+
+  function dismissDrawer(destination: "menu" | "main" = "menu") {
+    returnFocus.current = destination;
+    setDrawerPath(null);
+  }
   function toggleSidebar() {
-    if (mobile) setDrawerPath(drawerOpen ? null : pathname);
-    else {
+    if (mobile) {
+      if (drawerOpen) dismissDrawer();
+      else { returnFocus.current = "menu"; setDrawerPath(pathname); }
+      return;
+    } else {
       try {
         localStorage.setItem("jarvis-sidebar-hidden", String(!hidden));
         window.dispatchEvent(new Event("jarvis-sidebar"));
@@ -257,8 +272,54 @@ export function WorkspaceShell({ children, initialLanguage="en" }: { children: R
     if (sidebarOpen) menuButton.current?.focus();
   }
   useEffect(() => {
-    if (mobile && drawerOpen) sidebar.current?.querySelector<HTMLElement>("nav .jarvis-side-link")?.focus();
-  }, [mobile, drawerOpen]);
+    if (!drawerOpen) {
+      if (wasOpen.current) {
+        wasOpen.current = false;
+        const target = returnFocus.current === "main" ? mainArea.current : menuButton.current ?? mainArea.current;
+        const frame = requestAnimationFrame(() => target?.focus({ preventScroll: true }));
+        return () => cancelAnimationFrame(frame);
+      }
+      return;
+    }
+    wasOpen.current = true;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const focusInitial = () => {
+      if (!sidebar.current?.contains(document.activeElement)) drawerClose.current?.focus({ preventScroll: true });
+    };
+    const initialFocus = requestAnimationFrame(focusInitial);
+    // The browser may clear focus asynchronously when the opener becomes inert.
+    // Retry after that update, without moving focus if the user is already in the drawer.
+    const settleFocus = window.setTimeout(focusInitial, 100);
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        returnFocus.current = "menu";
+        setDrawerPath(null);
+        return;
+      }
+      if (event.key !== "Tab") return;
+      const controls = Array.from(sidebar.current?.querySelectorAll<HTMLElement>('a[href], button:not([disabled])') ?? [])
+        .filter(element => !element.closest("[inert]") && element.getClientRects().length > 0);
+      if (!controls.length) { event.preventDefault(); return; }
+      const first = controls[0], last = controls[controls.length - 1];
+      const active = document.activeElement;
+      if (event.shiftKey && (active === first || !sidebar.current?.contains(active))) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && (active === last || !sidebar.current?.contains(active))) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    window.addEventListener("keydown", handleKey);
+    return () => {
+      cancelAnimationFrame(initialFocus);
+      window.clearTimeout(settleFocus);
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKey);
+    };
+  }, [drawerOpen]);
   const theme = useSyncExternalStore<Theme>(subscribeTheme, readTheme, () => "dark");
 
   useEffect(() => {
@@ -318,37 +379,23 @@ export function WorkspaceShell({ children, initialLanguage="en" }: { children: R
     } catch { queueMicrotask(() => { if (active) { setIsGuest(true); setLearningOwner("guest"); } }); return () => { active = false; }; }
   }, [router]);
 
-  useEffect(() => {
-    if (!drawerOpen) return;
-    const onEscape = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        setDrawerPath(null);
-        menuButton.current?.focus();
-      }
-    };
-    window.addEventListener("keydown", onEscape);
-    return () => window.removeEventListener("keydown", onEscape);
-  }, [drawerOpen]);
-
   function changeTheme(next: Theme) {
     try { window.localStorage.setItem("jarvis-theme", next); } catch { /* Storage may be disabled. */ }
     window.dispatchEvent(new Event("jarvis-theme-changed"));
   }
 
-  const isLanding = ["/", "/hy", "/en"].includes(pathname);
   const language = role ? preferences.language : initialLanguage;
   useEffect(() => { document.documentElement.lang = language; }, [language]);
   const items = role === "admin" ? adminNav : role === "lecturer" ? lecturerNav : studentNav;
-  const workspace = !isLanding && role !== null;
   const roleName = role === "admin" ? "Administration" : role === "lecturer" ? "Lecturer workspace" : "Student workspace";
   return (
     <InterfaceLanguage.Provider value={language}>
     <div className="jarvis-app">
-      <a className="jarvis-skip-link" href="#jarvis-main-content"><UiText value={"Skip to main content"}/></a>
-      <header className="jarvis-topbar">
+      <a className="jarvis-skip-link" inert={drawerOpen} href="#jarvis-main-content"><UiText value={"Skip to main content"}/></a>
+      <header className="jarvis-topbar" inert={drawerOpen}>
         <div className="jarvis-topbar-start">
           {workspace && <button ref={menuButton} className="jarvis-nav-control" aria-label={tr(sidebarOpen ? "Close navigation" : "Open navigation")}
-            title={tr(sidebarOpen ? "Close navigation" : "Open navigation")} aria-controls="jarvis-workspace-navigation" aria-expanded={sidebarOpen} type="button"
+            title={tr(sidebarOpen ? "Close navigation" : "Open navigation")} aria-controls="jarvis-workspace-navigation" aria-haspopup={mobile ? "dialog" : undefined} aria-expanded={sidebarOpen} type="button"
             onClick={toggleSidebar}><Menu size={20} aria-hidden="true"/></button>}
           <Link href={`/?lang=${language}`} className="jarvis-brand" aria-label="JARVIS home">
             <Image className="jarvis-brand-symbol" src="/jarvis-mark.png" width={38} height={38} alt="" unoptimized />
@@ -374,15 +421,18 @@ export function WorkspaceShell({ children, initialLanguage="en" }: { children: R
       </header>
       <div className="jarvis-shell-body" data-collapsed={hidden}>
         {workspace && <>
-          <div className="jarvis-drawer-overlay" data-open={drawerOpen} aria-hidden="true" onPointerDown={toggleSidebar}/>
-          <aside ref={sidebar} inert={!sidebarOpen} id="jarvis-workspace-navigation" className={"jarvis-sidebar" + (drawerOpen ? " is-open" : "")} aria-label={roleName + " navigation"}>
+          <div className="jarvis-drawer-overlay" data-open={drawerOpen} aria-hidden="true" onPointerDown={() => dismissDrawer()}/>
+          <aside ref={sidebar} inert={!sidebarOpen} id="jarvis-workspace-navigation" className={"jarvis-sidebar" + (drawerOpen ? " is-open" : "")} role={drawerOpen ? "dialog" : undefined} aria-modal={drawerOpen ? true : undefined} aria-labelledby="jarvis-workspace-heading">
             <div className="jarvis-sidebar-content">
-              <div className="nav-sidebar-heading">{tr(roleName)}</div>
-              <WorkspaceNavigation key={role} items={items} pathname={pathname} language={preferences.language} onNavigate={() => setDrawerPath(null)}/>
+              <div className="jarvis-sidebar-heading-row">
+                <div id="jarvis-workspace-heading" className="nav-sidebar-heading">{tr(roleName)}</div>
+                {mobile && <button ref={drawerClose} type="button" className="jarvis-drawer-close" aria-label={tr("Close navigation")} onClick={() => dismissDrawer()}><Icon name="close" size={21}/></button>}
+              </div>
+              <WorkspaceNavigation key={role} items={items} pathname={pathname} language={preferences.language} onNavigate={() => { if (drawerOpen) dismissDrawer("main"); }}/>
             </div>
           </aside>
         </>}
-        <div id="jarvis-main-content" inert={workspace && mobile && drawerOpen} tabIndex={-1} className={"jarvis-main-area" + (workspace ? " has-sidebar" : "") + (isLanding ? " is-landing" : "")}>
+        <div ref={mainArea} id="jarvis-main-content" inert={drawerOpen} tabIndex={-1} className={"jarvis-main-area" + (workspace ? " has-sidebar" : "") + (isLanding ? " is-landing" : "")}>
           {isLanding && isGuest && <div className="jarvis-landing-language">
             <label><Globe2 size={17} aria-hidden="true"/>
               <select aria-label={language === "hy" ? "Լեզու" : language === "fr" ? "Langue" : language === "ru" ? "Язык" : "Language"} value={language}

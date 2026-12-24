@@ -20,6 +20,9 @@ const nextConfig: NextConfig = {
     "/api/career/pdf": ["./node_modules/@fontsource/noto-sans/files/*-400-normal.woff", "./node_modules/@fontsource/noto-sans-armenian/files/*-400-normal.woff"],
   },
   serverExternalPackages: ["unpdf"],
+  async redirects() {
+    return [{ source: "/account/admin/semester", destination: "/account/admin/offering", permanent: false }];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

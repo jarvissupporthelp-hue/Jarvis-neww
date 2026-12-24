@@ -96,14 +96,14 @@ test("an AI outage saves no partial turn and a retry saves one complete turn", a
   doubles.chat = { from: (table) => table === "memberships" ? { select: () => ({ eq: (column, value) => {
     assert.equal(column, "user_id"); assert.equal(value, "student");
     return { maybeSingle: () => ({ data: { profile: { display_name: "Demo Student" }, group: { code: "LAW-Y2", academic_year: 2, program: { faculty: { name: "Law" } } } } }) };
-  } }) } : table === "student_ai_preferences" ? { select: () => ({ eq: () => ({ maybeSingle: () => ({ data: { preferred_color: turns.findLast(row => row.profile_field === "preferredColor")?.profile_value } }) }) }) } : query, rpc: (name) => { rpcCalls.push(name); return { data: true }; } };
+  } }) } : table === "student_ai_preferences" ? { select: () => ({ eq: () => ({ maybeSingle: () => ({ data: { preferred_color: turns.findLast(row => row.profile_field === "preferredColor")?.profile_value } }) }) }) } : query, rpc: (name) => { rpcCalls.push(name); return { data: name === "get_chat_usage" ? { remaining: 50 } : true }; } };
   doubles.ai = () => null;
   const body = { prompt: "Explain routing", conversationId: id, consent: true };
   const failure = await chat(post(body));
   assert.equal(failure.status, 502);
   assert.match((await failure.json()).error, /draft is still here/);
   assert.deepEqual(turns, []);
-  assert.deepEqual(rpcCalls, ["search_course_pdf_pages"]);
+  assert.deepEqual(rpcCalls, ["get_chat_usage", "search_course_pdf_pages"]);
   doubles.ai = (_prompt, _credential, _history, context) => {
     assert.equal(context.studentProfile.displayName, "Demo Student");
     assert.equal(context.studentProfile.academicYear, 2);
@@ -113,11 +113,63 @@ test("an AI outage saves no partial turn and a retry saves one complete turn", a
   };
   assert.equal((await chat(post(body))).status, 200);
   assert.deepEqual(turns, [{ conversation_id: id, prompt: body.prompt, answer: "Routers forward packets." }]);
-  assert.deepEqual(rpcCalls, ["search_course_pdf_pages", "search_course_pdf_pages", "reserve_chat_attempt"]);
+  assert.deepEqual(rpcCalls, ["get_chat_usage", "search_course_pdf_pages", "get_chat_usage", "search_course_pdf_pages", "reserve_chat_attempt"]);
   const say = async (prompt, conversationId) => (await (await chat(post({ prompt, conversationId }))).json()).turn;
   await say("I like red", id);
   const anotherThread = "abcdef00-1234-4234-8234-123456789012";
   assert.equal((await say("What color do I like?", anotherThread)).answer, "You told me you like red.");
+});
+
+test("exhausted or unavailable AI quota avoids provider calls and saves no incomplete turn", async () => {
+  const rpcCalls = [];
+  const saved = [];
+  let providerCalls = 0;
+  let usage = { data: { remaining: 0 } };
+  let reserve = { data: true };
+  const query = {
+    select: () => query, eq: () => query, order: () => query, gte: () => query, lte: () => query,
+    maybeSingle: () => ({ data: { id } }), limit: () => ({ data: [], returns: () => ({ data: [] }) }),
+    insert: (turn) => { saved.push(turn); return query; }, single: () => ({ data: saved.at(-1) }),
+  };
+  doubles.chat = { from: () => query, rpc: (name) => {
+    rpcCalls.push(name);
+    return name === "get_chat_usage" ? usage : name === "reserve_chat_attempt" ? reserve : { data: true };
+  }};
+  doubles.ai = () => { providerCalls++; return { answer: "Answer.", inputTokens: null, outputTokens: null }; };
+  const body = { prompt: "Explain routing", conversationId: id };
+  const exhausted = await chat(post(body));
+  assert.equal(exhausted.status, 429);
+  assert.match((await exhausted.json()).error, /daily AI message limit/);
+  assert.deepEqual(rpcCalls, ["get_chat_usage"]);
+  assert.equal(providerCalls, 0);
+  assert.deepEqual(saved, []);
+  for (const [badUsage, status] of [
+    [{ error: { code: "42501" } }, 403],
+    [{ error: { code: "503" } }, 503],
+    [{ data: {} }, 503],
+    [{ data: { remaining: "50" } }, 503],
+  ]) {
+    usage = badUsage;
+    assert.equal((await chat(post(body))).status, status);
+  }
+  assert.equal(providerCalls, 0);
+  assert.deepEqual(saved, []);
+  // A free directory/memory response is allowed even if the model quota is zero.
+  usage = { data: { remaining: 0 } };
+  const free = await chat(post({ prompt: "I like red", conversationId: id }));
+  assert.equal(free.status, 200);
+  assert.equal(providerCalls, 0);
+  saved.length = 0;
+  // The final atomic reservation must still reject a concurrent limit crossing.
+  usage = { data: { remaining: 1 } };
+  reserve = { data: false };
+  assert.equal((await chat(post(body))).status, 429);
+  assert.equal(providerCalls, 1);
+  assert.deepEqual(saved, []);
+  reserve = { data: undefined };
+  assert.equal((await chat(post(body))).status, 503);
+  assert.equal(providerCalls, 2);
+  assert.deepEqual(saved, []);
 });
 
 test("course pages return published assignments only for the requested visible offering", async () => {

@@ -139,3 +139,12 @@ test("academic navigation opens the selected page and keeps its language", async
   assert.equal(manage.status, 307);
   assert.equal(manage.headers.get("location"), "/account/admin/group?lang=en");
 });
+
+
+test("old semester administration bookmarks redirect to course offerings", async () => {
+  for (const lang of ["en","hy","fr","ru"]) {
+    const response = await fetch(origin + "/account/admin/semester?lang=" + lang, {redirect:"manual"});
+    assert.equal(response.status, 307);
+    assert.equal(response.headers.get("location"), "/account/admin/offering?lang=" + lang);
+  }
+});

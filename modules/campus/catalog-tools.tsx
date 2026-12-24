@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { getClient } from "@/lib/browser-supabase";
 import { digitalLibrary, type Locale } from "@/lib/locales";
 import { books, bookLanguages, bookCategories, libraryFaculties } from "./books";
+import { createCatalogSession, type CatalogMessage, type CatalogState } from "./catalog-session";
 
 type Catalog = {
   books: typeof books;
@@ -17,61 +18,69 @@ const field = "block w-full rounded-lg border border-[var(--stroke)] bg-[var(--i
 const button = "jarvis-secondary-button text-sm";
 const card = "space-y-3 rounded-xl border border-[var(--stroke)] bg-[var(--panel)] p-4 text-[var(--text)]";
 
+const messages: Record<Exclude<CatalogMessage, "">, [string, string]> = {
+  saved: ["Պահպանված է։", "Saved."],
+  duplicate: ["Հղումն արդեն կա։", "That link is already listed."],
+  invalid: ["Ստուգեք դաշտերն ու հղումը։", "Check the details and HTTPS link."],
+  conflict: ["Տվյալները փոխվել են։ Կրկին ստուգեք կարգավիճակը։", "The record changed. Review its current status."],
+  refused: ["Փոփոխությունը չի կատարվել։ Ստուգեք հասանելիությունը։", "Change refused. Check your access and the latest status."],
+  network: ["Ստուգեք կապը։", "Check your connection."],
+  load: ["Չհաջողվեց թարմացնել ցանկը։", "Could not refresh the catalog."],
+  savedRefresh: ["Պահպանված է, բայց ցանկը չթարմացվեց։", "Saved, but the catalog could not refresh."],
+};
+
 export function useCatalog(locale: Locale) {
-  const [data, setData] = useState<Catalog>();
-  const [message, setMessage] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [revision, refresh] = useState(0);
+  const [state, setState] = useState<CatalogState<Catalog>>({ busy: true, message: "" });
+  const controller = useRef<ReturnType<typeof createCatalogSession<Catalog>> | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const hy = locale === "hy";
   useEffect(() => {
-    let live = true;
-    async function load() {
-      const db = getClient();
-      const {data: auth} = await db.auth.getSession();
-      const result = auth.session ? await db.rpc("digital_library", {op:"list",payload:{}}) : await db.rpc("digital_catalog_read");
-      if (result.error) throw result.error;
-      if (live) setData(result.data);
-    }
-    load().catch(() => {
-      if (live) {
-        setData(undefined);
-        setMessage(hy ? "Չհաջողվեց թարմացնել ցանկը։" : "Could not refresh the catalog.");
-      }
-    });
-    return () => { live = false; };
-  }, [revision, hy]);
-
-  async function act(op: string, payload: Record<string,string>) {
-    if (busy) return false;
-    setBusy(true);
-    setMessage("");
+    let unsubscribe: (() => void) | undefined;
+    let active = true;
     try {
-      const {error} = await getClient().rpc("digital_library", {op,payload});
-      if (error) {
-        setMessage(error.code === "23505" ? (hy ? "Հղումն արդեն կա։" : "That link is already listed.")
-          : error.code === "22023" ? (hy ? "Ստուգեք դաշտերն ու հղումը։" : "Check the details and HTTPS link.")
-          : (hy ? "Փոփոխությունը չի կատարվել։ Ստուգեք հասանելիությունը։" : "Change refused. Check your access and the latest status."));
-        return false;
-      }
-      setMessage(hy ? "Պահպանված է։" : "Saved.");
-      return true;
+      const db = getClient();
+      const session = createCatalogSession<Catalog>({
+        read: async token => {
+          const result = token
+            ? await db.rpc("digital_library", {op:"list",payload:{}}).setHeader("Authorization", `Bearer ${token}`)
+            : await db.rpc("digital_catalog_read");
+          if (result.error || !result.data || !Array.isArray(result.data.books) || !Array.isArray(result.data.hidden)) {
+            throw new Error("Catalog unavailable");
+          }
+          return result.data;
+        },
+        write: async (token, op, payload) => {
+          const { error } = await db.rpc("digital_library", {op,payload}).setHeader("Authorization", `Bearer ${token}`);
+          return error ? error.code || "unknown" : null;
+        },
+        publish: setState,
+      });
+      controller.current = session;
+      const { data } = db.auth.onAuthStateChange((_event, auth) => session.session(auth?.access_token ?? null));
+      unsubscribe = () => { data.subscription.unsubscribe(); session.dispose(); };
     } catch {
-      setMessage(hy ? "Ստուգեք կապը։" : "Check your connection.");
-      return false;
-    } finally {
-      refresh(n => n + 1);
-      setBusy(false);
+      controller.current?.dispose();
+      controller.current = null;
+      queueMicrotask(() => { if (active) setState({busy:false,message:"load"}); });
     }
-  }
+    return () => { active = false; unsubscribe?.(); controller.current?.dispose(); controller.current = null; };
+  }, [attempt]);
+  const { data, busy } = state;
+  const message = state.message ? messages[state.message][hy ? 0 : 1] : "";
   const hidden = new Set(data?.hidden);
   const catalog = data ? [...data.books, ...books.filter(book => !hidden.has(book.id))] : [];
-  return {data, catalog, busy, message, act, hy, locale, retry: () => refresh(n => n+1)};
+  return {data, catalog, busy, message, act: (op: string, payload: Record<string,string>) =>
+    controller.current?.act(op, payload) ?? Promise.resolve(false),
+    hy, locale, retry: () => {
+      if (controller.current) controller.current.retry();
+      else { setState({busy:true,message:""}); setAttempt(value => value + 1); }
+    }};
 }
 
 type Controls = ReturnType<typeof useCatalog>;
 
 export function StudentEditorAccess({id,locale}: {id:string; locale:Locale}) {
-  const {data,hy,busy,message,act} = useCatalog(locale);
+  const {data,hy,busy,message,act,retry} = useCatalog(locale);
   const approved = data?.requests?.some(r => r.id === id && r.state === "approved");
   const action = approved ? (hy ? "Հեռացնել խմբագրի իրավունքը" : "Revoke library editing")
     : (hy ? "Տալ խմբագրի իրավունք" : "Grant library editing");
@@ -80,7 +89,8 @@ export function StudentEditorAccess({id,locale}: {id:string; locale:Locale}) {
     <p>{hy ? "Խմբագիրը կարող է գրքեր ավելացնել և հեռացնել։" : "Editors can add and remove books across the catalog."}</p>
     {data?.manager && <button type="button" disabled={busy} className={button}
       onClick={() => { if (window.confirm(action + "?")) void act(approved ? "revoke" : "grant",{id}); }}>{action}</button>}
-    {message && <p role="status">{message}</p>}
+    {!data && !message && <p role="status">{hy?"Բեռնվում է…":"Loading access…"}</p>}
+    {message && <p role="status">{message} {!data && <button type="button" className={button} onClick={retry}>{hy?"Կրկնել":"Retry"}</button>}</p>}
   </div>;
 }
 
