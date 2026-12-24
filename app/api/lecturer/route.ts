@@ -2,6 +2,8 @@ import { parseJsonRequest } from "@/lib/api-json";
 import { authorize } from "@/lib/authorization";
 import { createStudyClient } from "@/lib/study-context";
 
+import { isOffering, isAssignment, validRows } from "@/lib/lecturer-payloads";
+
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
 function reply(body: unknown, status = 200) {
@@ -26,7 +28,7 @@ export async function GET(request: Request) {
     .select("id,course:courses!inner(name,code),group:student_groups!inner(name),semester:semesters!inner(name),lecturer_assignments!inner()");
   if (!id) {
     const result = await courses.order("id");
-    if (result.error) return reply({ error: "Could not load assigned courses." }, 503);
+    if (result.error || !validRows(result.data, item => isOffering(item))) return reply({ error: "Could not load assigned courses." }, 503);
     return reply({ courses: result.data });
   }
 
@@ -36,7 +38,9 @@ export async function GET(request: Request) {
       .eq("offering_id", id).order("due_on").order("due_at").order("id"),
   ]);
   if (course.error || assignments.error) return reply({ error: "Could not load the course page." }, 503);
-  if (!course.data) return reply({ error: "Assigned course not found." }, 404);
+  if (course.data === null) return reply({ error: "Assigned course not found." }, 404);
+  if (!isOffering(course.data, id) || !validRows(assignments.data, item => isAssignment(item, id)))
+    return reply({ error: "Could not load the course page." }, 503);
   return reply({ course: course.data, assignments: assignments.data });
 }
 
@@ -58,10 +62,15 @@ export async function POST(request: Request) {
     p_id: input.id, p_offering_id: input.offeringId, p_title: input.title, p_brief: input.brief,
     p_due_on: input.dueOn, p_due_at: input.dueAt,
   });
-  if (!error) return reply(data);
+  if (!error) {
+    const published = Array.isArray(data) && data.length === 1 ? data[0] : data;
+    if (!isAssignment(published, input.offeringId, input.id))
+      return reply({ error: "Could not confirm publication. Retry with the same details." }, 503);
+    return reply(published);
+  }
   if (error.code === "42501") return reply({ error: "You can publish only for a course group you teach." }, 403);
   if (error.code === "23505") return reply({ error: error.message }, 409);
-  if (error.code.startsWith("22") || error.code === "23514") {
+  if (error.code?.startsWith("22") || error.code === "23514") {
     return reply({ error: "Enter a valid brief and a future deadline in Yerevan time." }, 400);
   }
   return reply({ error: "Could not publish the assignment. Try again." }, 503);
