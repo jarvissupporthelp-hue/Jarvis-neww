@@ -114,7 +114,7 @@ export default function IntegralsModule() {
     ctx.fillStyle = '#8B9CC0';
     ctx.font = '11px JetBrains Mono, monospace';
     ctx.fillText(`n = ${rectN}`, w - 150, 32);
-    ctx.fillStyle = '#3B82F6';
+    ctx.fillStyle = '#82B4FF';
     ctx.font = 'bold 13px JetBrains Mono, monospace';
     ctx.fillText(`∫ ≈ ${area.toFixed(6)}`, w - 150, 52);
     ctx.restore();
@@ -190,23 +190,23 @@ export default function IntegralsModule() {
 
   return (
     <div className="flex flex-col h-full">
-      <TabBar tabs={TABS} active={tab} onChange={setTab} color="#06B6D4" />
+      <TabBar tabs={TABS} active={tab} onChange={setTab} color="#6EE2F2" />
       {tab === 'theory' ? <IntegralTheory /> : (
         <div className="flex flex-1 flex-col lg:flex-row gap-4 min-h-0">
           <div className="flex-1 min-w-0 relative rounded-xl overflow-hidden">
             <canvas ref={canvasRef} className="w-full h-full" style={{ minHeight: 300 }} />
           </div>
           <div className="w-full lg:w-64 lg:overflow-y-auto flex flex-col gap-3 flex-shrink-0">
-            <GlassPanel title="Function" accentColor="#06B6D4">
+            <GlassPanel title="Function" accentColor="#6EE2F2">
               <input type="text" value={expr} onChange={e => setExpr(e.target.value)} className="w-full text-sm" placeholder="e.g. sin(x)" />
             </GlassPanel>
 
-            <GlassPanel title="Bounds" accentColor="#3B82F6">
+            <GlassPanel title="Bounds" accentColor="#82B4FF">
               <SliderRow label="Lower bound (a)" value={a} min={-10} max={b - 0.1} onChange={setA} color="#3B82F6" />
               <SliderRow label="Upper bound (b)" value={b} min={a + 0.1} max={10} onChange={setB} color="#06B6D4" />
             </GlassPanel>
 
-            <GlassPanel title="Riemann Sum" accentColor="#10B981">
+            <GlassPanel title="Riemann Sum" accentColor="#76E7BD">
               <div className="flex gap-2">
                 {(['left', 'right', 'midpoint'] as SumType[]).map(t => (
                   <button
@@ -215,7 +215,7 @@ export default function IntegralsModule() {
                     className="flex-1 py-1.5 rounded-lg text-xs font-medium capitalize transition-all"
                     style={{
                       background: sumType === t ? '#10B98125' : 'rgba(255,255,255,0.05)',
-                      color: sumType === t ? '#10B981' : 'var(--text-secondary)',
+                      color: sumType === t ? '#76E7BD' : 'var(--text-secondary)',
                       border: sumType === t ? '1px solid #10B98140' : '1px solid transparent',
                     }}
                   >
@@ -229,7 +229,7 @@ export default function IntegralsModule() {
                 className="w-full py-2 rounded-lg text-sm font-medium transition-all"
                 style={{
                   background: animating ? 'rgba(239,68,68,0.15)' : 'rgba(16,185,129,0.15)',
-                  color: animating ? '#EF4444' : '#10B981',
+                  color: animating ? '#FF9B9B' : '#76E7BD',
                   border: `1px solid ${animating ? '#EF444440' : '#10B98140'}`,
                 }}
               >
@@ -237,7 +237,7 @@ export default function IntegralsModule() {
               </button>
             </GlassPanel>
 
-            <GlassPanel title="Presets" accentColor="#F59E0B">
+            <GlassPanel title="Presets" accentColor="#FFC46D">
               {[
                 { label: 'π Area', expr: 'sin(x)', a: 0, b: 3.14159 },
                 { label: 'Bell Curve', expr: 'exp(-x^2)', a: -3, b: 3 },
@@ -247,7 +247,7 @@ export default function IntegralsModule() {
                 <button
                   key={p.label}
                   onClick={() => { setExpr(p.expr); setA(p.a); setB(p.b); }}
-                  className="text-left text-xs text-[var(--text-secondary)] hover:text-[#F59E0B] font-mono transition-colors py-0.5"
+                  className="text-left text-xs text-[var(--text-secondary)] hover:text-[var(--accent-amber)] font-mono transition-colors py-0.5"
                 >
                   {p.expr} [{p.a.toFixed(2)}, {p.b.toFixed(2)}]
                 </button>
@@ -267,16 +267,16 @@ function IntegralTheory() {
         <div className="glass rounded-xl p-6">
           <h3 className="font-bold text-white mb-4">Fundamental Theorem of Calculus</h3>
           <div className="space-y-3 text-sm text-[var(--text-secondary)]">
-            <div className="glass rounded-lg p-3 font-mono text-xs text-[#06B6D4]">∫_a^b f(x)dx = F(b) - F(a)</div>
+            <div className="glass rounded-lg p-3 font-mono text-xs text-[var(--accent-cyan)]">∫_a^b f(x)dx = F(b) - F(a)</div>
             <p>If F is any antiderivative of f, the definite integral equals the difference of F at the bounds. Riemann sums approximate this as n → ∞.</p>
           </div>
         </div>
         <div className="glass rounded-xl p-6">
           <h3 className="font-bold text-white mb-4">Riemann Sum Types</h3>
           <div className="space-y-2 text-sm text-[var(--text-secondary)]">
-            <div className="glass rounded-lg p-2 text-xs"><span className="text-[#3B82F6]">Left:</span> Sample at left edge of each sub-interval</div>
-            <div className="glass rounded-lg p-2 text-xs"><span className="text-[#06B6D4]">Right:</span> Sample at right edge of each sub-interval</div>
-            <div className="glass rounded-lg p-2 text-xs"><span className="text-[#10B981]">Midpoint:</span> Sample at center — most accurate</div>
+            <div className="glass rounded-lg p-2 text-xs"><span className="text-[var(--accent-blue)]">Left:</span> Sample at left edge of each sub-interval</div>
+            <div className="glass rounded-lg p-2 text-xs"><span className="text-[var(--accent-cyan)]">Right:</span> Sample at right edge of each sub-interval</div>
+            <div className="glass rounded-lg p-2 text-xs"><span className="text-[var(--accent-green)]">Midpoint:</span> Sample at center — most accurate</div>
           </div>
         </div>
       </div>

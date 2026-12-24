@@ -193,7 +193,7 @@ export default function FunctionsModule() {
 
   return (
       <div className="flex flex-col h-full">
-        <TabBar tabs={TABS} active={tab} onChange={setTab} color="#3B82F6" />
+        <TabBar tabs={TABS} active={tab} onChange={setTab} color="#82B4FF" />
 
       {tab === 'theory' ? (
         <TheoryPanel />
@@ -203,7 +203,7 @@ export default function FunctionsModule() {
           <div className="flex-1 min-w-0 relative rounded-xl overflow-hidden">
             <canvas ref={canvasRef} className="w-full h-full" style={{ minHeight: 300 }} />
             {error && (
-              <div className="absolute bottom-4 left-4 glass rounded-lg px-3 py-2 text-xs text-[#EF4444]">
+              <div className="absolute bottom-4 left-4 glass rounded-lg px-3 py-2 text-xs text-[var(--accent-red)]">
                 {error}
               </div>
             )}
@@ -217,7 +217,7 @@ export default function FunctionsModule() {
 
           {/* Controls */}
           <div className="w-full lg:w-64 lg:overflow-y-auto flex flex-col gap-3 flex-shrink-0">
-            <GlassPanel title="Expressions" accentColor="#3B82F6">
+            <GlassPanel title="Expressions" accentColor="#82B4FF">
               {exprs.map((e) => (
                 <div key={e.id} className="flex flex-col gap-2 pb-3 border-b border-[var(--border)] last:border-0 last:pb-0">
                   <div className="flex items-center gap-2">
@@ -230,7 +230,7 @@ export default function FunctionsModule() {
                       placeholder="e.g. sin(x)"
                     />
                     {exprs.length > 1 && (
-                      <button onClick={() => removeExpr(e.id)} className="text-[var(--text-muted)] hover:text-[#EF4444]">
+                      <button onClick={() => removeExpr(e.id)} className="text-[var(--text-muted)] hover:text-[var(--accent-red)]">
                         <Trash2 size={12} />
                       </button>
                     )}
@@ -248,20 +248,20 @@ export default function FunctionsModule() {
                 </div>
               ))}
               {exprs.length < 5 && (
-                <button onClick={addExpr} className="flex items-center gap-2 text-xs text-[#3B82F6] hover:text-[#60A5FA] transition-colors mt-1">
+                <button onClick={addExpr} className="flex items-center gap-2 text-xs text-[var(--accent-blue)] hover:text-[#60A5FA] transition-colors mt-1">
                   <Plus size={12} /> Add Expression
                 </button>
               )}
             </GlassPanel>
 
-            <GlassPanel title="View" accentColor="#06B6D4">
+            <GlassPanel title="View" accentColor="#6EE2F2">
               <SliderRow label="X Min" value={xMin} min={-20} max={-0.1} onChange={setXMin} color="#06B6D4" />
               <SliderRow label="X Max" value={xMax} min={0.1} max={20} onChange={setXMax} color="#06B6D4" />
               <SliderRow label="Y Min" value={yMin} min={-20} max={-0.1} onChange={setYMin} color="#10B981" />
               <SliderRow label="Y Max" value={yMax} min={0.1} max={20} onChange={setYMax} color="#10B981" />
             </GlassPanel>
 
-            <GlassPanel title="Points of Interest" accentColor="#F59E0B">
+            <GlassPanel title="Points of Interest" accentColor="#FFC46D">
               <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)] cursor-pointer">
                 <input type="checkbox" checked={showRoots} onChange={e => setShowRoots(e.target.checked)} />
                 <span className="w-3 h-3 rounded-full bg-[#10B981] inline-block" /> Roots (zeros)
@@ -272,7 +272,7 @@ export default function FunctionsModule() {
               </label>
             </GlassPanel>
 
-            <GlassPanel title="Quick Presets" accentColor="#10B981">
+            <GlassPanel title="Quick Presets" accentColor="#76E7BD">
               {[
                 { label: 'Sine Wave', expr: 'sin(x)' },
                 { label: 'Parabola', expr: 'x^2 - 2' },
@@ -283,7 +283,7 @@ export default function FunctionsModule() {
                 <button
                   key={p.label}
                   onClick={() => setExprs([{ id: idCounter++, expr: p.expr, color: COLORS[0], visible: true, showD1: false, showD2: false }])}
-                  className="text-left text-xs text-[var(--text-secondary)] hover:text-[#10B981] font-mono transition-colors py-0.5"
+                  className="text-left text-xs text-[var(--text-secondary)] hover:text-[var(--accent-green)] font-mono transition-colors py-0.5"
                 >
                   {p.expr}
                 </button>
@@ -339,7 +339,7 @@ function TheoryPanel() {
           <h3 className="font-bold text-white mb-4 text-lg">Derivatives</h3>
           <div className="space-y-3 text-sm text-[var(--text-secondary)]">
             <p>The derivative f'(x) measures the instantaneous rate of change of f at x.</p>
-            <div className="glass rounded-lg p-3 font-mono text-xs text-[#06B6D4]">
+            <div className="glass rounded-lg p-3 font-mono text-xs text-[var(--accent-cyan)]">
               f'(x) = lim_(h→0) [f(x+h) - f(x)] / h
             </div>
             <ul className="space-y-1 text-xs">
@@ -356,11 +356,11 @@ function TheoryPanel() {
             <p>Critical points occur where f'(x) = 0 or is undefined.</p>
             <div className="grid grid-cols-2 gap-3 text-xs">
               <div className="glass rounded-lg p-3">
-                <div className="text-[#F59E0B] font-semibold mb-1">Maximum</div>
+                <div className="text-[var(--accent-amber)] font-semibold mb-1">Maximum</div>
                 <div>f'(x) = 0 and f''(x) &lt; 0</div>
               </div>
               <div className="glass rounded-lg p-3">
-                <div className="text-[#EF4444] font-semibold mb-1">Minimum</div>
+                <div className="text-[var(--accent-red)] font-semibold mb-1">Minimum</div>
                 <div>f'(x) = 0 and f''(x) &gt; 0</div>
               </div>
             </div>
@@ -377,7 +377,7 @@ function TheoryPanel() {
             ].map(t => (
               <div key={t.tip} className="glass rounded-lg p-3">
                 <div className="text-xs text-[var(--text-muted)] mb-1">{t.tip}</div>
-                <div className="text-xs font-mono text-[#3B82F6]">{t.ex}</div>
+                <div className="text-xs font-mono text-[var(--accent-blue)]">{t.ex}</div>
               </div>
             ))}
           </div>

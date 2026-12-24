@@ -1,14 +1,14 @@
 import type { Module, MathFact } from './types';
 
 export const MODULES: Module[] = [
-  { id: 'functions', label: 'Functions & Calculus', icon: '∫', color: '#3B82F6', description: 'Plot, differentiate, and analyze functions in 2D' },
-  { id: 'integrals', label: 'Riemann Lab', icon: '∑', color: '#06B6D4', description: 'Visualize Riemann sums and definite integrals' },
-  { id: 'matrices', label: 'Matrices & Linear Algebra', icon: '[A]', color: '#10B981', description: 'Transform grids, eigenvalues, determinants' },
-  { id: 'vectors', label: 'Vectors & Physics', icon: '→', color: '#F59E0B', description: 'Drag vectors, cross products, dot products' },
-  { id: 'limits', label: 'Limits & Sequences', icon: 'lim', color: '#EF4444', description: 'Epsilon-delta, one-sided limits, convergence' },
-  { id: 'trigonometry', label: 'Trigonometry', icon: '∿', color: '#8B5CF6', description: 'Unit circle + live waveform sync view' },
-  { id: 'complex', label: 'Complex Numbers', icon: 'ℂ', color: '#EC4899', description: 'Argand plane, multiplication, Euler\'s formula' },
-  { id: 'probability', label: 'Probability & Statistics', icon: 'P', color: '#14B8A6', description: 'Distributions, simulations, histograms' },
+  { id: 'functions', label: 'Functions & Calculus', icon: '∫', color: '#82B4FF', description: 'Plot, differentiate, and analyze functions in 2D' },
+  { id: 'integrals', label: 'Riemann Lab', icon: '∑', color: '#6EE2F2', description: 'Visualize Riemann sums and definite integrals' },
+  { id: 'matrices', label: 'Matrices & Linear Algebra', icon: '[A]', color: '#76E7BD', description: 'Transform grids, eigenvalues, determinants' },
+  { id: 'vectors', label: 'Vectors & Physics', icon: '→', color: '#FFC46D', description: 'Drag vectors, cross products, dot products' },
+  { id: 'limits', label: 'Limits & Sequences', icon: 'lim', color: '#FF9B9B', description: 'Epsilon-delta, one-sided limits, convergence' },
+  { id: 'trigonometry', label: 'Trigonometry', icon: '∿', color: '#BDA9FF', description: 'Unit circle + live waveform sync view' },
+  { id: 'complex', label: 'Complex Numbers', icon: 'ℂ', color: '#F9A4D4', description: 'Argand plane, multiplication, Euler\'s formula' },
+  { id: 'probability', label: 'Probability & Statistics', icon: 'P', color: '#63DFCF', description: 'Distributions, simulations, histograms' },
 ];
 
 export const MATH_FACTS: MathFact[] = [

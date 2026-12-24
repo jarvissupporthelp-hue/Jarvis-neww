@@ -208,14 +208,14 @@ export default function MatricesModule() {
 
   return (
     <div className="flex flex-col h-full">
-      <TabBar tabs={TABS} active={tab} onChange={setTab} color="#10B981" />
+      <TabBar tabs={TABS} active={tab} onChange={setTab} color="#76E7BD" />
       {tab === 'theory' ? <MatrixTheory /> : (
         <div className="flex flex-1 flex-col lg:flex-row gap-4 min-h-0">
           <div className="flex-1 min-w-0 relative rounded-xl overflow-hidden">
             <canvas ref={canvasRef} className="w-full h-full" style={{ minHeight: 300 }} />
           </div>
           <div className="w-full lg:w-64 lg:overflow-y-auto flex flex-col gap-3 flex-shrink-0">
-            <GlassPanel title="Matrix A" accentColor="#10B981">
+            <GlassPanel title="Matrix A" accentColor="#76E7BD">
               <div className="text-xs text-[var(--text-muted)] mb-2">Click values to edit</div>
               <div className="grid grid-cols-2 gap-2">
                 {matrix.map((row, r) => row.map((val, c) => (
@@ -233,13 +233,13 @@ export default function MatricesModule() {
               </div>
             </GlassPanel>
 
-            <GlassPanel title="Presets" accentColor="#06B6D4">
+            <GlassPanel title="Presets" accentColor="#6EE2F2">
               <div className="grid grid-cols-2 gap-2">
                 {presets.map(p => (
                   <button
                     key={p.label}
                     onClick={() => setMatrix(p.m)}
-                    className="py-1.5 rounded-lg text-xs font-medium transition-all hover:bg-[#06B6D420] text-[var(--text-secondary)] hover:text-[#06B6D4]"
+                    className="py-1.5 rounded-lg text-xs font-medium transition-all hover:bg-[#06B6D420] text-[var(--text-secondary)] hover:text-[var(--accent-cyan)]"
                   >
                     {p.label}
                   </button>
@@ -247,7 +247,7 @@ export default function MatricesModule() {
               </div>
             </GlassPanel>
 
-            <GlassPanel title="Legend" accentColor="#F59E0B">
+            <GlassPanel title="Legend" accentColor="#FFC46D">
               <div className="space-y-2 text-xs">
                 <div className="flex items-center gap-2"><div className="w-4 h-0.5 bg-[#3B82F6]" /><span className="text-[var(--text-muted)]">i-basis vector</span></div>
                 <div className="flex items-center gap-2"><div className="w-4 h-0.5 bg-[#10B981]" /><span className="text-[var(--text-muted)]">j-basis vector</span></div>
@@ -288,12 +288,12 @@ function MatrixTheory() {
         <div className="glass rounded-xl p-6">
           <h3 className="font-bold text-white mb-4">Linear Transformations</h3>
           <p className="text-sm text-[var(--text-secondary)]">A 2×2 matrix A represents a linear transformation of the plane. Every point [x, y] maps to A × [x, y].</p>
-          <div className="glass rounded-lg p-3 font-mono text-xs text-[#10B981] mt-3">[a b; c d] × [x; y] = [ax+by; cx+dy]</div>
+          <div className="glass rounded-lg p-3 font-mono text-xs text-[var(--accent-green)] mt-3">[a b; c d] × [x; y] = [ax+by; cx+dy]</div>
         </div>
         <div className="glass rounded-xl p-6">
           <h3 className="font-bold text-white mb-4">Eigenvalues & Eigenvectors</h3>
           <p className="text-sm text-[var(--text-secondary)] mb-2">Eigenvectors are directions unchanged by the transformation. Eigenvalues scale them.</p>
-          <div className="glass rounded-lg p-3 font-mono text-xs text-[#EF4444]">Av = λv</div>
+          <div className="glass rounded-lg p-3 font-mono text-xs text-[var(--accent-red)]">Av = λv</div>
         </div>
       </div>
     </motion.div>

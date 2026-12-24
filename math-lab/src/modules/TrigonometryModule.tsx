@@ -201,7 +201,7 @@ export default function TrigonometryModule() {
     ctx.strokeStyle = 'rgba(59,130,246,0.3)';
     ctx.lineWidth = 1;
     ctx.beginPath(); ctx.roundRect(10, 10, 240, 35, 7); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#10B981'; ctx.font = '12px JetBrains Mono, monospace';
+    ctx.fillStyle = '#76E7BD'; ctx.font = '12px JetBrains Mono, monospace';
     ctx.fillText(`f(x) = ${A.toFixed(2)} × sin(${frequency.toFixed(2)}x${phase >= 0 ? '-' : '+'}${Math.abs(phase).toFixed(2)})`, 18, 32);
     ctx.restore();
   }, [amplitude, frequency, phase, mode]);
@@ -242,7 +242,7 @@ export default function TrigonometryModule() {
 
   return (
     <div className="flex flex-col h-full">
-      <TabBar tabs={TABS} active={tab} onChange={setTab} color="#8B5CF6" />
+      <TabBar tabs={TABS} active={tab} onChange={setTab} color="#BDA9FF" />
       {tab === 'theory' ? <TrigTheory /> : (
         <div className="flex flex-1 flex-col lg:flex-row gap-4 min-h-0">
           <div className="flex flex-1 flex-col sm:flex-row gap-2 min-h-0">
@@ -254,19 +254,19 @@ export default function TrigonometryModule() {
             </div>
           </div>
           <div className="w-full lg:w-56 lg:overflow-y-auto flex flex-col gap-3 flex-shrink-0">
-            <GlassPanel title="Wave Controls" accentColor="#8B5CF6">
+            <GlassPanel title="Wave Controls" accentColor="#BDA9FF">
               <SliderRow label="Amplitude A" value={amplitude} min={0.1} max={2} step={0.05} onChange={setAmplitude} color="#10B981" />
               <SliderRow label="Frequency f" value={frequency} min={0.1} max={5} step={0.1} onChange={setFrequency} color="#F59E0B" />
               <SliderRow label="Phase φ" value={phase} min={-Math.PI} max={Math.PI} step={0.05} onChange={setPhase} color="#EC4899" unit="rad" />
             </GlassPanel>
-            <GlassPanel title="Display Mode" accentColor="#06B6D4">
+            <GlassPanel title="Display Mode" accentColor="#6EE2F2">
               <div className="flex flex-col gap-2">
                 {(['sin', 'cos', 'both'] as const).map(m => (
                   <button key={m} onClick={() => setMode(m)}
                     className="py-2 rounded-lg text-xs font-medium capitalize transition-all"
                     style={{
                       background: mode === m ? '#8B5CF620' : 'rgba(255,255,255,0.05)',
-                      color: mode === m ? '#8B5CF6' : 'var(--text-secondary)',
+                      color: mode === m ? '#BDA9FF' : 'var(--text-secondary)',
                       border: mode === m ? '1px solid #8B5CF640' : '1px solid transparent',
                     }}>
                     {m === 'both' ? 'sin + cos' : `${m}(x)`}
@@ -274,12 +274,12 @@ export default function TrigonometryModule() {
                 ))}
               </div>
             </GlassPanel>
-            <GlassPanel title="Animation" accentColor="#10B981">
+            <GlassPanel title="Animation" accentColor="#76E7BD">
               <button onClick={() => setAnimating(a => !a)}
                 className="w-full py-2 rounded-lg text-sm font-medium transition-all"
                 style={{
                   background: animating ? 'rgba(239,68,68,0.15)' : 'rgba(16,185,129,0.15)',
-                  color: animating ? '#EF4444' : '#10B981',
+                  color: animating ? '#FF9B9B' : '#76E7BD',
                 }}>
                 {animating ? 'Pause' : 'Play'}
               </button>
@@ -297,9 +297,9 @@ function TrigTheory() {
     <motion.div className="flex-1 overflow-y-auto" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         {[
-          { name: 'sin(θ)', def: 'Opposite / Hypotenuse', key: 'Vertical component on unit circle', color: '#10B981' },
-          { name: 'cos(θ)', def: 'Adjacent / Hypotenuse', key: 'Horizontal component on unit circle', color: '#F59E0B' },
-          { name: 'tan(θ)', def: 'sin(θ) / cos(θ)', key: 'Slope of the radius line', color: '#3B82F6' },
+          { name: 'sin(θ)', def: 'Opposite / Hypotenuse', key: 'Vertical component on unit circle', color: '#76E7BD' },
+          { name: 'cos(θ)', def: 'Adjacent / Hypotenuse', key: 'Horizontal component on unit circle', color: '#FFC46D' },
+          { name: 'tan(θ)', def: 'sin(θ) / cos(θ)', key: 'Slope of the radius line', color: '#82B4FF' },
         ].map(t => (
           <div key={t.name} className="glass rounded-xl p-6">
             <div className="text-2xl font-bold mb-2" style={{ color: t.color }}>{t.name}</div>
@@ -311,7 +311,7 @@ function TrigTheory() {
           <h3 className="font-bold text-white mb-4">Key Identities</h3>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
             {['sin²x + cos²x = 1', 'sin(2x) = 2sin(x)cos(x)', 'cos(2x) = cos²x - sin²x', 'e^(ix) = cos(x) + i × sin(x)'].map(id => (
-              <div key={id} className="glass rounded-lg p-3 font-mono text-xs text-[#06B6D4]">{id}</div>
+              <div key={id} className="glass rounded-lg p-3 font-mono text-xs text-[var(--accent-cyan)]">{id}</div>
             ))}
           </div>
         </div>

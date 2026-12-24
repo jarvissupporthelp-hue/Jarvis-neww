@@ -168,6 +168,20 @@
 }
 
 .gamePanel {
+  /* The interactive games intentionally use a dark console in both app
+     themes. Local tokens keep shared fields and legacy cards dark too. */
+  --panel: #161f30;
+  --panel-raised: #202637;
+  --input: #101522;
+  --text: #f5f5fc;
+  --muted: #a6aec5;
+  --subtle: #909db6;
+  --stroke: #30364b;
+  --highlight: #282a4a;
+  --violet: #ae94ff;
+  --blue: #499bff;
+  --success-text: #8be3ba;
+  --success-surface: #18382f;
   padding: clamp(10px, 2vw, 22px);
   background: #111625;
   color: #f1f5f9;

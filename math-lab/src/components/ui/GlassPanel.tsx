@@ -10,7 +10,7 @@ interface Props {
   accentColor?: string;
 }
 
-export default function GlassPanel({ title, children, collapsible = true, defaultOpen = true, className = '', accentColor = '#3B82F6' }: Props) {
+export default function GlassPanel({ title, children, collapsible = true, defaultOpen = true, className = '', accentColor = 'var(--accent-blue)' }: Props) {
   const [open, setOpen] = useState(defaultOpen);
 
   return (

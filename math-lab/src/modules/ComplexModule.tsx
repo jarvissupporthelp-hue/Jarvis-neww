@@ -47,7 +47,7 @@ export default function ComplexModule() {
     const { cx: x0 } = worldToCanvas(0, 0, xMin, xMax, yMin, yMax, w, h);
     ctx.beginPath(); ctx.moveTo(0, y0); ctx.lineTo(w, y0); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(x0, 0); ctx.lineTo(x0, h); ctx.stroke();
-    ctx.fillStyle = 'rgba(139,156,192,0.6)'; ctx.font = '10px JetBrains Mono, monospace';
+    ctx.fillStyle = '#A6B8D7'; ctx.font = '10px JetBrains Mono, monospace';
     ctx.textAlign = 'center';
     ctx.fillText('Re', w - 18, y0 - 6);
     ctx.textAlign = 'left';
@@ -107,7 +107,7 @@ export default function ComplexModule() {
         const pp = worldToCanvas(pa, pb, xMin, xMax, yMin, yMax, w, h);
         drawArrow(ctx, x0, y0, pp.cx, pp.cy, '#EC4899', 2, true);
         ctx.save();
-        ctx.fillStyle = '#EC4899';
+        ctx.fillStyle = '#F9A4D4';
         ctx.font = '11px JetBrains Mono, monospace';
         ctx.fillText(`z^${pn}`, pp.cx + 8, pp.cy - 8);
         ctx.restore();
@@ -148,7 +148,7 @@ export default function ComplexModule() {
     ctx.fillText(`|z| = ${mag.toFixed(4)}`, 22, 32);
     ctx.fillText(`arg(z) = ${(arg * 180 / Math.PI).toFixed(2)}°`, 22, 50);
     ctx.fillText(`z* = ${a.toFixed(2)} - ${b.toFixed(2)}i`, 22, 68);
-    ctx.fillStyle = '#3B82F6'; ctx.font = '11px JetBrains Mono, monospace';
+    ctx.fillStyle = '#82B4FF'; ctx.font = '11px JetBrains Mono, monospace';
     ctx.fillText(`e^(i × ${(arg).toFixed(3)}) × ${mag.toFixed(3)}`, 22, 86);
     ctx.restore();
   }, [a, b, showPower, power, xMin, yMin, xMax, yMax]);
@@ -207,40 +207,40 @@ export default function ComplexModule() {
 
   return (
     <div className="flex flex-col h-full">
-      <TabBar tabs={TABS} active={tab} onChange={setTab} color="#EC4899" />
+      <TabBar tabs={TABS} active={tab} onChange={setTab} color="#F9A4D4" />
       {tab === 'theory' ? <ComplexTheory /> : (
         <div className="flex flex-1 flex-col lg:flex-row gap-4 min-h-0">
           <div className="flex-1 min-w-0 relative rounded-xl overflow-hidden" style={{ cursor: 'crosshair' }}>
             <canvas ref={canvasRef} className="w-full h-full" style={{ minHeight: 300 }} />
           </div>
           <div className="w-full lg:w-64 lg:overflow-y-auto flex flex-col gap-3 flex-shrink-0">
-            <GlassPanel title="Complex Number z" accentColor="#EC4899">
+            <GlassPanel title="Complex Number z" accentColor="#F9A4D4">
               <div className="text-xs text-[var(--text-muted)] mb-1">z = a + bi (drag on canvas)</div>
               <SliderRow label="Real part (a)" value={a} min={-4} max={4} step={0.05} onChange={setA} color="#3B82F6" />
               <SliderRow label="Imaginary (b)" value={b} min={-4} max={4} step={0.05} onChange={setB} color="#10B981" />
             </GlassPanel>
-            <GlassPanel title="Operations" accentColor="#3B82F6">
+            <GlassPanel title="Operations" accentColor="#82B4FF">
               <label className="flex items-center gap-2 text-xs text-[var(--text-secondary)] cursor-pointer">
                 <input type="checkbox" checked={showPower} onChange={e => setShowPower(e.target.checked)} />
                 Show z^n power
               </label>
               {showPower && <SliderRow label="Power n" value={power} min={-4} max={6} step={1} onChange={setPower} color="#EC4899" />}
             </GlassPanel>
-            <GlassPanel title="Legend" accentColor="#F59E0B">
+            <GlassPanel title="Legend" accentColor="#FFC46D">
               <div className="space-y-2 text-xs">
                 <div className="flex items-center gap-2"><div className="w-4 h-0.5 bg-[#3B82F6]" /><span className="text-[var(--text-muted)]">z vector</span></div>
                 <div className="flex items-center gap-2"><div className="w-4 h-0.5 bg-[#EC4899]" style={{ borderTop: '2px dashed #EC4899' }} /><span className="text-[var(--text-muted)]">z^n</span></div>
                 <div className="flex items-center gap-2"><div className="w-4 h-0.5 bg-[#10B981]" style={{ borderTop: '2px dashed #10B981' }} /><span className="text-[var(--text-muted)]">Conjugate z*</span></div>
               </div>
             </GlassPanel>
-            <GlassPanel title="Notable Points" accentColor="#10B981">
+            <GlassPanel title="Notable Points" accentColor="#76E7BD">
               {[
                 { a: 1, b: 0, label: '1 (identity)' },
                 { a: 0, b: 1, label: 'i (90°)' },
                 { a: -1, b: 0, label: '-1 (180°)' },
                 { a: Math.SQRT1_2, b: Math.SQRT1_2, label: 'e^(iπ/4)' },
               ].map(p => (
-                <button key={p.label} onClick={() => { setA(p.a); setB(p.b); }} className="text-left text-xs text-[var(--text-secondary)] hover:text-[#10B981] font-mono transition-colors py-0.5">
+                <button key={p.label} onClick={() => { setA(p.a); setB(p.b); }} className="text-left text-xs text-[var(--text-secondary)] hover:text-[var(--accent-green)] font-mono transition-colors py-0.5">
                   {p.label}
                 </button>
               ))}
@@ -275,12 +275,12 @@ function ComplexTheory() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="glass rounded-xl p-6">
           <h3 className="font-bold text-white mb-4">Complex Numbers</h3>
-          <div className="glass rounded-lg p-3 font-mono text-xs text-[#EC4899] mb-3">z = a + bi, where i² = -1</div>
+          <div className="glass rounded-lg p-3 font-mono text-xs text-[var(--accent-pink)] mb-3">z = a + bi, where i² = -1</div>
           <p className="text-sm text-[var(--text-secondary)]">Complex multiplication rotates and scales: z₁ × z₂ multiplies magnitudes and adds arguments.</p>
         </div>
         <div className="glass rounded-xl p-6">
           <h3 className="font-bold text-white mb-4">Euler's Formula</h3>
-          <div className="glass rounded-lg p-3 font-mono text-xs text-[#3B82F6] mb-3">e^(iθ) = cos(θ) + i × sin(θ)</div>
+          <div className="glass rounded-lg p-3 font-mono text-xs text-[var(--accent-blue)] mb-3">e^(iθ) = cos(θ) + i × sin(θ)</div>
           <p className="text-sm text-[var(--text-secondary)]">Every complex number can be written as r × e^(iθ) — a magnitude r at angle θ.</p>
         </div>
       </div>

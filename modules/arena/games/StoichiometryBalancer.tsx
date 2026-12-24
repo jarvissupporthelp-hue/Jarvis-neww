@@ -112,7 +112,7 @@ export const StoichiometryBalancer: React.FC<ActiveGameRenderProps> = ({
       <div className="bg-[#0B0F17] border border-slate-800 rounded-xl p-4 sm:p-6 flex flex-wrap items-center justify-center gap-3 sm:gap-4">
         {equation.reactants.map((term, i) => (
           <React.Fragment key={`r-${term.formula}`}>
-            {i > 0 && <span className="text-xl font-bold text-slate-500">+</span>}
+            {i > 0 && <span className="text-xl font-bold text-slate-300">+</span>}
             <div className="bg-slate-900 border border-slate-700 rounded-xl p-3 flex items-center gap-3">
               <div className="flex flex-col items-center gap-1">
                 <button
@@ -146,7 +146,7 @@ export const StoichiometryBalancer: React.FC<ActiveGameRenderProps> = ({
 
         {equation.products.map((term, i) => (
           <React.Fragment key={`p-${term.formula}`}>
-            {i > 0 && <span className="text-xl font-bold text-slate-500">+</span>}
+            {i > 0 && <span className="text-xl font-bold text-slate-300">+</span>}
             <div className="bg-slate-900 border border-slate-700 rounded-xl p-3 flex items-center gap-3">
               <div className="flex flex-col items-center gap-1">
                 <button

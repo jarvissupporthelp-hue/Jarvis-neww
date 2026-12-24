@@ -71,7 +71,7 @@ export default function VectorsModule() {
       const midAngle = (angleA + angleB) / 2;
       const tx = origin.cx + (arcR + 14) * Math.cos(-midAngle);
       const ty = origin.cy + (arcR + 14) * Math.sin(-midAngle);
-      ctx.fillStyle = '#F59E0B';
+      ctx.fillStyle = '#FFC46D';
       ctx.font = '11px JetBrains Mono, monospace';
       ctx.textAlign = 'center';
       ctx.fillText(`${angle.toFixed(1)}°`, tx, ty);
@@ -181,47 +181,47 @@ export default function VectorsModule() {
 
   return (
     <div className="flex flex-col h-full">
-      <TabBar tabs={TABS} active={tab} onChange={setTab} color="#F59E0B" />
+      <TabBar tabs={TABS} active={tab} onChange={setTab} color="#FFC46D" />
       {tab === 'theory' ? <VectorTheory /> : (
         <div className="flex flex-1 flex-col lg:flex-row gap-4 min-h-0">
           <div className="flex-1 min-w-0 relative rounded-xl overflow-hidden" style={{ cursor: 'crosshair' }}>
             <canvas ref={canvasRef} className="w-full h-full" style={{ minHeight: 300 }} />
           </div>
           <div className="w-full lg:w-64 lg:overflow-y-auto flex flex-col gap-3 flex-shrink-0">
-            <GlassPanel title="Vector A" accentColor="#3B82F6">
+            <GlassPanel title="Vector A" accentColor="#82B4FF">
               <div className="text-xs text-[var(--text-muted)]">Drag the arrow head on canvas, or:</div>
               <div className="flex gap-2">
                 <div className="flex-1"><label className="text-xs text-[var(--text-muted)]">x</label><input type="number" step={0.1} value={vA.x.toFixed(2)} onChange={e => setVA(v => ({ ...v, x: parseFloat(e.target.value) || 0 }))} className="w-full mt-1" /></div>
                 <div className="flex-1"><label className="text-xs text-[var(--text-muted)]">y</label><input type="number" step={0.1} value={vA.y.toFixed(2)} onChange={e => setVA(v => ({ ...v, y: parseFloat(e.target.value) || 0 }))} className="w-full mt-1" /></div>
               </div>
-              <div className="text-xs text-[var(--text-muted)]">|A| = <span className="text-[#3B82F6] font-mono">{magA.toFixed(4)}</span></div>
+              <div className="text-xs text-[var(--text-muted)]">|A| = <span className="text-[var(--accent-blue)] font-mono">{magA.toFixed(4)}</span></div>
             </GlassPanel>
 
-            <GlassPanel title="Vector B" accentColor="#10B981">
+            <GlassPanel title="Vector B" accentColor="#76E7BD">
               <div className="flex gap-2">
                 <div className="flex-1"><label className="text-xs text-[var(--text-muted)]">x</label><input type="number" step={0.1} value={vB.x.toFixed(2)} onChange={e => setVB(v => ({ ...v, x: parseFloat(e.target.value) || 0 }))} className="w-full mt-1" /></div>
                 <div className="flex-1"><label className="text-xs text-[var(--text-muted)]">y</label><input type="number" step={0.1} value={vB.y.toFixed(2)} onChange={e => setVB(v => ({ ...v, y: parseFloat(e.target.value) || 0 }))} className="w-full mt-1" /></div>
               </div>
-              <div className="text-xs text-[var(--text-muted)]">|B| = <span className="text-[#10B981] font-mono">{magB.toFixed(4)}</span></div>
+              <div className="text-xs text-[var(--text-muted)]">|B| = <span className="text-[var(--accent-green)] font-mono">{magB.toFixed(4)}</span></div>
             </GlassPanel>
 
-            <GlassPanel title="Operations" accentColor="#F59E0B">
+            <GlassPanel title="Operations" accentColor="#FFC46D">
               <div className="space-y-2 text-sm">
                 <div className="glass rounded-lg p-3">
                   <div className="text-xs text-[var(--text-muted)] mb-1">Dot Product ⟨A, B⟩</div>
-                  <div className="font-mono text-[#F59E0B] text-sm">{dot.toFixed(4)}</div>
+                  <div className="font-mono text-[var(--accent-amber)] text-sm">{dot.toFixed(4)}</div>
                 </div>
                 <div className="glass rounded-lg p-3">
                   <div className="text-xs text-[var(--text-muted)] mb-1">Cross Product |A×B|</div>
-                  <div className="font-mono text-[#EC4899] text-sm">{Math.abs(crossZ).toFixed(4)}</div>
+                  <div className="font-mono text-[var(--accent-pink)] text-sm">{Math.abs(crossZ).toFixed(4)}</div>
                 </div>
                 <div className="glass rounded-lg p-3">
                   <div className="text-xs text-[var(--text-muted)] mb-1">Angle θ</div>
-                  <div className="font-mono text-[#06B6D4] text-sm">{angle.toFixed(2)}°</div>
+                  <div className="font-mono text-[var(--accent-cyan)] text-sm">{angle.toFixed(2)}°</div>
                 </div>
                 <div className="glass rounded-lg p-3">
                   <div className="text-xs text-[var(--text-muted)] mb-1">A + B</div>
-                  <div className="font-mono text-[#F59E0B] text-xs">({(vA.x+vB.x).toFixed(2)}, {(vA.y+vB.y).toFixed(2)})</div>
+                  <div className="font-mono text-[var(--accent-amber)] text-xs">({(vA.x+vB.x).toFixed(2)}, {(vA.y+vB.y).toFixed(2)})</div>
                 </div>
               </div>
             </GlassPanel>
@@ -264,12 +264,12 @@ function VectorTheory() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="glass rounded-xl p-6">
           <h3 className="font-bold text-white mb-4">Dot Product</h3>
-          <div className="glass rounded-lg p-3 font-mono text-xs text-[#3B82F6] mb-3">⟨A, B⟩ = |A||B|cos(θ)</div>
+          <div className="glass rounded-lg p-3 font-mono text-xs text-[var(--accent-blue)] mb-3">⟨A, B⟩ = |A||B|cos(θ)</div>
           <p className="text-sm text-[var(--text-secondary)]">Measures how much two vectors point in the same direction. Zero when perpendicular.</p>
         </div>
         <div className="glass rounded-xl p-6">
           <h3 className="font-bold text-white mb-4">Cross Product (2D)</h3>
-          <div className="glass rounded-lg p-3 font-mono text-xs text-[#10B981] mb-3">|A×B| = |A||B|sin(θ)</div>
+          <div className="glass rounded-lg p-3 font-mono text-xs text-[var(--accent-green)] mb-3">|A×B| = |A||B|sin(θ)</div>
           <p className="text-sm text-[var(--text-secondary)]">The magnitude equals the area of the parallelogram spanned by A and B.</p>
         </div>
       </div>

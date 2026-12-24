@@ -31,10 +31,10 @@ html[data-theme="light"] {
   --input: #ffffff;
   --text: #191e31;
   --muted: #5c6479;
-  --subtle: #66708a;
+  --subtle: #59637e;
   --stroke: #e2e5f0;
   --violet: #6949db;
-  --blue: #1c71d8;
+  --blue: #185eb4;
   --highlight: #ede9ff;
   --shadow: rgba(22, 24, 75, .065);
   --success-text: #205e43;
@@ -73,14 +73,18 @@ html:not([data-theme="light"]) .jarvis-app .bg-slate-100 { background-color: var
 .jarvis-app :is(label,legend) { color: var(--muted); font-weight: 500; }
 .jarvis-app :is(input[type="checkbox"], input[type="radio"]) { accent-color: var(--violet); }
 .jarvis-app :is(section.rounded-xl,section.rounded-lg,div.rounded-xl.border,div.rounded-lg.border) {
-  background-color: var(--panel);
   border-color: var(--stroke) !important;
   box-shadow: 0 8px 30px -22px var(--shadow);
+}
+/* Default unfurnished cards to the current panel, but never replace an
+   explicitly designed background (including the permanently dark Arena). */
+.jarvis-app :is(section.rounded-xl,section.rounded-lg,div.rounded-xl.border,div.rounded-lg.border):where(:not([class*="bg-"],.jarvis-theme-surface,.jarvis-theme-selected,.jarvis-status-success,.jarvis-status-danger,.jarvis-status-warning)) {
+  background-color: var(--panel);
 }
 .jarvis-app a.underline, .jarvis-app button.underline { color: var(--violet); text-underline-offset: 4px; }
 .jarvis-app a.underline:hover, .jarvis-app button.underline:hover { color: var(--blue); }
 .jarvis-app .jarvis-primary-button {
-  background: linear-gradient(115deg,#7850ee,#347ff5) !important;
+  background: linear-gradient(115deg,#6b43c9,#245ac8) !important;
   border: 1px solid rgba(164,153,255,.25);
   color: white !important;
   box-shadow: 0 7px 18px -10px #6c4cff90;
@@ -115,7 +119,7 @@ html:not([data-theme="light"]) .jarvis-app .bg-slate-100 { background-color: var
 .jarvis-theme-selector { display: flex; gap: 3px; align-items: center; padding: 4px; border: 1px solid var(--stroke); background: var(--panel); border-radius: 11px; }
 .jarvis-theme-selector button { border-radius: 8px; display: inline-flex; justify-content: center; align-items: center; gap: 6px; padding: 6px 9px; min-height: 32px; color: var(--muted); border: 0; background: transparent; font-size: 11px; font-weight: 650; }
 .jarvis-theme-selector button[aria-pressed="true"] { color: var(--text); background: var(--panel-raised); box-shadow: 0 1px 5px #00000019; }
-.jarvis-header-signin { display: inline-flex; gap: 8px; align-items: center; justify-content: center; border-radius: 10px; min-height: 37px; padding: 7px 14px; background: linear-gradient(110deg,#7046ef,#387df5); text-decoration: none; color: white; font-weight: 650; font-size: 13px; }
+.jarvis-header-signin { display: inline-flex; gap: 8px; align-items: center; justify-content: center; border-radius: 10px; min-height: 37px; padding: 7px 14px; background: linear-gradient(110deg,#6b43c9,#245ac8); text-decoration: none; color: white; font-weight: 650; font-size: 13px; }
 .jarvis-profile-chip { border-radius: 50%; width: 34px; height: 34px; background: linear-gradient(140deg,#4b368b,#2e5295); display: grid; place-items: center; color: white; font-size: 12px; font-weight: 700; border: 1px solid #7c68e4; }
 .jarvis-shell-body { display: flex; align-items: stretch; min-height: calc(100dvh - 72px); }
 .jarvis-sidebar { flex: 0 0 238px; width: 238px; background: var(--sidebar); border-right: 1px solid var(--stroke); height: calc(100dvh - 72px); position: sticky; top: 72px; display: flex; flex-direction: column; justify-content: space-between; padding: 28px 14px 16px; overflow-y: auto; }
@@ -442,7 +446,7 @@ html[data-theme="light"] .jarvis-app [role="alert"] { color: #9a1c35; background
   font-size:12px; line-height:1.35; font-weight:720; text-decoration:none; cursor:pointer;
   transition:transform .16s ease,background .16s ease,border-color .16s ease,filter .16s ease;
 }
-.ui-action-primary { color:#fff !important; background:linear-gradient(110deg,#794bea 0%,#3c80f6 100%) !important; border:1px solid #846ef95c; box-shadow:0 8px 22px -14px #714bfa; }
+.ui-action-primary { color:#fff !important; background:linear-gradient(110deg,#6b43c9 0%,#245ac8 100%) !important; border:1px solid #846ef95c; box-shadow:0 8px 22px -14px #714bfa; }
 .ui-action-primary:hover:not(:disabled) { filter:brightness(1.13); transform:translateY(-1px); }
 .ui-action-secondary { color:var(--text) !important; background:var(--panel-raised); border:1px solid var(--stroke); }
 .ui-action-secondary:hover:not(:disabled) { background:var(--highlight); border-color:var(--violet); }
@@ -471,9 +475,8 @@ html[data-theme="light"] .jarvis-app [role="alert"] { color: #9a1c35; background
 .ui-metric-icon { display:grid; place-items:center; width:42px; height:42px; border-radius:11px; color:var(--violet); background:var(--highlight); }
 .ui-overview-metric[data-tone="blue"] .ui-metric-icon { color:var(--blue); background:color-mix(in srgb,var(--blue) 14%,var(--panel)); }
 .ui-overview-metric[data-tone="amber"] .ui-metric-icon { color:#f0bd70; background:#f0bd701a; }
-.ui-overview-metric[data-tone="green"] .ui-metric-icon { color:#62d4a8; background:#62d4a81a; }
+.ui-overview-metric[data-tone="green"] .ui-metric-icon { color:var(--success-text); background:var(--success-surface); }
 html[data-theme="light"] .ui-overview-metric[data-tone="amber"] .ui-metric-icon { color:#8a5007; background:#fff1da; }
-html[data-theme="light"] .ui-overview-metric[data-tone="green"] .ui-metric-icon { color:#136b4b; background:#def5ea; }
 .ui-metric-copy { display:grid; align-content:start; gap:4px; min-width:0; overflow-wrap:anywhere; }
 .ui-metric-copy > span { color:var(--muted); font-size:13px; font-weight:600; line-height:1.35; }
 .ui-metric-copy > strong { font-size:30px; line-height:1.12; font-weight:790; letter-spacing:-.045em; color:var(--text); margin:2px 0; font-variant-numeric:tabular-nums; }
@@ -627,7 +630,7 @@ html[data-theme="light"] .ui-task-tag.is-overdue { color:#a64037; }
 .ui-agenda-entry-main { display:grid; align-content:start; gap:6px; min-width:0; }
 .ui-agenda-kind { color:var(--violet); text-transform:uppercase; font-size:10px; font-weight:770; letter-spacing:.1em; }
 .ui-agenda-entry[data-kind="assignment"] .ui-agenda-kind { color:var(--warning-text); }
-.ui-agenda-entry[data-kind="study"] .ui-agenda-kind { color:#699efa; }
+.ui-agenda-entry[data-kind="study"] .ui-agenda-kind { color:var(--blue); }
 .ui-agenda-entry[data-kind="personal"] .ui-agenda-kind { color:var(--success-text); }
 .ui-agenda-entry-main > strong, .ui-agenda-entry-main summary { font-size:13px; font-weight:760; color:var(--text); overflow-wrap:anywhere; }
 .ui-agenda-entry-main summary { cursor:pointer; }

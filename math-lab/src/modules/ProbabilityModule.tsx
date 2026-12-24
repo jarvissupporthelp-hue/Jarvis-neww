@@ -92,7 +92,7 @@ export default function ProbabilityModule() {
     for (let i = 0; i <= 5; i++) {
       const y = margin.top + ph - (i / 5) * ph;
       ctx.beginPath(); ctx.moveTo(margin.left, y); ctx.lineTo(margin.left + pw, y); ctx.stroke();
-      ctx.fillStyle = 'rgba(139,156,192,0.5)'; ctx.font = '10px JetBrains Mono, monospace';
+      ctx.fillStyle = '#A6B8D7'; ctx.font = '10px JetBrains Mono, monospace';
       ctx.textAlign = 'right';
       ctx.fillText(`${Math.round(maxBin * i / 5)}`, margin.left - 5, y + 4);
     }
@@ -144,7 +144,7 @@ export default function ProbabilityModule() {
     ctx.save();
     ctx.strokeStyle = 'rgba(255,255,255,0.2)'; ctx.lineWidth = 1.5;
     ctx.beginPath(); ctx.moveTo(margin.left, margin.top + ph); ctx.lineTo(margin.left + pw, margin.top + ph); ctx.stroke();
-    ctx.fillStyle = 'rgba(139,156,192,0.6)'; ctx.font = '10px JetBrains Mono, monospace'; ctx.textAlign = 'center';
+    ctx.fillStyle = '#A6B8D7'; ctx.font = '10px JetBrains Mono, monospace'; ctx.textAlign = 'center';
     for (let i = 0; i <= 5; i++) {
       const x = xMin + (i / 5) * (xMax - xMin);
       const px = margin.left + (i / 5) * pw;
@@ -236,21 +236,21 @@ export default function ProbabilityModule() {
 
   return (
     <div className="flex flex-col h-full">
-      <TabBar tabs={TABS} active={tab} onChange={setTab} color="#14B8A6" />
+      <TabBar tabs={TABS} active={tab} onChange={setTab} color="#63DFCF" />
       {tab === 'theory' ? <ProbTheory /> : (
         <div className="flex flex-1 flex-col lg:flex-row gap-4 min-h-0">
           <div className="flex-1 min-w-0 relative rounded-xl overflow-hidden">
             <canvas ref={canvasRef} className="w-full h-full" style={{ minHeight: 300 }} />
           </div>
           <div className="w-full lg:w-64 lg:overflow-y-auto flex flex-col gap-3 flex-shrink-0">
-            <GlassPanel title="Distribution" accentColor="#14B8A6">
+            <GlassPanel title="Distribution" accentColor="#63DFCF">
               <div className="grid grid-cols-2 gap-2">
                 {(['normal', 'uniform', 'poisson', 'exponential'] as DistType[]).map(d => (
                   <button key={d} onClick={() => setDist(d)}
                     className="py-2 rounded-lg text-xs font-medium capitalize transition-all"
                     style={{
                       background: dist === d ? '#14B8A620' : 'rgba(255,255,255,0.05)',
-                      color: dist === d ? '#14B8A6' : 'var(--text-secondary)',
+                      color: dist === d ? '#63DFCF' : 'var(--text-secondary)',
                       border: dist === d ? '1px solid #14B8A640' : '1px solid transparent',
                     }}>
                     {d}
@@ -260,27 +260,27 @@ export default function ProbabilityModule() {
             </GlassPanel>
 
             {dist === 'normal' && (
-              <GlassPanel title="Parameters" accentColor="#3B82F6">
+              <GlassPanel title="Parameters" accentColor="#82B4FF">
                 <SliderRow label="Mean (μ)" value={mu} min={-3} max={3} step={0.1} onChange={setMu} color="#3B82F6" />
                 <SliderRow label="Std Dev (σ)" value={sigma} min={0.1} max={3} step={0.1} onChange={setSigma} color="#10B981" />
               </GlassPanel>
             )}
 
             {(dist === 'poisson' || dist === 'exponential') && (
-              <GlassPanel title="Parameters" accentColor="#F59E0B">
+              <GlassPanel title="Parameters" accentColor="#FFC46D">
                 <SliderRow label="Lambda (λ)" value={lambda} min={0.5} max={10} step={0.5} onChange={setLambda} color="#F59E0B" />
               </GlassPanel>
             )}
 
-            <GlassPanel title="Simulation" accentColor="#10B981">
+            <GlassPanel title="Simulation" accentColor="#76E7BD">
               <SliderRow label={`Samples (n=${n})`} value={n} min={50} max={5000} step={50} onChange={setN} color="#10B981" />
               <div className="flex gap-2">
-                <button onClick={generate} className="flex-1 py-2 rounded-lg text-xs font-medium bg-[#3B82F620] text-[#3B82F6] hover:bg-[#3B82F630] transition-colors">
+                <button onClick={generate} className="flex-1 py-2 rounded-lg text-xs font-medium bg-[#3B82F620] text-[var(--accent-blue)] hover:bg-[#3B82F630] transition-colors">
                   Generate
                 </button>
                 <button onClick={startStream}
                   className="flex-1 py-2 rounded-lg text-xs font-medium transition-all"
-                  style={{ background: running ? 'rgba(239,68,68,0.15)' : 'rgba(16,185,129,0.15)', color: running ? '#EF4444' : '#10B981' }}>
+                  style={{ background: running ? 'rgba(239,68,68,0.15)' : 'rgba(16,185,129,0.15)', color: running ? '#FF9B9B' : '#76E7BD' }}>
                   {running ? 'Stop' : 'Stream'}
                 </button>
               </div>
@@ -298,7 +298,7 @@ function ProbTheory() {
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="glass rounded-xl p-6">
           <h3 className="font-bold text-white mb-4">Normal Distribution</h3>
-          <div className="glass rounded-lg p-3 font-mono text-xs text-[#14B8A6] mb-3">f(x) = (1/σ√(2π)) × e^(-½((x-μ)/σ)²)</div>
+          <div className="glass rounded-lg p-3 font-mono text-xs text-[var(--accent-teal)] mb-3">f(x) = (1/σ√(2π)) × e^(-½((x-μ)/σ)²)</div>
           <p className="text-sm text-[var(--text-secondary)]">Bell-shaped curve. ~68% of values within ±1σ, ~95% within ±2σ, ~99.7% within ±3σ.</p>
         </div>
         <div className="glass rounded-xl p-6">
