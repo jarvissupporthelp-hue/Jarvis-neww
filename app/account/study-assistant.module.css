@@ -6,6 +6,9 @@
   max-width: none;
   max-height: none;
   padding: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .panel:modal {
   position: fixed;
@@ -19,7 +22,7 @@
 :global(body):has(.panel:modal) { overflow: hidden; }
 .panel:modal > * { padding-inline: max(1rem, calc((100% - 54rem) / 2)); }
 .panel > details[open] { max-height: 34dvh; overflow-y: auto; }
-.panel :global(.jarvis-chat-history) { overscroll-behavior: contain; }
+.panel :global(.jarvis-chat-history) { min-block-size: 8rem; overscroll-behavior: contain; }
 .panel :global(.jarvis-chat-history) > li { max-width: 54rem; margin-inline: auto; }
 .expand {
   display: inline-flex;

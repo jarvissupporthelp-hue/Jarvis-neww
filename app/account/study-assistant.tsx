@@ -323,7 +323,7 @@ export function StudyAssistant({ offeringId, initialPdfMode = false }: { offerin
         <summary className="cursor-pointer font-semibold">{translate("Conversations, usage & memory")}</summary>
         <div className="mt-4 max-h-[60dvh] overflow-y-auto">{navigation}</div>
       </details>
-      <dialog open ref={panel} aria-label="Study conversation" onCancel={event => { event.preventDefault(); setPanelExpanded(false); }} className={styles.panel + " jarvis-chat-panel flex h-[min(78dvh,820px)] min-h-[540px] min-w-0 flex-col overflow-hidden rounded-2xl border border-[var(--stroke)] bg-[var(--panel)] shadow-[0_18px_45px_rgba(30,51,40,0.08)] lg:h-full lg:min-h-0"}>
+      <dialog open ref={panel} aria-label="Study conversation" onCancel={event => { event.preventDefault(); setPanelExpanded(false); }} className={styles.panel + " jarvis-chat-panel flex h-[min(78dvh,820px)] min-h-[540px] min-w-0 flex-col rounded-2xl border border-[var(--stroke)] bg-[var(--panel)] shadow-[0_18px_45px_rgba(30,51,40,0.08)] lg:h-full lg:min-h-0"}>
         <header className="jarvis-chat-header flex shrink-0 items-center justify-between gap-3 border-b border-[var(--stroke)] bg-[var(--panel)] px-4 py-3 sm:px-6">
           <div className="min-w-0">
             <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--violet)]"><span className="size-2 rounded-full bg-[var(--violet)]" /> JARVIS AI</p>

@@ -103,7 +103,7 @@ export function AvatarPicker({ avatar, language, onSave }: {
             className="rounded-lg border border-[var(--stroke)] px-3 py-2 text-sm aria-pressed:border-[var(--violet)] aria-pressed:bg-[var(--highlight)]"
             onClick={() => { setGroupIndex(index); gallery.current?.scrollTo(0, 0); }}>{label[languageIndex[language]]}</button>)}
         </div>
-        <div ref={gallery} className="overflow-y-auto overscroll-contain px-4 pb-4 sm:px-6">
+        <div ref={gallery} className="jarvis-avatar-gallery overflow-y-auto overscroll-contain px-4 pb-4 sm:px-6">
           <div className="jarvis-avatar-grid" role="group" aria-label={group.label[languageIndex[language]]}>
             {group.icons.split(" ").map(icon => <button type="button" key={icon} disabled={pending} aria-pressed={draft === icon}
               onClick={() => setDraft(icon)} className="jarvis-avatar-option">

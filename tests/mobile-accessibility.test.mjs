@@ -40,3 +40,12 @@ test("wide tables, code samples and circuit diagrams are named keyboard-scrollab
   for(const key of ["grade table","timetable","code example","truth table","circuit diagram"])
     assert.match(translations,new RegExp('"Scrollable '+key+'"\\s*:\\s*\\["[^"]+", "[^"]+", "[^"]+"\\]'));
 });
+
+test("short dialogs keep the conversation, composer and avatar controls scrollable", () => {
+  const panel = read("app/account/study-assistant.module.css");
+  assert.match(panel, /\.panel\s*\{[^}]*overflow-y: auto/);
+  assert.match(panel, /\.panel :global\(\.jarvis-chat-history\)\s*\{[^}]*min-block-size: 8rem/);
+  assert.doesNotMatch(read("app/account/study-assistant.tsx").match(/<dialog[^>]*>/)?.[0] ?? "", /overflow-hidden/);
+  assert.match(css, /@media \(max-height: 480px\)\s*\{\s*\.jarvis-avatar-dialog\s*\{[^}]*overflow-y: auto/);
+  assert.match(css, /\.jarvis-avatar-gallery\s*\{[^}]*max-height: max\(7rem, 42dvh\)/);
+});
