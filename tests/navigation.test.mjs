@@ -83,10 +83,33 @@ test("UFAR menus distinguish personal tasks, teaching and administration", () =>
   assert.ok(lecturers.includes("/lecturer"));
   assert.ok(lecturers.includes("/resources"));
   assert.ok(!lecturers.includes("/account/tasks"));
-  for (const key of ["users", "group", "semester", "course", "offering", "timetable", "audit"]) {
+  for (const key of ["users", "group", "course", "offering", "timetable", "audit"]) {
     assert.ok(admins.includes("/account/admin/" + key));
   }
   assert.ok(!admins.includes("/academics/assignments"));
   const portal = readFileSync(new URL("../modules/academics/portal.tsx", import.meta.url), "utf8");
   assert.ok(!portal.includes("/academics/demo/"));
+});
+
+test("the mobile drawer is a labelled modal with a close control and an inert background", () => {
+  assert.match(shell, /role=\{drawerOpen \? "dialog" : undefined\}/);
+  assert.match(shell, /aria-modal=\{drawerOpen \? true : undefined\}/);
+  assert.match(shell, /aria-labelledby="jarvis-workspace-heading"/);
+  assert.match(shell, /className="jarvis-topbar" inert=\{drawerOpen\}/);
+  assert.match(shell, /id="jarvis-main-content" inert=\{drawerOpen\}/);
+  assert.match(shell, /className="jarvis-drawer-close" aria-label=\{tr\("Close navigation"\)\}/);
+  assert.match(shell, /document.body.style.overflow = previousOverflow/);
+  assert.match(shell, /!element.closest\("\[inert\]"\)/);
+  assert.match(shell, /dismissDrawer\("main"\)/);
+});
+
+
+test("semesters are fixed reference data, not an administrative editing section", () => {
+  assert.ok(!links("adminNav").includes("/account/admin/semester"));
+  const dashboard = readFileSync(new URL("../app/account/account-form.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(dashboard, /\["semester", "Semesters"\]/);
+  const admin = readFileSync(new URL("../app/account/admin-workspace.tsx", import.meta.url), "utf8");
+  assert.doesNotMatch(admin, /section === "semester"/);
+  assert.match(admin, /name="semesterId"/);
+  assert.match(admin, /Semesters are fixed for all faculties/);
 });

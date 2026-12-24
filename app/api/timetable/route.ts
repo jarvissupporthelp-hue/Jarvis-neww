@@ -1,5 +1,6 @@
-import { createClient } from "@supabase/supabase-js";
+import { createStudyClient } from "@/lib/study-context";
 import { authorize } from "@/lib/authorization";
+import { isTimetablePayload } from "@/lib/workspace-payloads";
 
 function reply(body: unknown, status = 200) {
   return Response.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
@@ -12,20 +13,18 @@ async function gate(request: Request, roles: readonly ("student" | "lecturer" | 
 }
 
 async function run(request: Request, action: string, data: object) {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  const token = request.headers.get("authorization");
-  if (!url || !key || !token) return reply({ error: "Timetable service unavailable." }, 503);
-
-  const supabase = createClient(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false },
-    global: { headers: { Authorization: token } },
-  });
+  const authorization = request.headers.get("authorization");
+  const supabase = authorization && createStudyClient(authorization);
+  if (!supabase) return reply({ error: "Timetable service unavailable." }, 503);
 
   const result = await supabase.rpc("timetable", { p_action: action, p_data: data });
-  if (!result.error) return reply(result.data);
+  if (!result.error) {
+    const valid = action === "list" ? isTimetablePayload(result.data) : result.data && typeof result.data.id === "string";
+    return valid ? reply(result.data) : reply({ error: "Could not confirm the timetable result. Refresh before retrying." }, 503);
+  }
 
-  const { code, message } = result.error;
+  const { code = "", message } = result.error;
+  if (!code && action !== "list") return reply({ error: "Could not confirm the timetable change. Refresh before retrying." }, 503);
   if (code === "23P01") return reply({ error: message }, 409);
   if (code === "42501") return reply({ error: "Authorized JARVIS access required." }, 403);
   if (code === "P0002") return reply({ error: "Lesson no longer exists." }, 404);

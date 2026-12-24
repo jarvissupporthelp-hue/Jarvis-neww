@@ -25,13 +25,12 @@ type Workspace = {
   audit: { id: string; actor_id: string; action: string; resource_id: string; created_at: string }[];
 };
 
-export type AdminSection = "users" | "group" | "semester" | "course" | "offering" | "timetable" | "audit";
+export type AdminSection = "users" | "group" | "course" | "offering" | "timetable" | "audit";
 type Section = AdminSection;
 
 const adminSections: { id: Section; title: string }[] = [
   { id: "users", title: "People & access" },
   { id: "group", title: "Groups" },
-  { id: "semester", title: "Semesters" },
   { id: "course", title: "Courses" },
   { id: "offering", title: "Offerings" },
   { id: "timetable", title: "Timetable" },
@@ -148,10 +147,9 @@ export function AdminWorkspace({ getToken, section = "users", locale = "en" }: {
     {message && <button className="jarvis-secondary-button" type="button" onClick={() => { setMessage(""); setLoadAttempt((n) => n + 1); }}><UiText value="Try again"/></button>}
   </div>;
 
-  const records = section === "group" ? data.groups : section === "semester" ? data.semesters : data.courses;
+  const records = section === "group" ? data.groups : data.courses;
   const record = records.find((item) => item.id === selected);
   const group = data.groups.find((item) => item.id === selected);
-  const semester = data.semesters.find((item) => item.id === selected);
   const user = data.users.find((item) => item.id === selected);
   const users = data.users.map((item) => ({
     id: item.id, name: `${item.display_name} · ${item.email} · ${item.role} · ${item.status}`,
@@ -306,7 +304,7 @@ export function AdminWorkspace({ getToken, section = "users", locale = "en" }: {
             </div>
           </div>
         )}
-        {(section === "group" || section === "semester" || section === "course") && (
+        {(section === "group" || section === "course") && (
           <>
             <label className="block">Record<select className={field} value={selected} onChange={(event) => setSelected(event.target.value)}>
               <option value="">Create new</option>
@@ -323,12 +321,6 @@ export function AdminWorkspace({ getToken, section = "users", locale = "en" }: {
                   <label className="block">Academic year<input className={field} name="year" type="number" min={1} max={32767} defaultValue={group?.academic_year} required /></label>
                 </>
               )}
-              {section === "semester" && (
-                <>
-                  <label className="block">Start date<input className={field} name="start" type="date" defaultValue={semester?.starts_on} required /></label>
-                  <label className="block">End date<input className={field} name="end" type="date" defaultValue={semester?.ends_on} required /></label>
-                </>
-              )}
               <button className={button}><UiText value={"Save"}/> {section}</button>
             </form>
           </>
@@ -338,7 +330,9 @@ export function AdminWorkspace({ getToken, section = "users", locale = "en" }: {
             <form onSubmit={save} className="space-y-2">
               <input type="hidden" name="action" value="offering" />
               <Select name="courseId" label="Course" options={data.courses} />
-              <Select name="semesterId" label="Semester" options={data.semesters} />
+              <Select name="semesterId" label={locale === "hy" ? "Կիսամյակ" : "Semester"}
+                options={data.semesters.map(term => ({ id: term.id, name: `${term.name} (${term.starts_on} – ${term.ends_on})` }))} />
+              <p className="jarvis-muted text-sm">{locale === "hy" ? "Կիսամյակները միասնական են բոլոր ֆակուլտետների համար և չեն խմբագրվում այստեղ։" : "Semesters are fixed for all faculties and cannot be edited here."}</p>
               <Select name="groupId" label="Group" options={data.groups} />
               <button className={button}>Create offering</button>
             </form>

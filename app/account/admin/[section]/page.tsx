@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { AccountScreen } from "../../account-screen";
 import type { AdminSection } from "../../admin-workspace";
 
-const sections: readonly AdminSection[] = ["users", "group", "semester", "course", "offering", "timetable", "audit"];
+const sections: readonly AdminSection[] = ["users", "group", "course", "offering", "timetable", "audit"];
 
 export default async function AdminSectionPage({ params, searchParams }: PageProps<"/account/admin/[section]">) {
   const { section } = await params;

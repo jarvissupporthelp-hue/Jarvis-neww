@@ -237,9 +237,13 @@ html[data-theme="light"] .jarvis-app [role="alert"] { color: #9a1c35; background
   .jarvis-shell-body { min-height: calc(100dvh - 64px); }
   .jarvis-main-area, .jarvis-main-area.has-sidebar { width: 100%; padding: 23px 16px 55px; }
   .jarvis-topbar-start { gap: 10px; }
-  .jarvis-sidebar { position: fixed; left: 0; top: 64px; bottom: 0; z-index: 45; height: calc(100dvh - 64px); width: min(275px,85vw); visibility: hidden; pointer-events: none; overscroll-behavior: contain; box-shadow: 20px 0 70px #00000033; }
+  .jarvis-sidebar { position: fixed; left: 0; top: 0; bottom: 0; z-index: 45; height: 100dvh; width: min(300px,85vw); padding-top: max(16px, env(safe-area-inset-top)); padding-bottom: max(16px, env(safe-area-inset-bottom)); visibility: hidden; pointer-events: none; overscroll-behavior: contain; box-shadow: 20px 0 70px #00000033; }
   .jarvis-sidebar.is-open { visibility: visible; pointer-events: auto; }
-  .jarvis-drawer-overlay { display: block; position: fixed; inset: 64px 0 0 0; z-index: 40; background: #080a13a8; opacity:0; visibility:hidden; pointer-events:none; transition:opacity .22s ease, visibility 0s .22s; }
+  .jarvis-sidebar-heading-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; }
+  .jarvis-sidebar-heading-row .nav-sidebar-heading { margin: 0 0 0 10px; }
+  .jarvis-drawer-close { display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; border: 1px solid var(--stroke); border-radius: 11px; background: var(--panel); color: var(--text); }
+  .jarvis-drawer-close:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .jarvis-drawer-overlay { display: block; position: fixed; inset: 0; z-index: 40; background: #080a13a8; opacity:0; visibility:hidden; pointer-events:none; transition:opacity .22s ease, visibility 0s .22s; }
   .jarvis-admin-hero { padding: 21px 18px; }
   .jarvis-admin-hero-badge { display: none; }
   .jarvis-landing-hero { grid-template-columns: 1fr; }

@@ -154,9 +154,21 @@ export async function POST(request: Request) {
     const provider = resolveProviderAccess(request);
     if ("error" in provider) return reply({ error: `${provider.error} Your draft is still here.` }, 503);
 
-    const history = await supabase.from("study_turns").select("prompt,answer")
-      .eq("conversation_id", conversationId).order("created_at", { ascending: false })
-      .order("id", { ascending: false }).limit(8);
+    // Check exhausted quota before retrieval and the paid model call. Read the
+    // quota alongside history so normal requests do not add a serial round trip.
+    // The atomic reservation below remains authoritative for concurrent requests.
+    const [usage, history] = await Promise.all([
+      supabase.rpc("get_chat_usage"),
+      supabase.from("study_turns").select("prompt,answer")
+        .eq("conversation_id", conversationId).order("created_at", { ascending: false })
+        .order("id", { ascending: false }).limit(8),
+    ]);
+    if (usage.error?.code === "42501") return reply({ error: "Active student access required." }, 403);
+    const remaining = usage.data?.remaining;
+    if (usage.error || typeof remaining !== "number" || !Number.isInteger(remaining) || remaining < 0) {
+      return reply({ error: "The study assistant is unavailable. Your draft is still here." }, 503);
+    }
+    if (remaining === 0) return reply({ error: "You reached your daily AI message limit. Try again after midnight UTC." }, 429);
     if (history.error) return reply({ error: "Could not load chat history. Your draft is still here." }, 503);
 
     const searchQuery = studySearchQuery(prompt, history.data);
@@ -169,8 +181,8 @@ export async function POST(request: Request) {
     // A provider outage must not reduce the student’s allowance.
     const { data: reserved, error } = await supabase.rpc("reserve_chat_attempt");
     if (error?.code === "42501") return reply({ error: "Active student access required." }, 403);
-    if (error || reserved === null) return reply({ error: "The study assistant is unavailable. Your draft is still here." }, 503);
-    if (reserved === false) return reply({ error: "You reached your daily AI message limit. Try again after midnight UTC." }, 429);
+    if (!error && reserved === false) return reply({ error: "You reached your daily AI message limit. Try again after midnight UTC." }, 429);
+    if (error || reserved !== true) return reply({ error: "The study assistant is unavailable. Your draft is still here." }, 503);
 
     answer = generated.answer;
     if (generated.inputTokens !== null && generated.outputTokens !== null) {

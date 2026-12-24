@@ -83,3 +83,80 @@ for (const [method, path, allowed, options = {}] of routes) {
     }
   });
 }
+
+test("protected JSON endpoints reject malformed and oversized bodies before database work", async (t) => {
+  for (const [path, oversized] of [
+    ["/api/campus", 32 * 1024],
+    ["/api/campus/meetings", 32 * 1024],
+    ["/api/career", 1500 * 1024],
+    ["/api/career/pdf", 128 * 1024],
+  ]) {
+    await t.test(path, async () => {
+      const send = body => fetch(origin + path, { method: "POST", headers: {
+        Authorization: "Bearer student-token", "Content-Type": "application/json",
+      }, body });
+      for (const body of ['{"action":', "null", "[]"]) {
+        const response = await send(body);
+        assert.equal(response.status, 400);
+        assert.equal(response.headers.get("cache-control"), "private, no-store");
+      }
+      assert.equal((await send('{"value":"' + "x".repeat(oversized) + '"}')).status, 413);
+    });
+  }
+});
+
+test("even an authenticated MFA admin cannot create or edit a semester through the API", async () => {
+  for (const data of [
+    {name:"Unapproved semester",code:"CUSTOM",start:"2026-07-01",end:"2026-08-31"},
+    {id,name:"Changed semester",code:"CUSTOM",start:"2026-07-01",end:"2026-08-31"},
+  ]) {
+    const response = await fetch(origin + "/api/admin", { method:"POST", headers:{
+      Authorization:"Bearer " + tokens.admin, "Content-Type":"application/json",
+    }, body:JSON.stringify({action:"semester",data}) });
+    assert.equal(response.status,403);
+    assert.equal(response.headers.get("cache-control"),"private, no-store");
+    assert.match((await response.json()).error,/fixed/);
+  }
+});
+
+test("workspace endpoints return retryable errors instead of malformed successful payloads", async () => {
+  const brokenStudent = "bad-workspace-student-token";
+  const brokenAdmin = "mock.eyJhYWwiOiJhYWwyIn0.bad-workspace";
+  for (const [path, validToken, invalidToken] of [
+    ["/api/dashboard", tokens.student, brokenStudent],
+    ["/api/admin", tokens.admin, brokenAdmin],
+    ["/api/timetable?week=2026-11-09", tokens.student, brokenStudent],
+  ]) {
+    const valid = await call("GET", path, validToken);
+    assert.equal(valid.status,200);
+    const body=await valid.json();
+    assert.notEqual(body,null);
+    const invalid = await call("GET",path,invalidToken);
+    assert.equal(invalid.status,503);
+    assert.equal(invalid.headers.get("cache-control"),"private, no-store");
+    assert.equal(typeof (await invalid.json()).error,"string");
+  }
+  // An unavailable optional feed must not collapse the otherwise valid dashboard
+  // or misleadingly show that the student has zero upcoming deadlines.
+  const degraded = await call("GET","/api/dashboard","deadline-failure-student-token");
+  assert.equal(degraded.status,200);
+  assert.equal((await degraded.json()).assignmentDeadlines,null);
+});
+
+test("an empty administrator or timetable write acknowledgement is not reported as success", async () => {
+  for (const [path, action] of [["/api/admin","course"],["/api/timetable","save"]]) {
+    const body=JSON.stringify({action,data:{id}});
+    const post=token=>fetch(origin+path,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body});
+    assert.equal((await post(tokens.admin)).status,200);
+    const uncertain=await post("mock.eyJhYWwiOiJhYWwyIn0.bad-workspace");
+    assert.equal(uncertain.status,503);
+    assert.match((await uncertain.json()).error,/before retrying/);
+  }
+});
+
+test("slow dashboard database responses have a bounded deadline and return a retryable error", async () => {
+  const start=performance.now();
+  const response=await call("GET","/api/dashboard","slow-workspace-student-token");
+  assert.equal(response.status,503);
+  assert.ok(performance.now()-start<6800,"slow RPC was not bounded");
+});

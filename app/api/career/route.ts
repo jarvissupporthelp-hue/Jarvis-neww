@@ -1,3 +1,4 @@
+import { JsonInputError, privateJson, readJsonObject } from "@/lib/api-json";
 import { authorize } from "@/lib/authorization";
 import { foundationDb } from "@/lib/foundation/db";
 import { postings, questions } from "@/modules/career/catalog";
@@ -5,7 +6,7 @@ import { CareerInput, completedCourses, mentorKey, text, updateProfile } from "@
 import { applicationStage, canVerify, canonicalSkill, cvFields, newProfile, stages, type Profile, type Stage } from "@/modules/career/rules";
 
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-const fail = (error: string, status: number) => Response.json({ error }, { status });
+const fail = (error: string, status: number) => privateJson({ error }, status);
 const roles = ["student", "lecturer", "admin"] as const;
 const documents = ["Agreement", "Learning objectives", "Supervisor evaluation"];
 
@@ -22,11 +23,11 @@ export async function GET(request: Request) {
     const role = reviewer(identity.role, identity.userId);
     if (role === "student") {
       const row = await db.careerProfile.findUnique({ where: { userId: identity.userId } });
-      return Response.json({ role, profile: row?.data ?? newProfile(), completed: completedCourses(identity.userId) });
+      return privateJson({ role, profile: row?.data ?? newProfile(), completed: completedCourses(identity.userId) });
     }
     const key = mentorKey(identity.userId);
     const rows = await db.careerProfile.findMany({ where: role === "mentor" ? { data: { path: ["requests"], array_contains: [{ mentorId: key! }] } } : {}, take: 100 });
-    return Response.json({ role, review: rows.flatMap(({ userId, data }) => {
+    return privateJson({ role, review: rows.flatMap(({ userId, data }) => {
       const profile = data as unknown as Profile;
       const requests = profile.requests.filter((item) => role === "mentor" ? item.mentorId === key : true);
       const projects = role === "staff" || requests.some((item) => item.status === "accepted")
@@ -42,8 +43,8 @@ export async function POST(request: Request) {
   const identity = await authorize(request, roles);
   if (!identity.ok) return fail("Sign in to update Career.", identity.status);
   try {
-    const body = await request.json();
-    if (!body || typeof body !== "object") return fail("Invalid request.", 400);
+    // A 1 MiB CV is encoded as base64; reserve room for JSON metadata.
+    const body = await readJsonObject(request, 1500 * 1024);
     const role = reviewer(identity.role, identity.userId);
     const id = String(body.id ?? "");
     const at = new Date().toISOString();
@@ -63,7 +64,7 @@ export async function POST(request: Request) {
           project.verified = true;
         }
       });
-      return Response.json({ ok: true });
+      return privateJson({ ok: true });
     }
     const profile = await updateProfile(identity.userId, (current) => {
       const posting = postings.find((entry) => entry.id === id);
@@ -130,8 +131,9 @@ export async function POST(request: Request) {
         default: throw new CareerInput("Unknown Career action.");
       }
     });
-    return Response.json({ profile });
+    return privateJson({ profile });
   } catch (error) {
+    if (error instanceof JsonInputError) return fail(error.message, error.status);
     return error instanceof CareerInput ? fail(error.message, 400) : fail("Career data could not be saved.", 503);
   }
 }

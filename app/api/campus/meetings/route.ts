@@ -1,10 +1,11 @@
+import { JsonInputError, privateJson, readJsonObject } from "@/lib/api-json";
 import { isLessonStart, lessonMinutes } from "@/modules/campus/lesson-periods";
 import { Prisma } from "@/lib/generated/prisma/client";
 import { foundationDb } from "@/lib/foundation/db";
 import { authorize } from "@/lib/authorization";
 
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
-const fail = (error: string, status: number) => Response.json({ error }, { status });
+const fail = (error: string, status: number) => privateJson({ error }, status);
 
 export async function GET(request: Request) {
   const identity = await authorize(request, ["student", "lecturer"]);
@@ -22,7 +23,7 @@ export async function GET(request: Request) {
         { studentId: identity.userId }, { lecturerId: identity.userId }, { participants: { has: identity.userId } },
       ] }, orderBy: { startAt: "desc" }, take: 100 }),
     ]);
-    return Response.json({ people, meetings, viewer: identity.userId, role: identity.role });
+    return privateJson({ people, meetings, viewer: identity.userId, role: identity.role });
   } catch {
     return fail("Meetings are unavailable. Check the Campus database configuration.", 503);
   }
@@ -32,7 +33,7 @@ export async function POST(request: Request) {
   const identity = await authorize(request, ["student", "lecturer"]);
   if (!identity.ok) return fail("Sign in as a student or lecturer.", identity.status);
   try {
-    const body = await request.json();
+    const body = await readJsonObject(request);
     const db = foundationDb();
     if (body.action === "request" && identity.role === "student") {
       const { lecturerId } = body;
@@ -81,8 +82,9 @@ export async function POST(request: Request) {
       });
       if (!changed.count) return fail("This meeting can no longer be changed.", 409);
     } else return fail("Unknown meeting action.", 400);
-    return Response.json({ ok: true });
+    return privateJson({ ok: true });
   } catch (error) {
+    if (error instanceof JsonInputError) return fail(error.message, error.status);
     const conflict = error instanceof Prisma.PrismaClientKnownRequestError
       && (error.code === "P2004" || error.code === "P2010" && error.meta?.code === "23P01");
     return fail(conflict ? "The lecturer already has a meeting at that time." : "Could not save the meeting. Check the Campus database configuration.", conflict ? 409 : 503);

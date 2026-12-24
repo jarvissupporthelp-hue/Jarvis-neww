@@ -37,7 +37,17 @@ begin
   select item->>'id' into program_id from jsonb_array_elements(workspace->'programs') item where item->>'code' = 'DEMO-IMA';
   group_id := public.admin_workspace('group', jsonb_build_object(
     'name','Test Group','code','TEST-DAY5-GROUP','programId',program_id,'year',2))->>'id';
-  semester_id := public.admin_workspace('semester', '{"name":"Test Term","code":"TEST-DAY5-TERM","start":"2026-09-01","end":"2027-01-31"}')->>'id';
+  select item->>'id' into semester_id from jsonb_array_elements(workspace->'semesters') item
+    where item->>'code' = 'DEMO-2026-FALL';
+  if semester_id is null then raise exception 'Existing semester was not preserved'; end if;
+  begin
+    perform public.admin_workspace('semester','{"name":"Test Term","code":"TEST-DAY5-TERM","start":"2026-09-01","end":"2027-01-31"}');
+    raise exception 'Admin created an arbitrary semester';
+  exception when insufficient_privilege then null; end;
+  begin
+    perform public.admin_workspace('semester',jsonb_build_object('id',semester_id,'name','Changed','code','CHANGED','start','2026-09-01','end','2027-01-31'));
+    raise exception 'Admin edited an existing semester';
+  exception when insufficient_privilege then null; end;
   course_id := public.admin_workspace('course', '{"name":"Test Course","code":"TEST-DAY5-COURSE"}')->>'id';
   perform public.admin_workspace('course', jsonb_build_object('id',course_id,'name','Updated Course','code','TEST-DAY5-COURSE'));
   offering_id := public.admin_workspace('offering', jsonb_build_object(
@@ -62,7 +72,7 @@ begin
   perform public.admin_workspace('unassign', jsonb_build_object('id',lecturer_id,'offeringId',offering_id));
   workspace := public.admin_workspace('list');
   if (select count(*) from jsonb_array_elements(workspace->'audit') item
-    where item->>'actor_id' = '00000000-0000-4000-8000-000000000051') <> 11 then
+    where item->>'actor_id' = '00000000-0000-4000-8000-000000000051') <> 10 then
     raise exception 'Admin changes were not all audited';
   end if;
 end

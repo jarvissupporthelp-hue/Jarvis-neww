@@ -1,5 +1,6 @@
-import { createClient } from "@supabase/supabase-js";
+import { createStudyClient } from "@/lib/study-context";
 import { authorize } from "@/lib/authorization";
+import { isAdminPayload } from "@/lib/workspace-payloads";
 
 function reply(body: object, status = 200) {
   return Response.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
@@ -12,20 +13,24 @@ async function gate(request: Request) {
 }
 
 async function run(request: Request, action: string, data: object, actor: string) {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   const authorization = request.headers.get("authorization");
-  if (!url || !key || !authorization) return reply({ error: "Admin service unavailable." }, 503);
+  const supabase = authorization && createStudyClient(authorization);
+  if (!supabase) return reply({ error: "Admin service unavailable." }, 503);
 
-  const supabase = createClient(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false },
-    global: { headers: { Authorization: authorization } },
-  });
   const rpc = action === "user_role" || action === "admin_status" ? "manage_membership" : "admin_workspace";
   const result = await supabase.rpc(rpc, { p_action: action, p_data: data });
-  if (!result.error) return reply(action === "list" ? { ...result.data, actor } : result.data);
+  if (!result.error) {
+    if (action === "list") {
+      return isAdminPayload(result.data) ? reply({ ...result.data, actor }) : reply({ error: "Admin service unavailable." }, 503);
+    }
+    // A write RPC normally returns the affected ID. An empty response is not
+    // confirmation that a change was saved; do not report success.
+    return result.data && typeof result.data.id === "string"
+      ? reply(result.data) : reply({ error: "Could not confirm the admin change. Refresh before retrying." }, 503);
+  }
 
-  const code = result.error.code;
+  const code = result.error.code ?? "";
+  if (!code && action !== "list") return reply({ error: "Could not confirm the admin change. Refresh before retrying." }, 503);
   if (code === "42501") return reply({ error: "Active admin access required." }, 403);
   if (code === "PT409") return reply({ error: result.error.message }, 409);
   if (code === "23505") return reply({ error: "That record or assignment already exists." }, 409);
@@ -46,7 +51,8 @@ export async function POST(request: Request) {
   const actor = await gate(request);
   if (typeof actor !== "string") return actor;
   const input = await request.json().catch(() => null);
-  const actions = ["user_role", "admin_status", "user_status", "user_group", "group", "semester", "course", "offering", "assign", "unassign"];
+  if (input?.action === "semester") return reply({ error: "University semesters are fixed." }, 403);
+  const actions = ["user_role", "admin_status", "user_status", "user_group", "group", "course", "offering", "assign", "unassign"];
   if (!actions.includes(input?.action) || !input?.data || typeof input.data !== "object" || Array.isArray(input.data)) {
     return reply({ error: "Invalid admin action." }, 400);
   }
