@@ -1,5 +1,6 @@
 import { parseJsonRequest } from "@/lib/api-json";
 import { listNotifications, markNotificationRead } from "@/lib/foundation/notifications";
+import { isNoticeId, readNotificationConfirmation } from "@/lib/foundation/notification-payloads";
 import { requireRole } from "@/lib/foundation/roles";
 
 const headers = { "Cache-Control": "private, no-store" };
@@ -21,12 +22,14 @@ export async function PATCH(request: Request) {
   if (!parsed.ok) return parsed.response;
   const input = parsed.input;
   const id = input?.id;
-  if (typeof id !== "string" || !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id)) {
+  if (!isNoticeId(id)) {
     return Response.json(null, { status: 400, headers });
   }
   try {
-    await markNotificationRead(identity.userId, id);
-    return new Response(null, { status: 204, headers });
+    const saved = await markNotificationRead(identity.userId, id);
+    if (!saved) return Response.json(null, { status: 404, headers });
+    const confirmed = readNotificationConfirmation({ id: saved.id, readAt: saved.readAt?.toISOString() }, id);
+    return confirmed ? Response.json(confirmed, { headers }) : Response.json(null, { status: 503, headers });
   } catch {
     return Response.json(null, { status: 503, headers });
   }

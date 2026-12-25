@@ -5,11 +5,11 @@ import { Bell } from "lucide-react";
 import { useContext, useEffect, useState } from "react";
 import { InterfaceLanguage, UiText } from "@/app/components/interface-language";
 import { getAccessToken, getClient } from "@/lib/browser-supabase";
+import { readNotificationConfirmation, readNotificationList, type Notice } from "@/lib/foundation/notification-payloads";
 import { dashboardCopy } from "@/lib/foundation/copy";
 import type { Locale } from "@/lib/locales";
 
 type Copy = (typeof dashboardCopy)[Locale];
-type Notice = { id: string; type: string; readAt: string | null };
 
 async function request(path: string, init?: RequestInit) {
   const token = await getAccessToken();
@@ -17,6 +17,7 @@ async function request(path: string, init?: RequestInit) {
   return fetch(path, {
     ...init,
     cache: "no-store",
+    signal: init?.signal ? AbortSignal.any([init.signal, AbortSignal.timeout(12_000)]) : AbortSignal.timeout(12_000),
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
   });
 }
@@ -52,7 +53,8 @@ function LibraryAlertLink() {
 
 function Notifications({ copy }: { copy: Copy }) {
   const [items, setItems] = useState<Notice[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<"load" | "read" | "access" | null>(null);
+  const [loading, setLoading] = useState(true);
   const [attempt, setAttempt] = useState(0);
   const [pending, setPending] = useState<string | null>(null);
 
@@ -60,48 +62,61 @@ function Notifications({ copy }: { copy: Copy }) {
     const controller = new AbortController();
     void request("/api/foundation/notifications", { signal: controller.signal })
       .then(async (response) => {
+        if (controller.signal.aborted) return;
+        if (response.status === 401 || response.status === 403) {
+          setItems(null); setFailed("access"); return;
+        }
         if (!response.ok) throw new Error();
-        const result: Notice[] = await response.json();
-        if (!controller.signal.aborted) setItems(result);
+        const result = readNotificationList(await response.json());
+        if (!result) throw new Error("Invalid notification list");
+        if (!controller.signal.aborted) { setItems(result); setFailed(null); }
       })
-      .catch(() => { if (!controller.signal.aborted) setFailed(true); });
+      .catch(() => { if (!controller.signal.aborted) setFailed("load"); })
+      .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [attempt]);
 
   async function read(id: string) {
+    if (pending || failed || loading) return;
     setPending(id);
     try {
       const response = await request("/api/foundation/notifications", {
         method: "PATCH", body: JSON.stringify({ id }),
       });
-      if (!response.ok) throw new Error();
-      setItems((current) => current?.map((item) => item.id === id ? { ...item, readAt: new Date().toISOString() } : item) ?? null);
+      if (response.status === 401 || response.status === 403) {
+        setItems(null); setFailed("access"); return;
+      }
+      const confirmed = response.ok ? readNotificationConfirmation(await response.json(), id) : null;
+      if (!confirmed) throw new Error("Unconfirmed notification");
+      setItems((current) => current?.map((item) => item.id === id ? { ...item, readAt: confirmed.readAt } : item) ?? null);
     } catch {
-      setFailed(true);
+      setFailed("read");
     } finally {
       setPending(null);
     }
   }
 
-  if (failed) return (
-    <div>
-      <p role="alert"><UiText value={copy.error}/></p>
-      <button className="underline" onClick={() => { setFailed(false); setAttempt((count) => count + 1); }}><UiText value={copy.retry}/></button>
-    </div>
-  );
-  if (!items) return <p role="status"><UiText value={copy.loading}/></p>;
-  if (!items.length) return <p><UiText value={copy.empty}/></p>;
   return (
-    <ul className="space-y-2">
-      {items.map((item) => (
-        <li key={item.id} className="flex flex-wrap justify-between gap-2">
-          <span>{item.type === "welcome" ? copy.welcome : item.type === "reminder" ? copy.reminder : copy.notification}</span>
-          {item.readAt ? <span><UiText value={copy.read}/></span> : (
-            <button className="underline" disabled={pending !== null} onClick={() => void read(item.id)}><UiText value={copy.markRead}/></button>
-          )}
-        </li>
-      ))}
-    </ul>
+    <>
+      {failed && <div>
+        <p role="alert">{failed === "access" ? copy.denied : failed === "read"
+          ? <UiText value="Could not confirm the notification update. Refresh before trying again."/> : copy.error}</p>
+        <button type="button" className="underline" disabled={loading || pending !== null} onClick={() => { setFailed(null); setLoading(true); setAttempt((count) => count + 1); }}><UiText value={copy.retry}/></button>
+      </div>}
+      {loading && <p role="status"><UiText value={copy.loading}/></p>}
+      {items && (items.length ? (
+        <ul className="space-y-2">
+          {items.map((item) => (
+            <li key={item.id} className="flex flex-wrap justify-between gap-2">
+              <span>{item.type === "welcome" ? copy.welcome : item.type === "reminder" ? copy.reminder : copy.notification}</span>
+              {item.readAt ? <span><UiText value={copy.read}/></span> : (
+                <button className="underline" disabled={pending !== null || !!failed || loading} onClick={() => void read(item.id)}><UiText value={copy.markRead}/></button>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : !failed && !loading && <p><UiText value={copy.empty}/></p>)}
+    </>
   );
 }
 
