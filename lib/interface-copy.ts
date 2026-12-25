@@ -787,7 +787,6 @@ export const interfaceCopy: Record<string, readonly [string,string,string]> = {
 "Open math lab":["Բացել մաթեմատիկայի լաբորատորիան", "Ouvrir le labo de maths", "Открыть математическую лабораторию"],
 "AI study assistant":["ԱԲ ուսումնական օգնական", "Assistant IA pour les études", "Учебный ИИ-ассистент"],
 "Create a conversation to start chatting.":["Սկսելու համար ստեղծիր զրույց։", "Crée une conversation pour commencer.", "Создай диалог, чтобы начать общение."],
-"Enter to send - Shift + Enter for a new line":["Enter՝ ուղարկելու համար - Shift + Enter՝ նոր տողի համար", "Entrée pour envoyer - Maj + Entrée pour aller à la ligne", "Enter — отправить - Shift + Enter — новая строка"],
 "Ask JARVIS anything about your studies…":["Ուսման վերաբերյալ հարց տուր JARVIS-ին…", "Pose ta question à JARVIS…", "Задай JARVIS вопрос об учёбе…"],
 "Search your course material…":["Որոնիր դասընթացիդ նյութերում…", "Recherche dans tes supports de cours…", "Поиск по материалам курса…"],
 "Study question":["Ուսումնական հարց", "Question sur le cours", "Учебный вопрос"],

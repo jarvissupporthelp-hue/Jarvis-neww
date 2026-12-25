@@ -593,7 +593,6 @@ export function StudyAssistant({ offeringId, initialPdfMode = false }: { offerin
               }
             }} />
           <div className="jarvis-chat-compose-footer">
-            <p className="min-w-0 flex-1 text-xs text-[var(--chat-secondary)]">{translate("Enter to send - Shift + Enter for a new line")}</p>
             <button className={button + " jarvis-chat-send min-w-28"} disabled={controlsLocked || memoryBusy || turnsLoading || turnsError || !turns || !draft.trim()}>
               {translate(busy ? "Working…" : coursePdfSearch ? "Search PDFs" : "Send")}
               {!busy && <ArrowUp size={18} aria-hidden="true"/>}

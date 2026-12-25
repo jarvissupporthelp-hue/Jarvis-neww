@@ -74,3 +74,11 @@ test("user directory uses the full available width and only renders account deta
   assert.match(admin,/href="#user-invitations"/);
   assert.match(read("app/account/account-form.tsx"),/id="user-invitations" className="jarvis-admin-invitations"/);
 });
+
+test("chat composer omits redundant keyboard instructions without changing shortcuts",()=>{
+  const composer=read("app/account/study-assistant.tsx");
+  assert.doesNotMatch(composer,/Enter to send|Shift \+ Enter for a new line/);
+  assert.match(composer,/event\.key === "Enter" && !event\.shiftKey && !event\.nativeEvent\.isComposing/);
+  assert.match(composer,/event\.currentTarget\.form\?\.requestSubmit\(\)/);
+  assert.match(css,/\.jarvis-chat-compose-footer\s*\{[^}]*justify-content:flex-end/);
+});
