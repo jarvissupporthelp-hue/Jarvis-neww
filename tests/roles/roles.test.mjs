@@ -212,7 +212,7 @@ test("study scheduling shows valid previews and saved sessions, but handles inva
   assert.equal(moves.status, 200);
   assert.equal((await moves.json()).moves.length, 1);
   for (const [path, token] of [
-    [schedule, "bad-study-list-student-token"], [schedule, "bad-study-rpc-student-token"],
+    [schedule, "bad-study-list-student-token"], [schedule, "bad-study-progress-student-token"], [schedule, "bad-study-rpc-student-token"],
     [rebalance, "bad-study-rpc-student-token"],
   ]) {
     const result = await call("GET", path, token);

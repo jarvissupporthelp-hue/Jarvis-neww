@@ -9,6 +9,7 @@ export const identities = {
   "bad-resource-lecturer-token": { id: "10000000-0000-4000-8000-000000000002", role: "lecturer", active: true },
   "bad-resource-student-token": { id: "10000000-0000-4000-8000-000000000001", role: "student", active: true },
   "bad-quiz-courses-student-token": { id: "10000000-0000-4000-8000-000000000001", role: "student", active: true },
+  "bad-study-progress-student-token": { id: "10000000-0000-4000-8000-000000000001", role: "student", active: true },
   "bad-study-list-student-token": { id: "10000000-0000-4000-8000-000000000001", role: "student", active: true },
   "bad-study-rpc-student-token": { id: "10000000-0000-4000-8000-000000000001", role: "student", active: true },
   "bad-study-write-student-token": { id: "10000000-0000-4000-8000-000000000001", role: "student", active: true },
@@ -118,10 +119,10 @@ export function startMockSupabase(port, { demoPassword } = {}) {
     }
     if (url.pathname === "/rest/v1/study_sessions") {
       if (token === "bad-study-list-student-token") return send(200, [{ starts_at: null }]);
-      if (token === "saved-study-student-token") return send(200, [{
+      if (["saved-study-student-token","bad-study-progress-student-token"].includes(token)) return send(200, [{
         id: "20000000-0000-4000-8000-000000000002", topic_position: 1, title: "Routing",
         session_date: "2026-12-24", starts_at: "18:00:00", ends_at: "18:45:00",
-        completed_at: null, confidence_after: null,
+        completed_at: token === "bad-study-progress-student-token" ? "not a timestamp" : null, confidence_after: null,
       }]);
       return send(200, []);
     }
