@@ -314,6 +314,14 @@ html[data-theme="light"] .jarvis-app [role="alert"] { color: #9a1c35; background
 .jarvis-directory-filters { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; }
 .jarvis-directory-filters label { min-width:0; display:grid; align-content:start; gap:6px; font-size:12px; font-weight:650; color:var(--muted); }
 .jarvis-directory-filters :is(input,select) { width:100%; min-width:0; max-width:100%; min-height:44px; font-weight:500; }
+.jarvis-directory-quick-filters { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; margin-top:15px; }
+.jarvis-directory-filter-group { display:grid; gap:7px; min-width:0; }
+.jarvis-directory-filter-group > span { color:var(--muted); font-size:12px; font-weight:650; }
+.jarvis-directory-filter-options { display:flex; flex-wrap:wrap; gap:6px; }
+.jarvis-directory-filter-options button { min-height:44px; border:1px solid var(--stroke); border-radius:9px; padding:8px 12px; background:var(--panel); color:var(--text); font-size:13px; font-weight:600; overflow-wrap:anywhere; }
+.jarvis-directory-filter-options button:hover { background:var(--highlight); }
+.jarvis-directory-filter-options button[aria-pressed="true"] { background:var(--highlight); border-color:var(--violet); color:var(--text); box-shadow:inset 0 0 0 1px var(--violet); }
+.jarvis-directory-filter-options button:focus-visible { outline:2px solid var(--violet); outline-offset:2px; }
 .jarvis-directory-toolbar-footer { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; margin-top:12px; }
 .jarvis-directory-count { font-size:12px; color:var(--muted); font-weight:650; }
 .jarvis-directory-hint { color:var(--muted); font-size:12px; }
@@ -360,10 +368,11 @@ html[data-theme="light"] .jarvis-app [role="alert"] { color: #9a1c35; background
 .jarvis-directory.has-selection .jarvis-directory-toolbar { display:none; }
 .jarvis-admin-invitations { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr)); gap:16px; align-items:start; scroll-margin-top:100px; }
 @container jarvis-people (min-width: 460px) {
-  .jarvis-directory-filters { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .jarvis-directory-filters { grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); }
 }
 @container jarvis-people (min-width: 740px) {
-  .jarvis-directory-filters { grid-template-columns:minmax(0,1.55fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.35fr); }
+  .jarvis-directory-filters { grid-template-columns:minmax(0,1.65fr) minmax(0,1fr); }
+  .jarvis-directory-quick-filters { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .jarvis-directory.has-selection .jarvis-directory-grid { grid-template-columns:minmax(240px,.85fr) minmax(0,1.65fr); }
   .jarvis-directory.has-selection .jarvis-directory-list { display:block; }
   .jarvis-directory.has-selection .jarvis-directory-toolbar { display:block; }
