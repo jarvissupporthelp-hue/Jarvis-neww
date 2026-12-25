@@ -12,11 +12,10 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { getAccessToken, getClient } from "@/lib/browser-supabase";
 import { requestIdentity } from "@/lib/browser-identity";
 import { MAX_STUDY_PROMPT } from "@/lib/study-chat-limits";
+import { blankMemory, changedMemory, confirmsMemory, readChatUsage, readMemory, readMemoryPatch, type Memory, type Usage } from "@/lib/chat-preference-payloads";
 
 type Thread = { id: string; title: string };
 type Turn = { id: string; prompt: string; answer: string };
-type Usage = { limit: number; used: number; remaining: number; inputTokens: number; outputTokens: number; tokenReportedAttempts: number; resetsAt: string };
-type Memory = { preferred_color: string; interest: string; learning_preferences: string; current_goal: string; topics_to_practice: string };
 
 const button = "min-h-11 rounded-xl bg-[#6142c5] px-4 py-2 font-semibold text-white shadow-sm transition hover:bg-[#5032ac] disabled:cursor-not-allowed";
 const field = "w-full rounded-xl border border-[var(--stroke)] bg-[var(--panel)] p-3 text-[var(--text)] placeholder:text-[var(--chat-secondary)]";
@@ -55,7 +54,12 @@ export function StudyAssistant({ offeringId, initialPdfMode = false }: { offerin
   const [needsSignIn, setNeedsSignIn] = useState(false);
   const [usage, setUsage] = useState<Usage | null>(null);
   const [memory, setMemory] = useState<Memory | null>(null);
+  const [savedMemory, setSavedMemory] = useState<Memory | null>(null);
+  const [memoryLoading, setMemoryLoading] = useState(true);
+  const [memoryBusy, setMemoryBusy] = useState(false);
   const [memoryStatus, setMemoryStatus] = useState("");
+  const [usageLoading, setUsageLoading] = useState(true);
+  const usageRequest = useRef(0);
   const [usageError, setUsageError] = useState(false);
   const [pendingPrompt, setPendingPrompt] = useState("");
   const [failedPrompt, setFailedPrompt] = useState("");
@@ -65,34 +69,77 @@ export function StudyAssistant({ offeringId, initialPdfMode = false }: { offerin
   const draft = selectedId ? drafts[selectedId] ?? "" : "";
 
   const refreshUsage = useCallback(async () => {
-    const token = await getAccessToken();
-    if (!token) return;
-    const response = await fetch("/api/chat/usage", { headers: { Authorization: `Bearer ${token}` } });
-    if (response.ok) { setUsage(await response.json()); setUsageError(false); }
-    else setUsageError(true);
+    const request = ++usageRequest.current;
+    setUsageLoading(true);
+    setUsageError(false);
+    try {
+      const token = await getAccessToken();
+      if (request !== usageRequest.current) return;
+      if (!token) { setNeedsSignIn(true); return; }
+      const response = await fetch("/api/chat/usage", { headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(12000) });
+      if (request !== usageRequest.current) return;
+      if (response.status === 401 || response.status === 403) { setNeedsSignIn(true); return; }
+      const next = response.ok ? readChatUsage(await response.json()) : null;
+      if (!next) throw new Error();
+      if (request === usageRequest.current) setUsage(next);
+    } catch { if (request === usageRequest.current) { setUsage(null); setUsageError(true); } }
+    finally { if (request === usageRequest.current) setUsageLoading(false); }
+  }, []);
+
+  const refreshMemory = useCallback(async (signal?: AbortSignal) => {
+    try {
+      const token = await getAccessToken();
+      if (signal?.aborted) return;
+      if (!token) { setNeedsSignIn(true); return; }
+      const response = await fetch("/api/chat/memory", { headers: { Authorization: `Bearer ${token}` },
+        signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(12000)]) : AbortSignal.timeout(12000) });
+      if (signal?.aborted) return;
+      if (response.status === 401 || response.status === 403) { setNeedsSignIn(true); return; }
+      const next = response.ok ? readMemory((await response.json())?.memory) : null;
+      if (!next) throw new Error();
+      if (!signal?.aborted) { setMemory(next); setSavedMemory(next); }
+    } catch {
+      if (!signal?.aborted) setMemoryStatus("Memory unavailable.");
+    } finally {
+      if (!signal?.aborted) setMemoryLoading(false);
+    }
   }, []);
 
   useEffect(() => {
-    void (async () => {
-      const token = await getAccessToken();
-      if (!token) return;
-      const response = await fetch("/api/chat/memory", { headers: { Authorization: `Bearer ${token}` } });
-      if (response.ok) setMemory((await response.json()).memory);
-    })().catch(() => {});
-  }, []);
+    const controller = new AbortController();
+    void Promise.resolve().then(() => { if (!controller.signal.aborted) return refreshMemory(controller.signal); });
+    return () => controller.abort();
+  }, [refreshMemory]);
 
-  async function saveMemory(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!memory) return;
-    setMemoryStatus("Saving…");
+  function editMemory(key: keyof Memory, value: string) {
+    setMemory(current => current && { ...current, [key]: value });
+    setMemoryStatus("");
+  }
+
+  async function updateMemory(action: "save" | "clear") {
+    if (!memory || !savedMemory || memoryBusy || busy || memoryLoading) return;
+    const expected = action === "clear" ? blankMemory : changedMemory(savedMemory, memory);
+    if (action === "save" && !Object.keys(expected).length) return;
+    setMemoryBusy(true);
+    setMemoryStatus(action === "save" ? "Saving…" : "Clearing memory…");
     try {
       const token = await getAccessToken();
+      if (!token) { setNeedsSignIn(true); return; }
       const response = await fetch("/api/chat/memory", {
-        method: "PUT", headers: { Authorization: `Bearer ${token ?? ""}`, "Content-Type": "application/json" },
-        body: JSON.stringify(memory),
+        method: action === "save" ? "PUT" : "DELETE",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: action === "save" ? JSON.stringify(expected) : undefined,
+        signal: AbortSignal.timeout(12000),
       });
-      setMemoryStatus(response.ok ? "Saved for your future JARVIS conversations." : "Could not save preferences.");
-    } catch { setMemoryStatus("Could not save preferences."); }
+      if (response.status === 401 || response.status === 403) { setNeedsSignIn(true); return; }
+      const next = response.ok ? readMemory((await response.json())?.memory) : null;
+      if (!confirmsMemory(next, expected)) throw new Error();
+      setMemory(next);
+      setSavedMemory(next);
+      setMemoryStatus(action === "save" ? "Saved for your future JARVIS conversations." : "Memory cleared.");
+    } catch {
+      setMemoryStatus(action === "save" ? "Could not save preferences." : "Could not clear memory.");
+    } finally { setMemoryBusy(false); }
   }
 
   useEffect(() => {
@@ -204,7 +251,7 @@ export function StudyAssistant({ offeringId, initialPdfMode = false }: { offerin
 
   async function ask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || !selectedId || !turns || !draft.trim()) return;
+    if (busy || memoryBusy || !selectedId || !turns || !draft.trim()) return;
     const question = draft.trim();
     setDrafts((items) => ({ ...items, [selectedId]: "" }));
     setSendStatus(coursePdfSearch ? "Searching course PDFs…" : "Waiting for JARVIS…");
@@ -233,7 +280,12 @@ export function StudyAssistant({ offeringId, initialPdfMode = false }: { offerin
       }
       setTurns((items) => [...(items ?? []), result.turn].slice(-100));
       setNewTurnId(result.turn.id);
-      if (result.memoryPatch) setMemory(current => current && { ...current, ...result.memoryPatch });
+      const patch = readMemoryPatch(result.memoryPatch);
+      if (patch && savedMemory) {
+        // Preserve unsaved explicit edits while adopting only confirmed automatic changes.
+        setMemory(current => current && { ...current, ...patch, ...changedMemory(savedMemory, current) });
+        setSavedMemory(current => current && { ...current, ...patch });
+      }
       setSendStatus("Reply ready.");
     } catch {
       setSendStatus("");
@@ -271,7 +323,7 @@ export function StudyAssistant({ offeringId, initialPdfMode = false }: { offerin
     <button type="button" className={button + " w-full"} disabled={busy} onClick={() => void manage("create")}>+ {translate("New conversation")}</button>
     <div aria-label="Daily AI usage" className="rounded-2xl border border-[var(--stroke)] bg-[var(--panel-raised)] p-4">
       <p className="text-sm font-semibold text-[var(--text)]">{translate("Daily AI messages")}</p>
-      {usage ? <>
+      {usage && !usageLoading && !usageError ? <>
         <p className="mt-1 text-2xl font-bold text-[var(--text)]">{usage.remaining} <span className="text-sm font-normal text-[var(--chat-secondary)]">/ {usage.limit} {"left"}</span></p>
         <div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--stroke)]">
           <div className="h-full rounded-full bg-[var(--violet)]" style={{ width: String((usage.remaining / usage.limit) * 100) + "%" }} />
@@ -284,6 +336,7 @@ export function StudyAssistant({ offeringId, initialPdfMode = false }: { offerin
         {usage.tokenReportedAttempts < usage.used && <p className="mt-1 text-xs text-[var(--chat-secondary)]">Some replies have no token report.</p>}
         </details>
       </> : <p className="mt-2 text-sm text-[var(--chat-secondary)]"><UiText value={usageError ? "Usage is unavailable. Try reloading." : "Checking usage…"}/></p>}
+      {usageError && <button type="button" disabled={usageLoading || busy} className="mt-2 text-sm font-semibold underline" onClick={() => void refreshUsage()}>{translate("Retry")}</button>}
     </div>
     <nav aria-label="Saved conversations" className="min-h-0 flex-1 overflow-y-auto">
       {threads.length === 0 ? <p className="rounded-xl border border-dashed border-[var(--stroke)] p-3 text-sm text-[var(--chat-secondary)]">No conversations yet. Start one above.</p>
@@ -296,23 +349,21 @@ export function StudyAssistant({ offeringId, initialPdfMode = false }: { offerin
     <details className="shrink-0 rounded-xl border border-[var(--stroke)] bg-[var(--panel)] p-3">
       <summary className="cursor-pointer text-sm font-semibold">{translate("My study memory")}</summary>
       <p className="mt-2 text-xs text-[var(--chat-secondary)]">Only your account can edit this. JARVIS uses it only to personalize your account.</p>
-      {memory ? <form className="mt-3 space-y-3" onSubmit={saveMemory}>
-        <label className="block text-xs font-medium">{translate("How I learn best")}<textarea className={field} rows={2} maxLength={1000} value={memory.learning_preferences} onChange={(event) => setMemory({ ...memory, learning_preferences: event.target.value })} /></label>
-        <label className="block text-xs font-medium">{translate("Current goal")}<textarea className={field} rows={2} maxLength={1000} value={memory.current_goal} onChange={(event) => setMemory({ ...memory, current_goal: event.target.value })} /></label>
-        <label className="block text-xs font-medium">{translate("Topics to practice")}<textarea className={field} rows={2} maxLength={1000} value={memory.topics_to_practice} onChange={(event) => setMemory({ ...memory, topics_to_practice: event.target.value })} /></label>
-        <label className="block text-xs font-medium">{translate("Favorite color")}<input className={field} maxLength={1000} value={memory.preferred_color} onChange={event => setMemory({ ...memory, preferred_color: event.target.value })} /></label>
-        <label className="block text-xs font-medium">{translate("Interest")}<input className={field} maxLength={1000} value={memory.interest} onChange={event => setMemory({ ...memory, interest: event.target.value })} /></label>
+      {memory && savedMemory ? <form className="mt-3" onSubmit={event => { event.preventDefault(); void updateMemory("save"); }}>
+        <fieldset className="min-w-0 space-y-3" disabled={memoryBusy || busy || memoryLoading}>
+        <label className="block text-xs font-medium">{translate("How I learn best")}<textarea className={field} rows={2} maxLength={1000} value={memory.learning_preferences} onChange={(event) => editMemory("learning_preferences", event.target.value)} /></label>
+        <label className="block text-xs font-medium">{translate("Current goal")}<textarea className={field} rows={2} maxLength={1000} value={memory.current_goal} onChange={(event) => editMemory("current_goal", event.target.value)} /></label>
+        <label className="block text-xs font-medium">{translate("Topics to practice")}<textarea className={field} rows={2} maxLength={1000} value={memory.topics_to_practice} onChange={(event) => editMemory("topics_to_practice", event.target.value)} /></label>
+        <label className="block text-xs font-medium">{translate("Favorite color")}<input className={field} maxLength={1000} value={memory.preferred_color} onChange={event => editMemory("preferred_color", event.target.value)} /></label>
+        <label className="block text-xs font-medium">{translate("Interest")}<input className={field} maxLength={1000} value={memory.interest} onChange={event => editMemory("interest", event.target.value)} /></label>
         <div className="flex flex-wrap items-center gap-3">
-          <button className={button}>{translate("Save memory")}</button>
-          <button type="button" className="text-sm underline" onClick={async () => {
-            const token = await getAccessToken();
-            const response = await fetch("/api/chat/memory", { method: "DELETE", headers: { Authorization: "Bearer " + (token ?? "") } });
-            if (response.ok) { setMemory((await response.json()).memory); setMemoryStatus("Memory cleared."); }
-            else setMemoryStatus("Could not clear memory.");
-          }}>{translate("Clear")}</button>
+          <button className={button} disabled={!Object.keys(changedMemory(savedMemory, memory)).length}>{translate("Save memory")}</button>
+          <button type="button" className="text-sm underline" onClick={() => void updateMemory("clear")}>{translate("Clear")}</button>
         </div>
-      </form> : <p className="mt-2 text-sm">Memory unavailable.</p>}
-      {memoryStatus && <p role="status" className="mt-2 text-xs">{memoryStatus}</p>}
+        </fieldset>
+      </form> : memoryLoading ? <p className="mt-2 text-sm">{translate("Loading memory…")}</p> :
+        <button type="button" className="mt-2 text-sm font-semibold underline" onClick={() => { setMemoryLoading(true); setMemoryStatus(""); void refreshMemory(); }}>{translate("Retry")}</button>}
+      {memoryStatus && <p role="status" className="mt-2 text-xs">{translate(memoryStatus)}</p>}
     </details>
   </div>;
 
@@ -330,7 +381,7 @@ export function StudyAssistant({ offeringId, initialPdfMode = false }: { offerin
             <h2 className="mt-1 truncate text-lg font-semibold sm:text-xl">{selected ? (selected.title === "New conversation" ? translate("New conversation") : selected.title) : translate("Your new conversation")}</h2>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            {usage && <span className="hidden rounded-full bg-[var(--highlight)] px-3 py-1 text-xs font-semibold text-[var(--text)] sm:block">{usage.remaining} {"messages left"}</span>}
+            {usage && !usageLoading && !usageError && <span className="hidden rounded-full bg-[var(--highlight)] px-3 py-1 text-xs font-semibold text-[var(--text)] sm:block">{usage.remaining} {"messages left"}</span>}
             <button ref={expandButton} type="button" className={styles.expand} title={screenLabel} aria-label={screenLabel} onClick={() => setPanelExpanded(!expanded)}>
               {expanded ? <Minimize2 size={18} aria-hidden="true" /> : <Maximize2 size={18} aria-hidden="true" />}
               <span>{screenLabel}</span>
@@ -431,7 +482,7 @@ export function StudyAssistant({ offeringId, initialPdfMode = false }: { offerin
               {coursePdfSearch ? <>Answers include source pages. <Link href="/resources" className="underline"><UiText value={"View course resources"}/></Link></>
                 : <>{translate("Enter to send - Shift + Enter for a new line")}</>}
             </p>
-            <button className={button + " jarvis-chat-send min-w-28"} disabled={busy || !turns || !draft.trim()}>
+            <button className={button + " jarvis-chat-send min-w-28"} disabled={busy || memoryBusy || !turns || !draft.trim()}>
               {translate(busy ? "Working…" : coursePdfSearch ? "Search PDFs" : "Send")}
               {!busy && <span aria-hidden="true">↗</span>}
             </button>

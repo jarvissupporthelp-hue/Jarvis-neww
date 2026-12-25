@@ -352,3 +352,28 @@ test("ranked Arena requires valid service results and never skips proof for inva
   assert.equal((await post({...finish,sessionId:id.slice(0,-1)+"2"})).status,503);
   assert.deepEqual(await (await post(finish)).json(),{score:1000,xp:80});
 });
+
+test("AI preferences and usage reject malformed success and confirm exactly the submitted fields", async () => {
+  const bad = "bad-chat-preferences-token";
+  for (const path of ["/api/chat/memory", "/api/chat/usage"]) {
+    const failure = await call("GET", path, bad);
+    assert.equal(failure.status, 503);
+    assert.equal(failure.headers.get("cache-control"), "private, no-store");
+  }
+  const send = (body, token = tokens.student) => fetch(origin + "/api/chat/memory", {method:"PUT",headers:{
+    Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(body)});
+  assert.equal((await send({current_goal:"new goal"}, bad)).status, 503);
+  assert.equal((await send({current_goal:"new goal",student_id:id})).status, 400);
+  assert.equal((await send({current_goal:"x".repeat(1001)})).status, 400);
+  const saved = await send({current_goal:"new goal"});
+  assert.equal(saved.status, 200);
+  const {memory} = await saved.json();
+  assert.equal(memory.current_goal,"new goal");
+  assert.equal(memory.interest,"networks");
+  const blank = await call("GET", "/api/chat/memory", "other-student-token");
+  assert.equal(blank.status,200);
+  assert.deepEqual(Object.values((await blank.json()).memory),Array(5).fill(""));
+  const usage = await call("GET", "/api/chat/usage", tokens.student);
+  assert.equal(usage.status,200);
+  assert.equal((await usage.json()).remaining,48);
+});
