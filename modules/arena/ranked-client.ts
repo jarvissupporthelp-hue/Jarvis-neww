@@ -6,7 +6,7 @@ export class ArenaRequestError extends Error {
   }
 }
 
-export async function arenaRequest<T>(path: string, input?: unknown): Promise<T> {
+export async function arenaRequest<T>(path: string, parse: (value: unknown) => T | null, input?: unknown, signal?: AbortSignal): Promise<T> {
   const token = await getAccessToken().catch(() => undefined);
   if (!token) throw new ArenaRequestError("signin");
 
@@ -18,11 +18,15 @@ export async function arenaRequest<T>(path: string, input?: unknown): Promise<T>
     },
     body: input ? JSON.stringify(input) : undefined,
     cache: "no-store",
-    signal: AbortSignal.timeout(12000),
+    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(12000)]) : AbortSignal.timeout(12000),
   });
   const data = await response.json().catch(() => null);
-  if (!response.ok || !data) throw new ArenaRequestError(data?.error ?? "unavailable");
-  return data as T;
+  if (response.status === 401) throw new ArenaRequestError("signin");
+  if (response.status === 403) throw new ArenaRequestError("access");
+  if (!response.ok) throw new ArenaRequestError(typeof data?.error === "string" ? data.error : "unavailable");
+  const result = parse(data);
+  if (!result) throw new ArenaRequestError("unavailable");
+  return result;
 }
 
 export function arenaErrorCode(error: unknown) {

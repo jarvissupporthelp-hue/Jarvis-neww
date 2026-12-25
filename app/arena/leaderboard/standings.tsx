@@ -7,12 +7,11 @@ import { useEffect, useState } from "react";
 import { arena, arenaRanked, type Locale } from "@/lib/locales";
 import { arenaGames } from "@/modules/arena/catalog";
 import { arenaProgress } from "@/modules/arena/progression";
+import { readArenaSnapshot, type ArenaSnapshot } from "@/modules/arena/ranked-payload";
 import { arenaErrorCode, arenaRequest } from "@/modules/arena/ranked-client";
 import styles from "../arena.module.css";
 
-type Standing = { rank: number; alias: string; mine: boolean; xp: number };
-type Snapshot = { totalXp: number; canPlayRanked: boolean; leaders: Standing[] };
-type Board = { key: string; snapshot?: Snapshot; error?: string };
+type Board = { key: string; snapshot?: ArenaSnapshot; error?: string };
 
 export function ArenaStandings({ locale }: { locale: Locale }) {
   const copy = arenaRanked[locale];
@@ -24,14 +23,14 @@ export function ArenaStandings({ locale }: { locale: Locale }) {
   const current = board?.key === key ? board : undefined;
 
   useEffect(() => {
-    let active = true;
+    const controller = new AbortController();
     const query = new URLSearchParams({ period });
     if (game) query.set("game", game);
-    void arenaRequest<Snapshot>(`/api/arena?${query}`).then(
-      (snapshot) => { if (active) setBoard({ key, snapshot }); },
-      (error) => { if (active) setBoard({ key, error: arenaErrorCode(error) }); },
+    void arenaRequest(`/api/arena?${query}`, readArenaSnapshot, undefined, controller.signal).then(
+      (snapshot) => { if (!controller.signal.aborted) setBoard({ key, snapshot }); },
+      (error) => { if (!controller.signal.aborted) setBoard({ key, error: arenaErrorCode(error) }); },
     );
-    return () => { active = false; };
+    return () => controller.abort();
   }, [period, game, key]);
 
   const snapshot = current?.snapshot;

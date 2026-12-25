@@ -3,14 +3,14 @@ import { createClient } from "@supabase/supabase-js";
 import { authorize } from "@/lib/authorization";
 import { arenaGames } from "@/modules/arena/catalog";
 import { gameDifficulties } from "@/modules/arena/game-types";
+import { isRankedSessionId, isRankedFinishedAt, readRankings, readRankedResult } from "@/modules/arena/ranked-payload";
 import { verifiesArenaClear } from "@/modules/arena/verify";
 
 const roles = ["student", "lecturer", "admin"] as const;
-const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const maxBodyBytes = 8192;
 
 function reply(data: unknown, status = 200) {
-  return Response.json(data, { status, headers: { "Cache-Control": "no-store" } });
+  return Response.json(data, { status, headers: { "Cache-Control": "private, no-store" } });
 }
 
 function arenaClient() {
@@ -36,7 +36,8 @@ export async function GET(request: Request) {
     p_user: caller.userId, p_weekly: query.get("period") === "week", p_game: game,
   });
   if (error) return reply({ error: "unavailable" }, error.code === "42501" ? 403 : 503);
-  return reply({ ...data, canPlayRanked: caller.role === "student" });
+  const rankings = readRankings(data);
+  return rankings ? reply({ ...rankings, canPlayRanked: caller.role === "student" }) : reply({ error: "unavailable" }, 503);
 }
 
 export async function POST(request: Request) {
@@ -54,11 +55,11 @@ export async function POST(request: Request) {
     const { data, error } = await db.rpc("arena_start_ranked_run", {
       p_user: caller.userId, p_game: game.id, p_difficulty: difficulty,
     });
-    if (error || !data) return reply({ error: "unavailable" }, error?.code === "42501" ? 403 : 503);
+    if (error || !isRankedSessionId(data)) return reply({ error: "unavailable" }, error?.code === "42501" ? 403 : 503);
     return reply({ sessionId: data });
   }
 
-  if (input?.action !== "finish" || typeof input.sessionId !== "string" || !uuid.test(input.sessionId)) {
+  if (input?.action !== "finish" || !isRankedSessionId(input.sessionId)) {
     return reply({ error: "invalid" }, 400);
   }
 
@@ -70,13 +71,14 @@ export async function POST(request: Request) {
 
   const game = arenaGames.find(({ id }) => id === session.game_slug);
   const difficulty = gameDifficulties.find((tier) => tier === session.difficulty);
-  if (!game || !difficulty) return reply({ error: "unavailable" }, 503);
+  if (!game || !difficulty || !isRankedFinishedAt(session.finished_at)) return reply({ error: "unavailable" }, 503);
   if (!session.finished_at && !verifiesArenaClear(game.id, difficulty, input.proof)) {
     return reply({ error: "proof" }, 422);
   }
 
   const { data, error } = await db.rpc("arena_finish_ranked_run", { p_user: caller.userId, p_run: input.sessionId });
   if (error) return reply({ error: "unavailable" }, error.code === "42501" ? 403 : 503);
-  if (!data) return reply({ error: "expired" }, 409);
-  return reply(data);
+  if (data === null) return reply({ error: "expired" }, 409);
+  const result = readRankedResult(data);
+  return result ? reply(result) : reply({ error: "unavailable" }, 503);
 }

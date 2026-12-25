@@ -3,6 +3,7 @@
 import { createServer } from "node:http";
 
 export const identities = {
+  "bad-arena-student-token": { id: "10000000-0000-4000-8000-000000000007", role: "student", active: true },
   "bad-resource-lecturer-token": { id: "10000000-0000-4000-8000-000000000002", role: "lecturer", active: true },
   "bad-resource-student-token": { id: "10000000-0000-4000-8000-000000000001", role: "student", active: true },
   "bad-quiz-courses-student-token": { id: "10000000-0000-4000-8000-000000000001", role: "student", active: true },
@@ -61,6 +62,11 @@ export function startMockSupabase(port, { demoPassword } = {}) {
       return send(200, match && identity?.id === wanted ? [{ role: match.role,
         ...(includeProfile ? { profile: { display_name: "Role Test" } } : {}) }] : []);
     }
+    if (url.pathname === "/rest/v1/arena_ranked_runs" && token === "role-test-secret") {
+      const id = url.searchParams.get("id")?.replace(/^eq\./, "");
+      if (id?.endsWith("0003")) return send(200, []);
+      return send(200, [{ game_slug: "binary-hex-bridge", difficulty: "Beginner", finished_at: id?.endsWith("0004") ? "invalid" : null }]);
+    }
     if (url.pathname === "/rest/v1/profiles") return send(200, (request.headers.accept ?? "").includes("pgrst.object") ? { display_name: "Role Test" } : [{ display_name: "Role Test" }]);
     if (url.pathname === "/rest/v1/course_assignments" && token === "deadline-failure-student-token")
       return send(200, [{ id: "partial-deadline", offering: null }]);
@@ -111,6 +117,9 @@ export function startMockSupabase(port, { demoPassword } = {}) {
       for await (const chunk of request) raw += chunk;
       let payload;
       try { payload = raw ? JSON.parse(raw) : {}; } catch { return send(400, {code:"22023",message:"invalid"}); }
+      if (token === "role-test-secret" && rpc === "arena_rankings") return send(200, payload.p_user?.endsWith("0007") ? {totalXp:80,leaders:[null]} : {totalXp:80,leaders:[{rank:1,alias:"Scholar ABCDEF0123",mine:payload.p_user?.endsWith("0001"),xp:80}]});
+      if (token === "role-test-secret" && rpc === "arena_start_ranked_run") return send(200, payload.p_user?.endsWith("0007") ? 7 : "20000000-0000-4000-8000-000000000001");
+      if (token === "role-test-secret" && rpc === "arena_finish_ranked_run") return send(200, payload.p_run?.endsWith("0002") ? {score:1000,xp:null} : {score:1000,xp:80});
       if (rpc === "publish_course_pdf") return send(200, token === "bad-resource-lecturer-token" ? null : payload.p_id);
       if (rpc === "read_course_pdf") return send(200, token.startsWith("bad-resource-") ? "corrupted" : Buffer.from("%PDF-1.5\nfixture\n%%EOF\n").toString("base64"));
       if (rpc === "save_course_pdf_index") return send(200, token === "bad-resource-lecturer-token" ? null : "unsearchable");
