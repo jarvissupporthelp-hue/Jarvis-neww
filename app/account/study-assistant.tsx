@@ -6,6 +6,7 @@ import {UiText, useInterfaceCopy} from "@/app/components/interface-language";
 
 import Link from "next/link";
 import { ChatAnswer, CoursePdfAnswer } from "./chat-answer";
+import { ChatUsageWindow } from "./chat-usage-window";
 import { ChatThreadDialog, type ThreadAction } from "./chat-thread-dialog";
 import { filterConversations, conversationAfterDeletion } from "@/lib/chat-workspace";
 import { ChatPlanStarter } from "./chat-plan-starter";
@@ -14,7 +15,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { getAccessToken, getClient } from "@/lib/browser-supabase";
 import { requestIdentity } from "@/lib/browser-identity";
 import { MAX_STUDY_PROMPT } from "@/lib/study-chat-limits";
-import { blankMemory, changedMemory, confirmsMemory, readChatUsage, readMemory, readMemoryPatch, type Memory, type Usage } from "@/lib/chat-preference-payloads";
+import { blankMemory, changedMemory, confirmsMemory, readChatUsage, readMemory, readMemoryPatch, usagePercentRemaining, type Memory, type Usage } from "@/lib/chat-preference-payloads";
 
 import { cleanDisplayTurn, confirmedAutoTitle, confirmedThread, confirmedTurn, matchingConversationId, readThreads, readTurnHistory, type Thread, type Turn } from "@/lib/chat-conversation-payloads";
 
@@ -107,6 +108,15 @@ export function StudyAssistant({ offeringId, initialPdfMode = false }: { offerin
     } catch { if (request === usageRequest.current) { setUsage(null); setUsageError(true); } }
     finally { if (request === usageRequest.current) setUsageLoading(false); }
   }, []);
+
+  // Keep reset times and remaining allowance current even in a long-open chat.
+  useEffect(() => {
+    if (!usage) return;
+    const delay = Date.parse(usage.resetsAt) - Date.now();
+    if (delay <= 0) return;
+    const timer = window.setTimeout(() => void refreshUsage(), delay + 1000);
+    return () => window.clearTimeout(timer);
+  }, [usage, refreshUsage]);
 
   const refreshMemory = useCallback(async (signal?: AbortSignal) => {
     try {
@@ -443,22 +453,18 @@ export function StudyAssistant({ offeringId, initialPdfMode = false }: { offerin
         </div>}
       </li>)}</ul>}
     </nav>
-    <div aria-label={translate("Daily AI usage")} className="jarvis-chat-usage">
-      <p className="text-sm font-semibold text-[var(--text)]">{translate("Daily AI messages")}</p>
+    <div aria-label={translate("Usage limits")} className="jarvis-chat-usage space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold text-[var(--text)]">{translate("Usage limits")}</h2>
+        <button type="button" disabled={usageLoading || busy} className="text-xs font-medium underline text-[var(--chat-secondary)]" onClick={() => void refreshUsage()}>{translate(usageError ? "Retry" : "Refresh")}</button>
+      </div>
       {usage && !usageLoading && !usageError ? <>
-        <p className="mt-1 text-lg font-bold text-[var(--text)]">{usage.remaining} <span className="text-sm font-normal text-[var(--chat-secondary)]">/ {usage.limit} <UiText value="left"/></span></p>
-        <div className="mt-2 h-2 overflow-hidden rounded-full bg-[var(--stroke)]">
-          <div className="h-full rounded-full bg-[var(--violet)]" style={{ width: String((usage.remaining / usage.limit) * 100) + "%" }} />
+        <ChatUsageWindow label="Daily limit" window={usage}/>
+        <div className="border-t border-[var(--stroke)] pt-3">
+          {usage.weekly ? <ChatUsageWindow label="Weekly limit" window={usage.weekly}/> : <p className="text-xs text-[var(--chat-secondary)]">{translate("Weekly usage unavailable.")}</p>}
         </div>
-        <p className="mt-2 text-xs text-[var(--chat-secondary)]"><UiText value="Resets at 00:00 UTC"/> - {usage.used} <UiText value="used"/></p>
-        <details className="mt-2"><summary className="cursor-pointer text-xs font-medium">{translate("Token usage")}</summary>
-        <p className="mt-3 border-t border-[var(--stroke)] pt-2 text-xs text-[var(--chat-secondary)]">
-          {usage.inputTokens + usage.outputTokens} {"tokens reported ("}{usage.inputTokens} {"in -"} {usage.outputTokens} {"out)"}
-        </p>
-        {usage.tokenReportedAttempts < usage.used && <p className="mt-1 text-xs text-[var(--chat-secondary)]"><UiText value="Some replies have no token report."/></p>}
-        </details>
-      </> : <p className="mt-2 text-sm text-[var(--chat-secondary)]"><UiText value={usageError ? "Usage is unavailable. Try reloading." : "Checking usage…"}/></p>}
-      {usageError && <button type="button" disabled={usageLoading || busy} className="mt-2 text-sm font-semibold underline" onClick={() => void refreshUsage()}>{translate("Retry")}</button>}
+        <p className="border-t border-[var(--stroke)] pt-2 text-xs text-[var(--chat-secondary)]">{translate("Yerevan time")}. {translate("Message limits apply to AI-generated replies. Tokens show reported consumption.")}</p>
+      </> : <p className="text-sm text-[var(--chat-secondary)]"><UiText value={usageError ? "Usage is unavailable. Try reloading." : "Checking usage…"}/></p>}
     </div>
     <details className="shrink-0 rounded-xl border border-[var(--stroke)] bg-[var(--panel)] p-3">
       <summary className="cursor-pointer text-sm font-semibold">{translate("My study memory")}</summary>
@@ -492,7 +498,7 @@ export function StudyAssistant({ offeringId, initialPdfMode = false }: { offerin
             <h2 ref={composer} tabIndex={-1} className="mt-1 truncate text-lg font-semibold sm:text-xl">{selected ? (selected.title === "New conversation" ? translate("New conversation") : selected.title) : translate("Your new conversation")}</h2>
           </div>
           <div className="flex shrink-0 items-center gap-2">
-            {usage && !usageLoading && !usageError && <span className="jarvis-chat-header-quota rounded-full bg-[var(--highlight)] px-3 py-1 text-xs font-semibold text-[var(--text)]">{usage.remaining} <UiText value="messages left"/></span>}
+            {usage && !usageLoading && !usageError && <span className="jarvis-chat-header-quota rounded-full bg-[var(--highlight)] px-3 py-1 text-xs font-semibold text-[var(--text)]" title={translate("Daily limit")}>{usagePercentRemaining(usage)}% <UiText value="remaining"/></span>}
             {selected&&<div className="jarvis-chat-header-actions">
               <button type="button" className="jarvis-chat-icon-button" aria-label={translate("Current conversation actions")} aria-expanded={actionMenu==="header"} disabled={controlsLocked||memoryBusy} onClick={()=>setActionMenu(actionMenu==="header"?null:"header")} onKeyDown={event=>{if(event.key==="Escape"){event.preventDefault();event.stopPropagation();setActionMenu(null);}}}><MoreHorizontal size={21} aria-hidden="true"/></button>
               {actionMenu==="header"&&!controlsLocked&&<div className="jarvis-chat-header-menu jarvis-chat-thread-actions" onKeyDown={event=>{if(event.key==="Escape"){event.preventDefault();event.stopPropagation();setActionMenu(null);event.currentTarget.parentElement?.querySelector<HTMLButtonElement>(":scope > button")?.focus();}}}>
@@ -522,7 +528,7 @@ export function StudyAssistant({ offeringId, initialPdfMode = false }: { offerin
           {!selected && <li className="mx-auto flex h-full max-w-md flex-col items-center justify-center text-center">
             <div className="mb-5 flex size-16 items-center justify-center rounded-2xl bg-[var(--highlight)] text-3xl text-[var(--violet)]">✦</div>
             <h3 className="text-2xl font-semibold">{translate("Learn with JARVIS")}</h3>
-            <p className="mt-2 text-[var(--chat-secondary)]">{translate("Ask about your courses, prepare for an exam, or work through a difficult concept step by step.")}</p>
+            <p className="mt-2 text-[var(--chat-secondary)]">{translate("JARVIS is your virtual assistant for learning, planning and exam preparation.")}</p>
             <button type="button" className={button + " mt-6"} disabled={controlsLocked||memoryBusy} onClick={() => void manage("create")}>{translate("Start a conversation")}</button>
           </li>}
           {selected && !turns && !turnsError && <li role="status" className="text-center text-sm text-[var(--chat-secondary)]">{translate("Loading conversation…")}</li>}
@@ -534,7 +540,7 @@ export function StudyAssistant({ offeringId, initialPdfMode = false }: { offerin
             setTurnsAttempt((value) => value + 1);
           }}><UiText value="Retry loading messages"/></button></li>}
           {selected && turns?.length === 0 && !pendingPrompt && <li className="jarvis-chat-empty-message mx-auto max-w-md py-5 text-center">
-            <p className="text-lg font-semibold">{translate("What would you like to study?")}</p>
+            <p className="text-lg font-semibold">{translate("How can I help you?")}</p>
             <p className="mt-2 text-sm text-[var(--chat-secondary)]">{translate("Try a course question or ask for an exam preparation plan.")}</p>
           </li>}
           {turns?.map((turn) => <li key={turn.id} className="space-y-4">
@@ -577,7 +583,7 @@ export function StudyAssistant({ offeringId, initialPdfMode = false }: { offerin
             <label data-active={!coursePdfSearch}><input className="sr-only" type="radio" name="response-mode" checked={!coursePdfSearch} onChange={()=>setCoursePdfSearch(false)}/><Sparkles size={16} aria-hidden="true"/><span>{translate("General AI")}</span>{!coursePdfSearch&&<Check size={15} aria-hidden="true"/>}</label>
             <label data-active={coursePdfSearch}><input className="sr-only" type="radio" name="response-mode" checked={coursePdfSearch} onChange={()=>setCoursePdfSearch(true)}/><FileText size={16} aria-hidden="true"/><span>{translate("Course PDFs")}</span>{coursePdfSearch&&<Check size={15} aria-hidden="true"/>}</label>
           </fieldset>
-          <p className="jarvis-chat-mode-description">{coursePdfSearch?<><UiText value="Search published PDFs with page references. No AI quota used; results are not saved."/> <Link href="/resources" className="underline"><UiText value="View course resources"/></Link></>:<UiText value="Ask JARVIS for explanations and study help. Uses your daily AI messages."/>}</p>
+          <p className="jarvis-chat-mode-description">{coursePdfSearch?<><UiText value="Search published PDFs with page references. No AI quota used; results are not saved."/> <Link href="/resources" className="underline"><UiText value="View course resources"/></Link></>:<UiText value="JARVIS is your virtual assistant for learning, planning and exam preparation."/>}</p>
           <label className="sr-only" htmlFor="study-question">{translate("Study question")}</label>
           <textarea id="study-question" className={field + " jarvis-chat-input block max-h-40 min-h-20 resize-y"} rows={2} maxLength={MAX_STUDY_PROMPT} required
             placeholder={translate(coursePdfSearch ? "Search your course material…" : "Ask JARVIS anything about your studies…")}

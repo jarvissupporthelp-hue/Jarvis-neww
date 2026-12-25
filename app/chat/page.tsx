@@ -19,7 +19,7 @@ export default async function ChatPage({ searchParams }: PageProps<"/chat">) {
       <header className="jarvis-console-header px-1">
         <div>
           <h1><UiText value={copy.chat}/></h1>
-          <p><UiText value={offeringId ? (pdf ? copy.search : copy.ask) : "Ask study questions or search published course PDFs."}/></p>
+          <p><UiText value={offeringId ? (pdf ? copy.search : copy.ask) : "JARVIS is your virtual assistant for learning, planning and exam preparation."}/></p>
         </div>
         <nav className="jarvis-console-header-actions" aria-label="Study tools">
           {!offeringId && <Link href={`/chat/math-visualization?lang=${locale}`}><UiText value={copy.openMath}/></Link>}

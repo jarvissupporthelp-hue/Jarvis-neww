@@ -136,7 +136,7 @@ export function startMockSupabase(port, { demoPassword } = {}) {
       if (token === "role-test-secret" && rpc === "arena_start_ranked_run") return send(200, payload.p_user?.endsWith("0007") ? 7 : "20000000-0000-4000-8000-000000000001");
       if (token === "role-test-secret" && rpc === "arena_finish_ranked_run") return send(200, payload.p_run?.endsWith("0002") ? {score:1000,xp:null} : {score:1000,xp:80});
       if (rpc === "get_chat_usage") return send(200, token === "bad-chat-preferences-token" ? {limit:0,remaining:51} : {
-        limit:50,used:2,remaining:48,inputTokens:10,outputTokens:20,tokenReportedAttempts:2,resetsAt:"2026-12-26T00:00:00Z"});
+        limit:50,used:2,remaining:48,inputTokens:10,outputTokens:20,tokenReportedAttempts:2,resetsAt:"2026-12-26T00:00:00Z",weekly:{limit:350,used:12,remaining:338,inputTokens:110,outputTokens:220,tokenReportedAttempts:12,resetsAt:"2026-12-28T00:00:00Z"}});
       if (rpc === "publish_course_pdf") return send(200, token === "bad-resource-lecturer-token" ? null : payload.p_id);
       if (rpc === "read_course_pdf") return send(200, token.startsWith("bad-resource-") ? "corrupted" : Buffer.from("%PDF-1.5\nfixture\n%%EOF\n").toString("base64"));
       if (rpc === "save_course_pdf_index") return send(200, token === "bad-resource-lecturer-token" ? null : "unsearchable");

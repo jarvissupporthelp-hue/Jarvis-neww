@@ -27,8 +27,10 @@ export function confirmsMemory(value: unknown, expected: MemoryPatch): value is 
   return actual !== null && memoryFields.every(key => !Object.hasOwn(expected, key) || actual[key] === expected[key]);
 }
 
-export type Usage = { limit: number; used: number; remaining: number; inputTokens: number; outputTokens: number; tokenReportedAttempts: number; resetsAt: string };
-export function readChatUsage(value: unknown): Usage | null {
+export type UsageWindow = { limit: number; used: number; remaining: number; inputTokens: number; outputTokens: number; tokenReportedAttempts: number; resetsAt: string };
+export type Usage = UsageWindow & { weekly?: UsageWindow };
+
+function readUsageWindow(value: unknown): UsageWindow | null {
   if (!object(value)) return null;
   const { limit, used, remaining, inputTokens, outputTokens, tokenReportedAttempts, resetsAt } = value;
   const count = (n: unknown): n is number => typeof n === "number" && Number.isSafeInteger(n) && n >= 0;
@@ -37,4 +39,23 @@ export function readChatUsage(value: unknown): Usage | null {
       !count(tokenReportedAttempts) || tokenReportedAttempts > limit ||
       typeof resetsAt !== "string" || !Number.isFinite(Date.parse(resetsAt))) return null;
   return { limit, used, remaining, inputTokens, outputTokens, tokenReportedAttempts, resetsAt };
+}
+
+export function readChatUsage(value: unknown): Usage | null {
+  const daily = readUsageWindow(value);
+  if (!daily || !object(value)) return null;
+  // Older snapshots remain readable while the database and web app roll out.
+  if (!Object.hasOwn(value, "weekly")) return daily;
+  const weekly = readUsageWindow(value.weekly);
+  if (!weekly || weekly.limit !== daily.limit * 7 || weekly.used < daily.used ||
+      weekly.inputTokens < daily.inputTokens || weekly.outputTokens < daily.outputTokens ||
+      weekly.tokenReportedAttempts < daily.tokenReportedAttempts ||
+      Date.parse(weekly.resetsAt) < Date.parse(daily.resetsAt)) return null;
+  return { ...daily, weekly };
+}
+
+export function usagePercentRemaining(window: UsageWindow): number {
+  // Keep a nonzero remaining allowance visibly nonzero even when rounded.
+  const percentage = window.remaining / window.limit * 100;
+  return window.remaining === 0 ? 0 : Math.max(1, Math.floor(percentage));
 }

@@ -1,15 +1,17 @@
 import type { ReactNode } from "react";
 import { FileText } from "lucide-react";
+import { readChatInline } from "@/lib/chat-inline-markdown";
 import { readPdfSearchAnswer } from "@/lib/chat-pdf-results";
 import { useInterfaceCopy } from "@/app/components/interface-language";
 
 function inline(text: string): ReactNode[] {
-  return text.split(/(\[UFAR §[0-9]+[A-H]?\]\(\/ufar-reference#section-[0-9]+[A-H]?\)|\*\*[^*]+\*\*|`[^`]+`)/g).filter(Boolean).map((part, index) => {
-    const citation = /^\[UFAR §(\d+[A-H]?)\]\(\/ufar-reference#section-\1\)$/.exec(part);
-    if (citation) return <a key={index} className="underline" href={`/ufar-reference#section-${citation[1]}`}>UFAR §{citation[1]}</a>;
-    if (part.startsWith("**") && part.endsWith("**")) return <strong key={index} className="font-semibold text-[var(--text)]">{part.slice(2, -2)}</strong>;
-    if (part.startsWith("`") && part.endsWith("`")) return <code key={index} className="rounded bg-[var(--panel-raised)] px-1 py-0.5 font-mono text-[0.9em]">{part.slice(1, -1)}</code>;
-    return part;
+  return readChatInline(text).map((part, index) => {
+    if (part.kind === "reference") return <a key={index} className="underline" href={`/ufar-reference#section-${part.section}`}>{part.text}</a>;
+    if (part.kind === "bold") return <strong key={index} className="font-semibold text-[var(--text)]">{part.text}</strong>;
+    if (part.kind === "bold-emphasis") return <strong key={index} className="font-semibold text-[var(--text)]"><em>{part.text}</em></strong>;
+    if (part.kind === "emphasis") return <em key={index}>{part.text}</em>;
+    if (part.kind === "code") return <code key={index} className="rounded bg-[var(--panel-raised)] px-1 py-0.5 font-mono text-[0.9em]">{part.text}</code>;
+    return part.text;
   });
 }
 
@@ -60,7 +62,7 @@ export function ChatAnswer({ text }: { text: string }) {
     while (index < lines.length && lines[index].trim() && !/^(?:```|#{1,3}\s+|[-*]\s+|\d+[.)]\s+)/.test(lines[index].trim())) {
       paragraph.push(lines[index++].trim());
     }
-    blocks.push(<p key={blocks.length} className="leading-7">{inline(paragraph.join(" "))}</p>);
+    blocks.push(<p key={blocks.length} className="leading-7">{inline(paragraph.join("\n"))}</p>);
   }
 
   return <div className="space-y-3 break-words text-[15px] text-[var(--text)] sm:text-base">{blocks}</div>;
