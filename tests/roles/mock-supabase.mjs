@@ -170,7 +170,7 @@ export function startMockSupabase(port, { demoPassword } = {}) {
       if (rpc === "admin_workspace" && payload.p_action === "list")
         return send(200, {users:[],groups:[],programs:[],semesters:[],courses:[],offerings:[],assignments:[],audit:[]});
       if (rpc === "timetable" && payload.p_action === "list") return send(200, []);
-      if (["admin_workspace","manage_membership"].includes(rpc) && token.endsWith("wrong-admin-ack")) return send(200,{id:"20000000-0000-4000-8000-000000000099"});
+      if (["admin_workspace","manage_membership","timetable"].includes(rpc) && token.endsWith("wrong-admin-ack")) return send(200,{id:"20000000-0000-4000-8000-000000000099"});
       if (["admin_workspace","manage_membership","timetable"].includes(rpc))
         return send(200, {id:"20000000-0000-4000-8000-000000000001"});
       return send(200, null);

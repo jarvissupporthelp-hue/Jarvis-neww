@@ -1,7 +1,7 @@
 import { parseJsonRequest } from "@/lib/api-json";
 import { createStudyClient } from "@/lib/study-context";
 import { authorize } from "@/lib/authorization";
-import { isTimetablePayload } from "@/lib/workspace-payloads";
+import { readTimetable, timetableChangeId, validTimetableDate } from "@/lib/workspace-payloads";
 
 function reply(body: unknown, status = 200) {
   return Response.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
@@ -13,15 +13,17 @@ async function gate(request: Request, roles: readonly ("student" | "lecturer" | 
   return caller.ok ? null : reply({ error: "Authorized JARVIS access required." }, caller.status);
 }
 
-async function run(request: Request, action: string, data: object) {
+async function run(request: Request, action: "list" | "save" | "remove", data: Record<string, unknown>) {
   const authorization = request.headers.get("authorization");
   const supabase = authorization && createStudyClient(authorization);
   if (!supabase) return reply({ error: "Timetable service unavailable." }, 503);
 
   const result = await supabase.rpc("timetable", { p_action: action, p_data: data });
   if (!result.error) {
-    const valid = action === "list" ? isTimetablePayload(result.data) : result.data && typeof result.data.id === "string";
-    return valid ? reply(result.data) : reply({ error: "Could not confirm the timetable result. Refresh before retrying." }, 503);
+    const value = action === "list" && typeof data.week === "string" ? readTimetable(result.data, data.week) :
+      action !== "list" ? timetableChangeId(result.data, action, data) : null;
+    return value === null ? reply({ error: "Could not confirm the timetable result. Refresh before retrying." }, 503) :
+      reply(action === "list" ? value : { id: value });
   }
 
   const { code = "", message } = result.error;
@@ -38,7 +40,7 @@ export async function GET(request: Request) {
   const denied = await gate(request, ["student", "lecturer", "admin"]);
   if (denied) return denied;
   const week = new URL(request.url).searchParams.get("week");
-  if (!week || !/^\d{4}-\d{2}-\d{2}$/.test(week)) return reply({ error: "Choose a week." }, 400);
+  if (!validTimetableDate(week)) return reply({ error: "Choose a week." }, 400);
   return run(request, "list", { week });
 }
 

@@ -388,3 +388,14 @@ test("MFA administrator writes do not accept an acknowledgement for another reco
     assert.equal(response.headers.get("cache-control"),"private, no-store");
   }
 });
+
+test("timetable rejects impossible dates and mismatched administrator acknowledgements",async()=>{
+ const invalid=await call("GET","/api/timetable?week=2026-02-30",tokens.student);
+ assert.equal(invalid.status,400);
+ for(const action of ["save","remove"]){
+  const response=await fetch(origin+"/api/timetable",{method:"POST",headers:{Authorization:"Bearer mock.eyJhYWwiOiJhYWwyIn0.wrong-admin-ack","Content-Type":"application/json"},body:JSON.stringify({action,data:{id}})});
+  assert.equal(response.status,503);
+  assert.match((await response.json()).error,/before retrying/);
+  assert.equal(response.headers.get("cache-control"),"private, no-store");
+ }
+});

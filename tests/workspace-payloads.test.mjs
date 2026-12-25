@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isDashboardPayload, isDeadlinePayload, isTimetablePayload, isAdminPayload, readAdminWorkspace, adminChangeId, adminChangeVisible } from "../lib/workspace-payloads.ts";
+import { isDashboardPayload, isDeadlinePayload, isTimetablePayload, isAdminPayload, readAdminWorkspace, adminChangeId, adminChangeVisible, readTimetable, timetableChangeId, timetableChangeVisible, validTimetableDate } from "../lib/workspace-payloads.ts";
 
 const lesson = {id:"lesson",course:"Networks",lesson_date:"2026-12-24",starts_at:"10:00:00",ends_at:"11:30:00",room:"204"};
 const dashboard = {name:"Test student",date:"2026-12-24",today:[lesson],next:lesson,
@@ -73,4 +73,20 @@ test("admin writes require the precise record ID and the refreshed state to veri
   assert.equal(adminChangeVisible(snapshot,"unassign",{offeringId:offering},actor),false);
   assert.equal(adminChangeVisible(snapshot,"user_group",{groupId:group},actor),true);
   assert.equal(adminChangeVisible(snapshot,"offering",{courseId:id,semesterId:semester,groupId:group},offering),true);
+});
+
+test("official timetable requires unique in-week lessons with real identifiers and ordered times",()=>{
+ const week="2026-12-21",id="20000000-0000-4000-8000-000000000001",offering="20000000-0000-4000-8000-000000000002",lecturer="10000000-0000-4000-8000-000000000002";
+ const lesson={id,offering_id:offering,lecturer_id:lecturer,lesson_date:"2026-12-24",starts_at:"10:00:00",ends_at:"11:00:00",room:"101",course:"Network",student_group:"IMA",lecturer:"Teacher"};
+ assert.equal(validTimetableDate("2026-02-30"),false);
+ assert.deepEqual(readTimetable([lesson],week),[lesson]);assert.deepEqual(readTimetable([],week),[]);
+ for(const bad of [null,{},[null],[lesson,lesson],[{...lesson,id:"bad"}],[{...lesson,lesson_date:"2026-12-28"}],[{...lesson,starts_at:"27:00:00"}],[{...lesson,ends_at:"09:59:00"}],[{...lesson,room:null}]])assert.equal(readTimetable(bad,week),null);
+ const fields={id,offeringId:offering,lecturerId:lecturer,date:lesson.lesson_date,start:"10:00",end:"11:00",room:" 101 "};
+ assert.equal(timetableChangeId({id:offering},"save",fields),null);assert.equal(timetableChangeId({id},"save",fields),id);
+ assert.equal(timetableChangeId({id},"save",{...fields,id:""},[lesson]),null);
+ assert.equal(timetableChangeId({id:offering},"remove",{id}),null);
+ assert.equal(timetableChangeVisible([lesson],"save",fields,id),true);
+ assert.equal(timetableChangeVisible([lesson],"save",{...fields,room:"102"},id),false);
+ assert.equal(timetableChangeVisible([lesson],"remove",{id},id),false);
+ assert.equal(timetableChangeVisible([],"remove",{id},id),true);
 });

@@ -7,7 +7,7 @@ const source = readFileSync(new URL("../app/account/timetable.tsx", import.meta.
 test("selecting the current week refreshes instead of discarding the agenda", () => {
   assert.match(source, /if \(date === week\) \{ retryCalendar\(\); return; \}\s*setWeek\(date\); setLessons\(null\)/);
   assert.match(source, /function retryCalendar\(\) \{[^}]*setLoadAttempt\(\(attempt\) => attempt \+ 1\)/);
-  assert.match(source, /\[getToken, week, revision, loadAttempt, personal\]/);
+  assert.match(source, /\[getToken, week, revision, loadAttempt, personal, confirmChange\]/);
 });
 
 test("calendar loading and read failures cannot show a falsely empty or free schedule", () => {
