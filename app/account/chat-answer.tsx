@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { FileText } from "lucide-react";
+import { readPdfSearchAnswer } from "@/lib/chat-pdf-results";
 import { useInterfaceCopy } from "@/app/components/interface-language";
 
 function inline(text: string): ReactNode[] {
@@ -61,4 +63,19 @@ export function ChatAnswer({ text }: { text: string }) {
   }
 
   return <div className="space-y-3 break-words text-[15px] text-[var(--text)] sm:text-base">{blocks}</div>;
+}
+
+
+export function CoursePdfAnswer({ text }: { text: string }) {
+  const t=useInterfaceCopy();
+  const data=readPdfSearchAnswer(text);
+  if(!data)return <ChatAnswer text={text}/>;
+  return <div className="space-y-3">
+    <p className="text-sm text-[var(--chat-secondary)]">{t(data.passages.length?"Matching passages from course PDFs":"No matching passages in searchable course PDFs.")}</p>
+    {data.passages.map((passage,index)=><article className="jarvis-chat-source-card" key={index}>
+      <div className="jarvis-chat-source-heading"><FileText size={18} aria-hidden="true"/><h3>{passage.title}</h3><span>{t("Page")} {passage.page}</span></div>
+      <blockquote>{passage.excerpt}</blockquote>
+    </article>)}
+    {data.unavailable>0&&<p className="jarvis-status-warning rounded-lg p-3 text-sm">{data.unavailable} {t(data.unavailable===1?"course PDF has not been indexed. You can still open it in Course resources.":"course PDFs have not been indexed. You can still open them in Course resources.")}</p>}
+  </div>;
 }
