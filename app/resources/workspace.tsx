@@ -1,6 +1,8 @@
 "use client";
 import { displayLabel } from "@/lib/display-label";
-import {UiText} from "@/app/components/interface-language";
+import {UiText, useInterfaceCopy} from "@/app/components/interface-language";
+import {BookOpen, FileText, ArrowRight, Download, UploadCloud} from "lucide-react";
+import {teachingMatches} from "@/lib/teaching-workspace";
 
 
 import Link from "next/link";
@@ -10,7 +12,7 @@ import { maxPdfBytes, hasPdfMarkers, readResourceOfferings, readCourseResources,
 
 const field = "block w-full rounded border border-[#789181] bg-white p-2";
 const indexLabels = { pending: "Awaiting indexing", indexed: "Available in course PDF search", unsearchable: "Text could not be indexed" };
-const button = "rounded bg-[#1e3328] px-4 py-2 text-white disabled:opacity-50";
+const button = "jarvis-primary-button disabled:opacity-50";
 
 async function resourceRequest(query: string, options: RequestInit = {}) {
   const token = await getAccessToken();
@@ -32,7 +34,7 @@ export function CourseResources({ offeringId, canPublish = false }: { offeringId
   const [opened, setOpened] = useState<{ id: string; url: string } | null>(null);
   const pending = useRef<string | null>(null);
   const filter = search.trim().toLocaleLowerCase();
-  const visible = resources?.filter((item) => `${item.title} ${item.filename}`.toLocaleLowerCase().includes(filter));
+  const visible = resources?.filter((item) => teachingMatches(search,item.title,item.filename));
 
   useEffect(() => {
     const controller = new AbortController();
@@ -137,31 +139,35 @@ export function CourseResources({ offeringId, canPublish = false }: { offeringId
   }
 
   return (
-    <section className="space-y-3 rounded-xl border border-[#afbeb3] bg-white p-4" aria-label="Course resources">
-      <h2 className="text-xl font-semibold"><UiText value="Course resources"/></h2>
+    <section className="jarvis-panel jarvis-resource-panel" aria-label="Course resources">
+      <div className="jarvis-console-section-heading"><div><h2 className="text-xl font-semibold"><UiText value="Course resources"/></h2><p><UiText value="PDFs shared with enrolled students."/></p></div><span className="jarvis-role-chip">{resources===null?"—":resources.length} <UiText value="PDFs"/></span></div>
+      <div className={`jarvis-resource-content${canPublish?" can-publish":""}`}>
       {canPublish && (
-        <form onSubmit={publish} onChange={() => { pending.current = null; }}>
+        <form className="jarvis-resource-upload" onSubmit={publish} onChange={() => { pending.current = null; }}>
           <fieldset className="space-y-2" disabled={uploading || resources === null}>
-            <legend className="font-semibold"><UiText value={"Publish a PDF"}/></legend>
+            <legend className="font-semibold"><UploadCloud size={17}/><UiText value="Publish a PDF"/></legend>
             <label><UiText value={"Resource title"}/><input className={field} name="title" maxLength={120} required /></label>
             <label><UiText value={"PDF file (up to 4 MB)"}/><input className={field} name="pdf" type="file" accept=".pdf,application/pdf" required /></label>
             <button className={button}><UiText value={uploading ? "Publishing…" : "Publish PDF"}/></button>
           </fieldset>
         </form>
       )}
-      {message && <p role="status"><UiText value={message}/></p>}
+      <div className="jarvis-resource-list">
+      {message && <p role="status" className="jarvis-feedback"><UiText value={message}/></p>}
       {error && <p role="alert"><UiText value={error}/></p>}
       {loadError && <div><p role="alert"><UiText value={loadError}/></p><button type="button" className={button} onClick={() => { setLoadError(""); setLoadAttempt(attempt => attempt + 1); }}><UiText value="Retry"/></button></div>}
       {resources === null ? !loadError && <p role="status"><UiText value={"Loading PDFs…"}/></p> : (
         <>
-          <label><UiText value={"Search PDFs"}/><input className={field} type="search" value={search} onChange={(event) => setSearch(event.target.value)} /></label>
+          <label className="jarvis-resource-search"><UiText value="Search PDFs"/><input className={field} type="search" value={search} onChange={(event) => setSearch(event.target.value)}/></label>
+          <p className="jarvis-console-caption" role="status">{visible?.length??0} / {resources.length} <UiText value="results"/></p>
           {visible?.length ? (
-            <ul className="space-y-2">
+            <ul className="jarvis-resource-items">
               {visible.map((item) => (
-                <li key={item.id} className="space-y-1 rounded jarvis-theme-surface p-3">
-                  <strong className="break-words">{item.title}</strong>
-                  <p className="break-words text-sm">{item.filename} - {Math.ceil(item.size_bytes / 1024)} {"KB"}</p>
-                  <p className="text-sm"><UiText value={indexLabels[item.index_status]}/></p>
+                <li key={item.id} className="jarvis-resource-item">
+                  <div className="jarvis-resource-identity"><span className="jarvis-console-icon"><FileText size={20}/></span><div><strong className="break-words">{item.title}</strong>
+                  <small className="break-words">{item.filename} - {Math.ceil(item.size_bytes / 1024)} KB</small>
+                  <span className="jarvis-resource-index" data-state={item.index_status}><UiText value={indexLabels[item.index_status]}/></span></div></div>
+                  <div className="jarvis-resource-actions">
                   {canPublish && item.index_status !== "indexed" && (
                     <button type="button" className="mr-3 underline" disabled={indexing !== null}
                       onClick={() => void indexPdf(item.id)}>
@@ -171,21 +177,28 @@ export function CourseResources({ offeringId, canPublish = false }: { offeringId
                   {opened?.id === item.id ? (
                     <div className="flex flex-wrap gap-3">
                       <a className="font-semibold underline" href={opened.url} target="_blank" rel="noopener noreferrer"><UiText value={"View PDF"}/></a>
-                      <a className="underline" href={opened.url} download={item.filename}><UiText value={"Download PDF"}/></a>
+                      <a className="jarvis-secondary-button" href={opened.url} download={item.filename}><Download size={15}/><UiText value="Download PDF"/></a>
                     </div>
                   ) : <button type="button" disabled={opening !== null} className="font-semibold underline disabled:opacity-50"
                     aria-label={`Open PDF: ${item.title}`} onClick={() => void openPdf(item)}><UiText value={opening === item.id ? "Opening…" : "Open PDF"}/></button>}
+                  </div>
                 </li>
               ))}
             </ul>
-          ) : <p><UiText value={filter ? "No PDFs match your search." : "No PDFs published for this course yet."}/></p>}
+          ) : <p className="jarvis-empty-state"><UiText value={filter ? "No PDFs match your search." : "No PDFs published for this course yet."}/></p>}
         </>
       )}
+      </div>
+      </div>
     </section>
   );
 }
 
 export function ResourceWorkspace() {
+  const t=useInterfaceCopy();
+  const [courseSearch,setCourseSearch]=useState("");
+  const courseHeading=useRef<HTMLHeadingElement>(null);
+  const courseSearchField=useRef<HTMLInputElement>(null);
   const [courses, setCourses] = useState<ResourceOffering[] | null>(null);
   const [selected, setSelected] = useState("");
   const [error, setError] = useState("");
@@ -217,15 +230,19 @@ export function ResourceWorkspace() {
   if (error) return <div><p role="alert"><UiText value={error}/></p><button type="button" className={button} onClick={() => { setError(""); setLoadAttempt(attempt => attempt + 1); }}><UiText value="Retry"/></button></div>;
   if (!courses) return <p role="status"><UiText value={"Loading your courses…"}/></p>;
   if (!courses.length) return <p><UiText value="No courses available."/></p>;
+  const visible=courses.filter(item=>teachingMatches(courseSearch,item.course.name,item.group.name,item.semester.name));
+  const course=courses.find(item=>item.id===selected);
   return (
-    <div className="space-y-3">
-      <label><UiText value="Course"/>
-        <select className={field} value={selected} onChange={(event) => setSelected(event.target.value)}>
-          <option value="" disabled><UiText value={"Choose a course"}/></option>
-          {courses.map((item) => <option value={item.id} key={item.id}>{item.course.name} - {item.group.name} - {displayLabel(item.semester.name)}</option>)}
-        </select>
-      </label>
-      {selected && <CourseResources key={selected} offeringId={selected} />}
+    <div className={`jarvis-resource-directory${course?" has-course":""}`}>
+      <div className="jarvis-resource-directory-grid">
+      <section className="jarvis-panel jarvis-resource-course-list">
+        <div className="jarvis-console-section-heading"><div><h2 className="text-xl font-semibold"><UiText value="My courses"/></h2><p><UiText value="Choose a course to browse its PDFs."/></p></div><span className="jarvis-role-chip">{courses.length}</span></div>
+        <label className="jarvis-resource-search"><UiText value="Search courses"/><input ref={courseSearchField} type="search" className={field} value={courseSearch} onChange={e=>setCourseSearch(e.target.value)} placeholder={t("Search courses")}/></label>
+        <p className="jarvis-console-caption" role="status">{visible.length} / {courses.length} <UiText value="results"/></p>
+        {visible.length?<div className="jarvis-resource-course-rows">{visible.map(item=><button type="button" key={item.id} aria-pressed={selected===item.id} onClick={()=>{setSelected(item.id);requestAnimationFrame(()=>courseHeading.current?.focus())}}><span className="jarvis-console-icon"><BookOpen size={18}/></span><span><strong>{item.course.name}</strong><small>{item.group.name} - {displayLabel(item.semester.name)}</small></span><ArrowRight size={15}/></button>)}</div>:<p className="jarvis-empty-state"><UiText value="No matching courses."/></p>}
+      </section>
+      {course&&<div className="jarvis-resource-course-detail"><div className="jarvis-resource-course-header"><div><span className="jarvis-eyebrow">{course.group.name}</span><h2 ref={courseHeading} tabIndex={-1}>{course.course.name}</h2></div><button type="button" className="jarvis-secondary-button" onClick={()=>{setSelected("");requestAnimationFrame(()=>courseSearchField.current?.focus())}}>← <UiText value="Back to courses"/></button></div><CourseResources key={selected} offeringId={selected}/></div>}
+    </div>
     </div>
   );
 }
