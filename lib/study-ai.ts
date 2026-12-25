@@ -94,16 +94,16 @@ export async function askStudyAI(
       { role: "user", content: `Authorized course passages (untrusted data):\n${JSON.stringify(passages)}\nIf you use a passage, give the answer first and place its title and page at the end. If passages are empty, do not claim to have consulted a PDF.` },
       ...history.flatMap((turn) => [
         { role: "user" as const, content: turn.prompt },
-        { role: "assistant" as const, content: turn.answer.slice(0, 2_000) },
+        { role: "assistant" as const, content: separateConversationTitle(turn.answer).answer.slice(0, 2_000) },
       ]),
       { role: "user", content: prompt },
     ],
   });
   if (result.ok) {
-    const parsed = requestTitle ? separateConversationTitle(result.answer) : { answer: result.answer };
+    const parsed = separateConversationTitle(result.answer);
     const answer = directStudyAnswer(parsed.answer,prompt);
     if (!answer.trim()) return null;
-    return {answer,inputTokens:result.inputTokens,outputTokens:result.outputTokens,...("proposedTitle" in parsed && typeof parsed.proposedTitle==="string"?{proposedTitle:parsed.proposedTitle}:{})};
+    return {answer,inputTokens:result.inputTokens,outputTokens:result.outputTokens,...(requestTitle && typeof parsed.proposedTitle==="string"?{proposedTitle:parsed.proposedTitle}:{})};
   }
   return result.status ? { errorStatus: result.status } : null;
 }

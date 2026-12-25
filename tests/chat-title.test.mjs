@@ -41,3 +41,21 @@ test("the browser only accepts a confirmed name for its still-unnamed active con
  assert.equal(confirmedAutoTitle({id,title:DEFAULT_CHAT_TITLE},id,DEFAULT_CHAT_TITLE),null);
  assert.equal(confirmedAutoTitle(null,id,DEFAULT_CHAT_TITLE),null);
 });
+
+
+test("reported misspelled metadata tag is removed while the entire bird-flight answer stays intact",()=>{
+ const answer="Birds fly by generating lift and thrust with their wings.";
+ const result=separateConversationTitle("<jarviss-title>Bird flight mechanics</jarviss-title> "+answer);
+ assert.deepEqual(result,{answer,proposedTitle:"Bird flight mechanics"});
+ assert.equal(chooseConversationTitle("how does birds hly",result.proposedTitle),"Bird flight mechanics");
+ for(const raw of [
+   "<JARVISS-TITLE>Bird flight mechanics</jarvis-title> "+answer,
+   "&lt;jarviss-title&gt;Bird flight mechanics&lt;/jarviss-title&gt; "+answer,
+   "**<jarvis_title>Bird flight mechanics</jarvis-title>** "+answer,
+   answer+"\n<jarviss-title>Bird flight mechanics</jarviss-title>",
+ ])assert.deepEqual(separateConversationTitle(raw),{answer,proposedTitle:"Bird flight mechanics"});
+ assert.equal(separateConversationTitle("<jarviss-title>Bird flight mechanics</jarviss-title>**Birds fly.**").answer,"**Birds fly.**");
+ assert.equal(separateConversationTitle("<jarviss-title>"+("long ".repeat(100))+"</jarviss-title> "+answer).answer,answer);
+ assert.equal(separateConversationTitle("<jarviss-title>Bird flight mechanics\n"+answer).answer,answer);
+ assert.equal(separateConversationTitle("<jarviss-title>Bird flight mechanics").answer,"");
+});

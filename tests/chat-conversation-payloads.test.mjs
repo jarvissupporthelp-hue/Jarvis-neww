@@ -20,3 +20,12 @@ test("messages must belong to the selected conversation and responses confirm th
  assert.equal(confirmedTurn(turn,"Question",[],"Wrong"),null);
  assert.deepEqual(confirmedTurn(turn,"Question",[],"Answer"),turn);
 });
+
+
+test("existing saved replies hide the reserved title metadata without editing persisted turns",()=>{
+ const cid="20000000-0000-4000-8000-000000000001";
+ const row={id:"30000000-0000-4000-8000-000000000001",conversation_id:cid,prompt:"how does birds hly",answer:"<jarviss-title>Bird flight mechanics</jarviss-title> Birds fly by generating lift."};
+ assert.deepEqual(readTurnHistory([row],cid),[{id:row.id,prompt:row.prompt,answer:"Birds fly by generating lift."}]);
+ assert.match(row.answer,/<jarviss-title>/);
+ assert.equal(confirmedTurn(row,row.prompt,[],row.answer)?.answer,row.answer);
+});

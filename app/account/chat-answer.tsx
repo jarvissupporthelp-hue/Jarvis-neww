@@ -15,7 +15,8 @@ function inline(text: string): ReactNode[] {
 
 export function ChatAnswer({ text }: { text: string }) {
   const t = useInterfaceCopy();
-  const lines = text.replace(/\r\n/g, "\n").split("\n");
+  const displayed = text==="Reply unavailable. Ask JARVIS again." ? t(text) : text;
+  const lines = displayed.replace(/\r\n/g, "\n").split("\n");
   const blocks: ReactNode[] = [];
   let index = 0;
 

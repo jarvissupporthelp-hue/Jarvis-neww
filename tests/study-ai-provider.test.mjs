@@ -105,3 +105,23 @@ test("first-question title is requested in the same model reply and never includ
     if(originalEndpoint===undefined)delete process.env.FREE_LLM_BASE_URL;else process.env.FREE_LLM_BASE_URL=originalEndpoint;
   }
 });
+
+
+test("the provider typo is stripped before saving a reply, including later replies in a chat",async()=>{
+ const originalFetch=globalThis.fetch;
+ let sent;
+ globalThis.fetch=async(_url,options)=>{
+  sent=JSON.parse(options.body);
+  return Response.json({choices:[{message:{content:"<jarviss-title>Bird flight mechanics</jarviss-title> Birds fly by generating lift."}}]});
+ };
+ try{
+  const context={courses:[],professorProfiles:[]};
+  const first=await askStudyAI("how does birds hly","test-token",[],context,[],"how does birds hly",true);
+  assert.equal(first.answer,"Birds fly by generating lift.");
+  assert.equal(first.proposedTitle,"Bird flight mechanics");
+  const next=await askStudyAI("why?","test-token",[{prompt:"how does birds hly",answer:"<jarviss-title>Bird flight mechanics</jarviss-title> Birds fly."}],context);
+  assert.equal(next.answer,"Birds fly by generating lift.");
+  assert.ok(!Object.hasOwn(next,"proposedTitle"));
+  assert.equal(sent.messages.find(message=>message.role==="assistant")?.content,"Birds fly.");
+ }finally{globalThis.fetch=originalFetch;}
+});
