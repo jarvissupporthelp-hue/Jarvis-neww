@@ -9,6 +9,7 @@ const env = {
   ...process.env,
   NEXT_PUBLIC_SUPABASE_URL: `http://127.0.0.1:${mockPort}`,
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "role-test-key",
+  SUPABASE_SECRET_KEY: "role-test-secret",
   NEXT_TELEMETRY_DISABLED: "1",
 };
 const app = spawn(process.execPath, ["node_modules/next/dist/bin/next", "dev", "-p", String(appPort)], { env, stdio: "ignore" });

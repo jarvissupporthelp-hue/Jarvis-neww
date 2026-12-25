@@ -333,3 +333,22 @@ test("course PDF API rejects broken rows, corrupt files, and an unconfirmed publ
   const index=await fetch(origin+"/api/resources",{method:"PATCH",headers:{Authorization:"Bearer bad-resource-lecturer-token","Content-Type":"application/json"},body:JSON.stringify({id:resource})});
   assert.equal(index.status,503);
 });
+
+test("ranked Arena requires valid service results and never skips proof for invalid stored timestamps", async () => {
+  const id="20000000-0000-4000-8000-000000000001";
+  const post=(body,token=tokens.student)=>fetch(origin+"/api/arena",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(body)});
+  const rankings=await call("GET","/api/arena",tokens.student);
+  assert.equal(rankings.status,200);
+  assert.deepEqual(await rankings.json(),{totalXp:80,leaders:[{rank:1,alias:"Scholar ABCDEF0123",mine:true,xp:80}],canPlayRanked:true});
+  const badRankings=await call("GET","/api/arena","bad-arena-student-token");
+  assert.equal(badRankings.status,503);
+  assert.match(badRankings.headers.get("cache-control"),/no-store/);
+  const start={action:"start",game:"binary-hex-bridge",difficulty:"Beginner"};
+  assert.equal((await post(start,"bad-arena-student-token")).status,503);
+  assert.deepEqual(await (await post(start)).json(),{sessionId:id});
+  const finish={action:"finish",sessionId:id,proof:{bytes:[45,166,153]}};
+  assert.equal((await post({...finish,proof:{bytes:[0,0,0]}})).status,422);
+  assert.equal((await post({...finish,sessionId:id.slice(0,-1)+"4",proof:{}})).status,503);
+  assert.equal((await post({...finish,sessionId:id.slice(0,-1)+"2"})).status,503);
+  assert.deepEqual(await (await post(finish)).json(),{score:1000,xp:80});
+});
