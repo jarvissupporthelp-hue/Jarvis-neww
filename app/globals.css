@@ -172,16 +172,7 @@ html:not([data-theme="light"]) .jarvis-app .bg-slate-100 { background-color: var
 .jarvis-account-flow > p:focus { outline: none; }
 .jarvis-account-status-copy { min-width:0; max-width:100%; overflow-wrap:anywhere; }
 .jarvis-admin { background: transparent !important; border: 0 !important; padding: 0 !important; box-shadow: none !important; }
-.jarvis-admin-hero { display: flex; gap: 20px; justify-content: space-between; align-items: end; padding: 26px 29px; border-radius: 20px; border: 1px solid #634ac059; background: linear-gradient(112deg,#2b1c60 0%,#273776 53%,#15527d 100%); color: white; }
-.jarvis-admin-hero h2 { font-size: clamp(24px,2.5vw,34px); font-weight: 770; }
-.jarvis-admin-hero p { color: #d0d6f5; font-size: 13px; }
 .jarvis-eyebrow { display: inline-block; font-size: 10px; text-transform: uppercase; letter-spacing: .16em; font-weight: 800; color: var(--violet); }
-.jarvis-admin-hero .jarvis-eyebrow { color: #c3bbff; }
-.jarvis-admin-hero-badge { white-space: nowrap; font-size: 11px; font-weight: 750; border: 1px solid #ad9bff70; padding: 8px 13px; border-radius: 100px; color: #efeaff; background: #ffffff14; }
-.jarvis-admin-metrics { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; margin-top: 15px; }
-.jarvis-admin-metric { border: 1px solid var(--stroke); background: var(--panel); border-radius: 15px; padding: 18px 20px; }
-.jarvis-admin-metric span { display: block; color: var(--muted); font-size: 12px; }
-.jarvis-admin-metric strong { display: block; font-size: 28px; font-weight: 760; letter-spacing: -.06em; margin-top: 6px; color: var(--text); }
 .jarvis-admin-body { min-width: 0; overflow-wrap: anywhere; margin-top: 17px; border: 1px solid var(--stroke); background: var(--panel); border-radius: 18px; padding: clamp(18px,3vw,28px); }
 .jarvis-admin-body > fieldset { min-inline-size: 0; max-inline-size: min(100%,740px); }
 .jarvis-admin-body form { border: 1px solid var(--stroke); padding: 15px; border-radius: 13px; background: var(--panel-raised); margin-top: 12px; }
@@ -237,7 +228,6 @@ html[data-theme="light"] .jarvis-app [role="alert"] { color: #9a1c35; background
   .jarvis-sidebar { flex-basis: 214px; width: 214px; }
   .jarvis-main-area.has-sidebar { width: calc(100% - 214px); }
   .jarvis-university-chip { display: none; }
-  .jarvis-admin-metrics { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
 @media(max-width:740px) {
   .jarvis-side-link { touch-action: manipulation; }
@@ -262,8 +252,6 @@ html[data-theme="light"] .jarvis-app [role="alert"] { color: #9a1c35; background
   .jarvis-drawer-close { display: grid; place-items: center; flex: 0 0 44px; width: 44px; height: 44px; border: 1px solid var(--stroke); border-radius: 11px; background: var(--panel); color: var(--text); }
   .jarvis-drawer-close:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
   .jarvis-drawer-overlay { display: block; position: fixed; inset: 0; z-index: 40; background: #080a13a8; opacity:0; visibility:hidden; pointer-events:none; transition:opacity .22s ease, visibility 0s .22s; }
-  .jarvis-admin-hero { padding: 21px 18px; }
-  .jarvis-admin-hero-badge { display: none; }
   .jarvis-landing-hero { grid-template-columns: 1fr; }
   .jarvis-preview { transform: none; }
   .jarvis-landing-features { grid-template-columns: 1fr; margin-top: 32px; }
@@ -273,8 +261,6 @@ html[data-theme="light"] .jarvis-app [role="alert"] { color: #9a1c35; background
   .jarvis-header-signin { padding-inline: 9px; white-space: nowrap; }
   .jarvis-topbar-actions { gap: 7px; }
   .jarvis-profile-chip { display: none; }
-  .jarvis-admin-metrics { gap: 8px; }
-  .jarvis-admin-metric { padding: 14px; }
   .jarvis-preview-content { grid-template-columns: 84px 1fr; gap: 8px; }
   .jarvis-landing h1 { font-size: 3rem !important; }
 }
@@ -302,8 +288,6 @@ html[data-theme="light"] .jarvis-app [role="alert"] { color: #9a1c35; background
 .jarvis-section-heading p { color: var(--muted); font-size: 13px; margin-top: 5px; }
 .jarvis-secondary-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 39px; padding: 8px 13px; border-radius: 10px; border: 1px solid var(--stroke); background: var(--panel-raised); color: var(--text); font-size: 13px; font-weight: 650; text-decoration: none; }
 .jarvis-secondary-button:hover { background: var(--highlight); }
-.jarvis-admin-hero { position: relative; overflow: hidden; }
-.jarvis-admin-hero::after { content: ""; position: absolute; width: 220px; height: 220px; right: -125px; top: -110px; border: 1px solid #e2dfff38; border-radius: 50%; pointer-events:none; }
 /* The people workspace uses the available content width, not the narrow edit-form limit. */
 .jarvis-main-area > main.jarvis-account-page:has(.jarvis-admin-users) { max-width: none; }
 .jarvis-admin-body.jarvis-admin-users > fieldset { width: 100%; max-inline-size: 100%; }
@@ -330,7 +314,6 @@ html[data-theme="light"] .jarvis-app [role="alert"] { color: #9a1c35; background
 .jarvis-directory-list-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:14px 16px; border-bottom:1px solid var(--stroke); }
 .jarvis-directory-list-heading h4 { font-weight:750; color:var(--text); }
 .jarvis-directory-list-heading > span { border:1px solid var(--stroke); border-radius:999px; color:var(--muted); font-size:12px; font-weight:650; padding:3px 9px; }
-.jarvis-directory-results { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:10px; padding:12px; }
 .jarvis-directory .jarvis-empty-state { margin:12px; }
 .jarvis-directory-person { display:flex; gap:12px; align-items:flex-start; min-width:0; width:100%; text-align:left; padding:14px; border-radius:12px; border:1px solid var(--stroke); background:var(--panel); color:var(--text); transition:background .15s,border-color .15s; }
 .jarvis-directory-person:hover { background:var(--highlight); }
@@ -345,7 +328,6 @@ html[data-theme="light"] .jarvis-app [role="alert"] { color: #9a1c35; background
 .jarvis-person-state[data-status="active"] { color:var(--success-text); background:var(--success-surface); }
 .jarvis-person-state[data-status="pending"] { color:var(--warning-text); background:var(--warning-surface); }
 .jarvis-person-state[data-status="disabled"] { color:var(--danger-text); background:var(--danger-surface); }
-.jarvis-directory-more { grid-column:1/-1; justify-self:center; }
 .jarvis-directory-detail { container:jarvis-person-detail / inline-size; min-width:0; padding:clamp(14px,2vw,24px); border:1px solid var(--stroke); border-radius:14px; background:var(--panel-raised); }
 .jarvis-directory-detail-top { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:18px; }
 .jarvis-directory-person-heading { display:flex; align-items:flex-start; gap:14px; border-bottom:1px solid var(--stroke); padding-bottom:18px; margin-bottom:16px; }
@@ -376,7 +358,6 @@ html[data-theme="light"] .jarvis-app [role="alert"] { color: #9a1c35; background
   .jarvis-directory.has-selection .jarvis-directory-grid { grid-template-columns:minmax(240px,.85fr) minmax(0,1.65fr); }
   .jarvis-directory.has-selection .jarvis-directory-list { display:block; }
   .jarvis-directory.has-selection .jarvis-directory-toolbar { display:block; }
-  .jarvis-directory.has-selection .jarvis-directory-results { grid-template-columns:minmax(0,1fr); max-height:min(68vh,680px); overflow-y:auto; }
 }
 @container jarvis-person-detail (min-width: 520px) {
   .jarvis-directory-actions { grid-template-columns:repeat(2,minmax(0,1fr)); }
@@ -1142,4 +1123,125 @@ html[data-theme="light"] {
   .jarvis-app .jarvis-nav-control, .jarvis-app .jarvis-topbar-actions summary { min-width:44px; min-height:44px; }
   .ui-calendar-toolbar { padding:10px; }
   .ui-calendar-editor { padding:12px; }
+}
+
+/* Administration console: information-dense directory, structured records and activity. */
+.jarvis-main-area > main.jarvis-account-page:has(.jarvis-admin-console) { max-width:none; }
+.jarvis-account-page:has(.jarvis-admin-console) .jarvis-account-page-heading { display:none; }
+.jarvis-admin-console .jarvis-console-body > fieldset { width:100%; max-inline-size:100%; min-inline-size:0; }
+.jarvis-console-header { display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:18px; padding:12px 0 4px; }
+.jarvis-console-breadcrumb { display:flex; align-items:center; flex-wrap:wrap; gap:8px; color:var(--muted); font-size:12px; margin-bottom:7px; }
+.jarvis-console-breadcrumb > span[aria-hidden] { color:var(--subtle); }
+.jarvis-console-header h1 { color:var(--text); font-size:clamp(26px,3vw,38px); font-weight:760; letter-spacing:-.045em; line-height:1.15; margin-bottom:7px; }
+.jarvis-console-header p:not(.jarvis-console-breadcrumb) { color:var(--muted); font-size:14px; }
+.jarvis-console-header-actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; }
+.jarvis-console-security { display:inline-flex; gap:7px; align-items:center; font-size:12px; color:var(--success-text); background:var(--success-surface); border:1px solid var(--stroke); border-radius:9px; padding:9px 12px; font-weight:650; }
+.jarvis-console-nav { margin-top:8px; }
+.jarvis-console-metrics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.jarvis-console-metric { background:var(--panel); border:1px solid var(--stroke); border-radius:13px; padding:16px 18px; min-width:0; }
+.jarvis-console-metric span { display:block; color:var(--muted); font-size:12px; font-weight:650; }
+.jarvis-console-metric strong { display:block; color:var(--text); font-size:clamp(24px,2.8vw,33px); letter-spacing:-.045em; font-weight:760; margin-top:4px; }
+.jarvis-console-metric[data-tone=active] strong { color:var(--success-text); }
+.jarvis-console-metric[data-tone=pending] strong { color:var(--warning-text); }
+.jarvis-console-metric[data-tone=disabled] strong { color:var(--danger-text); }
+.jarvis-console-body { container:jarvis-console / inline-size; }
+.jarvis-console-overview { display:grid; gap:20px; margin-top:16px; }
+.jarvis-console-quick-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr)); gap:12px; }
+.jarvis-console-link-card { display:flex; align-items:center; min-width:0; gap:12px; padding:16px; border:1px solid var(--stroke); border-radius:12px; background:var(--panel-raised); color:var(--text); text-decoration:none; }
+.jarvis-console-link-card:hover { background:var(--highlight); border-color:var(--violet); }
+.jarvis-console-link-card > div { min-width:0; flex:1; }
+.jarvis-console-link-card h4 { font-size:14px; font-weight:730; }
+.jarvis-console-link-card p { font-size:12px; color:var(--muted); line-height:1.4; margin-top:4px; }
+.jarvis-console-link-card > strong { font-size:18px; font-weight:730; }
+.jarvis-console-link-card > svg { flex-shrink:0; color:var(--muted); }
+.jarvis-console-icon { display:grid; place-items:center; width:40px; height:40px; border-radius:10px; background:var(--highlight); color:var(--violet); flex:0 0 40px; }
+.jarvis-console-section { min-width:0; padding:18px; border:1px solid var(--stroke); border-radius:14px; background:var(--panel-raised); }
+.jarvis-console-section-heading { display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:10px; margin-bottom:14px; }
+.jarvis-console-section-heading h4 { font-size:17px; font-weight:730; color:var(--text); scroll-margin-top:100px; }
+.jarvis-console-section-heading p { font-size:12px; color:var(--muted); margin-top:4px; }
+.jarvis-console-section-heading > svg { color:var(--success-text); }
+.jarvis-console-role-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr)); gap:12px; }
+.jarvis-console-role-grid > div { min-width:0; border:1px solid var(--stroke); background:var(--panel); padding:14px; border-radius:10px; }
+.jarvis-console-role-grid strong { display:block; font-size:27px; font-weight:730; margin-top:7px; }
+.jarvis-console-role-grid p { font-size:12px; color:var(--muted); margin-top:3px; }
+.jarvis-console-secondary-link { display:flex; align-items:center; gap:9px; color:var(--text); text-decoration:none; font-weight:650; font-size:13px; padding:12px 0 5px; }
+.jarvis-console-secondary-link svg { color:var(--violet); flex-shrink:0; }
+.jarvis-console-secondary-link span { flex:1; }
+.jarvis-console-caption { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:12px; color:var(--muted); margin:10px 0; }
+.jarvis-console-caption > span { margin-left:auto; }
+.jarvis-console-caption > svg { flex-shrink:0; }
+.jarvis-role-chip { display:inline-flex; border:1px solid var(--stroke); border-radius:8px; color:var(--text); font-size:12px; font-weight:650; padding:4px 8px; background:var(--panel); }
+.jarvis-role-chip[data-role=admin] { color:var(--violet); border-color:var(--violet); background:var(--highlight); }
+.jarvis-admin-table-region { min-width:0; max-width:100%; overflow-x:auto; scrollbar-width:thin; }
+.jarvis-admin-table-region:focus-visible { outline:2px solid var(--violet); outline-offset:-2px; border-radius:8px; }
+.jarvis-admin-table { width:100%; border-collapse:collapse; table-layout:auto; font-size:13px; color:var(--text); }
+.jarvis-admin-table th { font-size:11px; font-weight:700; background:var(--panel); color:var(--muted); text-align:left; white-space:nowrap; }
+.jarvis-admin-table th,.jarvis-admin-table td { padding:12px 14px; border-bottom:1px solid var(--stroke); vertical-align:middle; overflow-wrap:anywhere; }
+.jarvis-admin-table th button { display:flex; align-items:center; gap:6px; text-align:left; min-height:32px; }
+.jarvis-admin-table th button:hover { color:var(--text); }
+.jarvis-admin-table td small { display:block; font-size:11px; color:var(--muted); margin-top:3px; overflow-wrap:anywhere; }
+.jarvis-admin-table tr:last-child td { border-bottom:0; }
+.jarvis-admin-table tbody tr:hover, .jarvis-admin-table tbody tr[data-selected=true] { background:var(--highlight); }
+.jarvis-admin-table tr[data-selected=true] td:first-child { box-shadow:inset 3px 0 var(--violet); }
+.jarvis-people-table { table-layout:fixed; }
+.jarvis-people-table .jarvis-directory-person { background:transparent; border:0; box-shadow:none; padding:3px 0; border-radius:5px; align-items:center; gap:9px; }
+.jarvis-people-table .jarvis-directory-person[aria-pressed=true] { box-shadow:none; }
+.jarvis-people-table .jarvis-directory-person .jarvis-person-avatar { width:33px; height:33px; border-radius:8px; font-size:12px; }
+.jarvis-people-table .jarvis-directory-person-text strong { font-size:13px; font-weight:700; }
+.jarvis-people-table .jarvis-directory-person-text > small { color:var(--muted); font-size:11px; }
+.jarvis-admin-row-arrow { margin-left:auto; color:var(--muted); flex-shrink:0; }
+.jarvis-account-you { display:inline!important; margin-left:7px; padding:2px 5px; border-radius:4px; color:var(--muted); background:var(--highlight); font-size:10px!important; font-weight:600; }
+.jarvis-people-compact-meta { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:5px; color:var(--muted); font-size:11px; }
+.jarvis-people-wide-cell { display:none; }
+.jarvis-people-table th:first-child { width:100%; }
+.jarvis-directory.has-selection .jarvis-admin-table-region { max-height:min(68vh,680px); overflow:auto; }
+.jarvis-directory.has-selection .jarvis-admin-table thead { position:sticky; top:0; z-index:1; }
+.jarvis-admin-pagination { display:flex; flex-wrap:wrap; gap:10px; align-items:center; justify-content:space-between; padding:10px 12px; border-top:1px solid var(--stroke); color:var(--muted); font-size:12px; }
+.jarvis-admin-pagination > div,.jarvis-admin-pagination label { display:flex; flex-wrap:wrap; align-items:center; gap:7px; }
+.jarvis-admin-pagination select { min-width:60px; max-width:100%; min-height:38px; padding:5px; }
+.jarvis-admin-pagination button { min-height:38px; padding:7px; }
+.jarvis-console-catalog { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; align-items:start; margin-top:14px; }
+.jarvis-admin-catalog-list,.jarvis-console-editor { min-width:0; border:1px solid var(--stroke); border-radius:13px; background:var(--panel-raised); overflow:hidden; }
+.jarvis-admin-list-toolbar { display:flex; flex-wrap:wrap; align-items:end; gap:12px; padding:14px; }
+.jarvis-admin-list-toolbar label { flex:1 1 180px; min-width:0; display:grid; gap:5px; font-size:12px; font-weight:650; color:var(--muted); }
+.jarvis-admin-list-toolbar input,.jarvis-admin-audit-toolbar :is(input,select) { width:100%; min-width:0; min-height:44px; padding:8px 11px; }
+.jarvis-admin-record-link { display:flex; width:100%; align-items:center; justify-content:space-between; text-align:left; gap:10px; color:var(--text); font-weight:650; min-height:40px; }
+.jarvis-admin-record-link > svg { flex-shrink:0; color:var(--violet); }
+.jarvis-admin-code { display:inline-block; white-space:nowrap; font-size:12px; font-family:ui-monospace,SFMono-Regular,Consolas,monospace; color:var(--muted); background:var(--panel); border:1px solid var(--stroke); padding:4px 7px; border-radius:5px; }
+.jarvis-console-editor { padding:16px; }
+.jarvis-console-editor form { margin:0; border:0; background:transparent; padding:0; }
+.jarvis-console-full-card { grid-column:1/-1; }
+.jarvis-console-notice-card { border:1px solid var(--stroke); border-radius:12px; padding:15px; background:var(--panel); }
+.jarvis-console-notice-card h5 { font-weight:700; font-size:14px; margin-bottom:8px; }
+.jarvis-console-notice-card p { color:var(--muted); font-size:13px; }
+.jarvis-console-action-heading { grid-column:1/-1; font-size:13px; font-weight:730; color:var(--muted); padding-top:8px; }
+.jarvis-console-access-note { border:1px solid var(--stroke); border-radius:10px; margin-bottom:15px; padding:12px; background:var(--panel); }
+.jarvis-console-access-note summary { cursor:pointer; font-size:13px; font-weight:650; }
+.jarvis-console-access-note div { display:grid; gap:5px; font-size:12px; color:var(--muted); margin-top:10px; }
+.jarvis-console-access-note code { overflow-wrap:anywhere; color:var(--text); font-size:12px; }
+.jarvis-console-access-note p { font-size:12px; color:var(--muted); margin-top:8px; }
+.jarvis-console-danger-button { background:var(--danger-surface); color:var(--danger-text); border:1px solid var(--danger-text); border-radius:9px; min-height:44px; padding:8px 13px; font-weight:700; }
+.jarvis-console-danger-button:hover { box-shadow:inset 0 0 0 1px var(--danger-text); }
+.jarvis-admin-audit-toolbar { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr)); gap:12px; padding:13px; border:1px solid var(--stroke); border-radius:12px; background:var(--panel-raised); }
+.jarvis-admin-audit-toolbar label { display:grid; gap:5px; min-width:0; font-size:12px; font-weight:650; color:var(--muted); }
+.jarvis-audit-table { min-width:630px; table-layout:fixed; }
+.jarvis-audit-table th:first-child { width:21%; }
+.jarvis-audit-table th:nth-child(2) { width:29%; }
+.jarvis-audit-table td { font-size:12px; }
+.jarvis-console-catalog.has-editor .jarvis-admin-catalog-list { display:none; }
+@media (min-width:840px) { .jarvis-console-metrics { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+@container jarvis-people (min-width:740px) {
+  .jarvis-directory-list > .jarvis-admin-table-region { max-height:min(65vh,680px); overflow:auto; }
+  .jarvis-directory-list .jarvis-admin-table thead { position:sticky; top:0; z-index:1; }
+  .jarvis-directory.has-selection.is-single-result .jarvis-directory-grid { grid-template-columns:minmax(0,1fr); }
+  .jarvis-directory.has-selection.is-single-result .jarvis-directory-list { display:none; }
+  .jarvis-directory:not(.has-selection) .jarvis-people-wide-cell { display:table-cell; }
+  .jarvis-directory:not(.has-selection) .jarvis-people-compact-meta { display:none; }
+  .jarvis-directory:not(.has-selection) .jarvis-people-table th:first-child { width:43%; }
+  .jarvis-directory:not(.has-selection) .jarvis-people-table th:nth-child(2) { width:16%; }
+  .jarvis-directory:not(.has-selection) .jarvis-people-table th:nth-child(3) { width:15%; }
+}
+@container jarvis-console (min-width:850px) {
+  .jarvis-console-catalog.has-editor { grid-template-columns:minmax(0,1.35fr) minmax(300px,1fr); }
+  .jarvis-console-catalog.has-editor .jarvis-admin-catalog-list { display:block; }
 }
