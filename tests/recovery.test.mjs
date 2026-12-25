@@ -91,7 +91,7 @@ test("an AI outage saves no partial turn and a retry saves one complete turn", a
     select: () => query, eq: () => query, order: () => query, gte: () => query, lte: () => query,
     maybeSingle: () => ({ data: { id } }), limit: () => ({ data: [], returns: () => ({ data: [] }) }),
     insert: (turn) => { turns.push(turn); return query; },
-    single: () => ({ data: turns.at(-1) }),
+    single: () => ({ data: { id: crypto.randomUUID(), ...turns.at(-1) } }),
   };
   doubles.chat = { from: (table) => table === "memberships" ? { select: () => ({ eq: (column, value) => {
     assert.equal(column, "user_id"); assert.equal(value, "student");
@@ -129,7 +129,7 @@ test("exhausted or unavailable AI quota avoids provider calls and saves no incom
   const query = {
     select: () => query, eq: () => query, order: () => query, gte: () => query, lte: () => query,
     maybeSingle: () => ({ data: { id } }), limit: () => ({ data: [], returns: () => ({ data: [] }) }),
-    insert: (turn) => { saved.push(turn); return query; }, single: () => ({ data: saved.at(-1) }),
+    insert: (turn) => { saved.push(turn); return query; }, single: () => ({ data: { id: crypto.randomUUID(), ...saved.at(-1) } }),
   };
   doubles.chat = { from: () => query, rpc: (name) => {
     rpcCalls.push(name);
@@ -237,4 +237,18 @@ test("a PDF processing failure can be recorded on retry against the same resourc
   assert.equal(await indexCoursePdf(client, id, bytes), null);
   assert.equal(await indexCoursePdf(client, id, bytes), "unsearchable");
   assert.deepEqual(writes, Array(2).fill({ name: "save_course_pdf_index", args: { p_id: id, p_pages: [] } }));
+});
+
+test("chat does not report saved success for a malformed or mismatched stored turn", async () => {
+  let saved, responseMode="null";
+  const query={select:()=>query,eq:()=>query,order:()=>query,gte:()=>query,lte:()=>query,
+    maybeSingle:()=>({data:{id}}),limit:()=>({data:[],returns:()=>({data:[]})}),
+    insert:turn=>{saved=turn;return query;},
+    single:()=>({data:responseMode==="null"?null:{id:crypto.randomUUID(),...saved,prompt:responseMode==="wrong"?"Other":saved.prompt}})};
+  doubles.chat={from:()=>query,rpc:()=>({data:true})};
+  const body={prompt:"I like red",conversationId:id};
+  for(const mode of ["null","wrong","valid"]){
+    responseMode=mode;const response=await chat(post(body));assert.equal(response.status,mode==="valid"?200:503);
+    if(mode!=="valid") assert.match((await response.json()).error,/confirm the saved reply/);
+  }
 });

@@ -14,8 +14,7 @@ import { requestIdentity } from "@/lib/browser-identity";
 import { MAX_STUDY_PROMPT } from "@/lib/study-chat-limits";
 import { blankMemory, changedMemory, confirmsMemory, readChatUsage, readMemory, readMemoryPatch, type Memory, type Usage } from "@/lib/chat-preference-payloads";
 
-type Thread = { id: string; title: string };
-type Turn = { id: string; prompt: string; answer: string };
+import { confirmedThread, confirmedTurn, matchingConversationId, readThreads, readTurnHistory, type Thread, type Turn } from "@/lib/chat-conversation-payloads";
 
 const button = "min-h-11 rounded-xl bg-[#6142c5] px-4 py-2 font-semibold text-white shadow-sm transition hover:bg-[#5032ac] disabled:cursor-not-allowed";
 const field = "w-full rounded-xl border border-[var(--stroke)] bg-[var(--panel)] p-3 text-[var(--text)] placeholder:text-[var(--chat-secondary)]";
@@ -40,6 +39,11 @@ export function StudyAssistant({ offeringId, initialPdfMode = false }: { offerin
   const [threads, setThreads] = useState<Thread[] | null>(null);
   const [selected, setSelected] = useState<Thread | null>(null);
   const [turns, setTurns] = useState<Turn[] | null>(null);
+  const selectedRef = useRef<Thread | null>(null);
+  const [threadsLoading, setThreadsLoading] = useState(true);
+  const [needsRefresh, setNeedsRefresh] = useState(false);
+  const [turnsError, setTurnsError] = useState(false);
+  const [turnsLoading, setTurnsLoading] = useState(false);
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [title, setTitle] = useState("");
   const [coursePdfSearch, setCoursePdfSearch] = useState(initialPdfMode);
@@ -66,6 +70,7 @@ export function StudyAssistant({ offeringId, initialPdfMode = false }: { offerin
   const [newTurnId, setNewTurnId] = useState<string | null>(null);
 
   const selectedId = selected?.id;
+  const controlsLocked = busy || needsRefresh || threadsLoading;
   const draft = selectedId ? drafts[selectedId] ?? "" : "";
 
   const refreshUsage = useCallback(async () => {
@@ -156,19 +161,33 @@ export function StudyAssistant({ offeringId, initialPdfMode = false }: { offerin
           if (!controller.signal.aborted) setNeedsSignIn(true);
           return;
         }
-        const { data, error } = await getClient().from("study_conversations")
+        const { data, error, status } = await getClient().from("study_conversations")
           .select("id,title").order("created_at", { ascending: false }).order("id")
-          .abortSignal(controller.signal);
+          .abortSignal(AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]));
         if (controller.signal.aborted) return;
-        if (error) throw error;
-        setThreads(data);
-        if (data.length) {
-          setSelected((current) => current ?? data[0]);
-          setTitle((current) => current || data[0].title);
-        }
+        if (status === 401 || status === 403) { setNeedsSignIn(true); return; }
+        const list = error ? null : readThreads(data);
+        if (!list) throw new Error();
+        const previous = selectedRef.current;
+        const next = previous ? list.find(item => item.id === previous.id) ?? null : list[0] ?? null;
+        setThreads(list);
+        selectedRef.current = next;
+        setSelected(next);
+        if (next?.id !== previous?.id) {
+          setTurns(null);
+          setTurnsError(false);
+          setTurnsLoading(Boolean(next));
+          setTitle(next?.title ?? "");
+          setFailedPrompt("");
+          setNewTurnId(null);
+        } else if (next) setTitle(current => current === previous?.title ? next.title : current);
+        setNeedsRefresh(false);
+        setError("");
         void refreshUsage().catch(() => {});
       } catch {
         if (!controller.signal.aborted) setError("Could not load conversations.");
+      } finally {
+        if (!controller.signal.aborted) setThreadsLoading(false);
       }
     })();
     return () => controller.abort();
@@ -179,15 +198,20 @@ export function StudyAssistant({ offeringId, initialPdfMode = false }: { offerin
     const controller = new AbortController();
     void (async () => {
       try {
-        const { data, error } = await getClient().from("study_turns")
-          .select("id,prompt,answer").eq("conversation_id", selectedId)
+        const { data, error, status } = await getClient().from("study_turns")
+          .select("id,conversation_id,prompt,answer").eq("conversation_id", selectedId)
           .order("created_at", { ascending: false }).order("id", { ascending: false })
-          .limit(100).abortSignal(controller.signal);
+          .limit(100).abortSignal(AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]));
         if (controller.signal.aborted) return;
-        if (error) throw error;
-        setTurns(data.reverse());
+        if (status === 401 || status === 403) { setNeedsSignIn(true); return; }
+        const list = error ? null : readTurnHistory(data, selectedId);
+        if (!list) throw new Error();
+        setTurns(list.reverse());
+        setTurnsError(false);
       } catch {
-        if (!controller.signal.aborted) setError("Could not load messages for this conversation.");
+        if (!controller.signal.aborted) setTurnsError(true);
+      } finally {
+        if (!controller.signal.aborted) setTurnsLoading(false);
       }
     })();
     return () => controller.abort();
@@ -207,7 +231,8 @@ export function StudyAssistant({ offeringId, initialPdfMode = false }: { offerin
   }, [newTurnId]);
 
   function open(thread: Thread) {
-    if (thread.id !== selectedId) setTurns(null);
+    if (thread.id !== selectedId) { setTurns(null); setTurnsError(false); setTurnsLoading(true); }
+    selectedRef.current = thread;
     setSelected(thread);
     setTitle(thread.title);
     setError("");
@@ -217,7 +242,7 @@ export function StudyAssistant({ offeringId, initialPdfMode = false }: { offerin
   }
 
   async function manage(action: "create" | "rename" | "delete") {
-    if (busy || (action !== "create" && !selectedId)) return;
+    if (controlsLocked || !threads || (action !== "create" && !selectedId)) return;
     if (action === "delete" && !window.confirm("Delete this conversation and its messages?")) return;
     setBusy(true);
     setError("");
@@ -225,25 +250,34 @@ export function StudyAssistant({ offeringId, initialPdfMode = false }: { offerin
     try {
       const table = getClient().from("study_conversations");
       if (action === "delete") {
-        const { error } = await table.delete().eq("id", selectedId).select("id").single();
-        if (error) throw error;
+        const { data, error, status } = await table.delete().eq("id", selectedId).select("id").abortSignal(AbortSignal.timeout(12000)).single();
+        if (status === 401 || status === 403) { setNeedsSignIn(true); return; }
+        if (error || !matchingConversationId(data?.id, selectedId)) throw new Error();
         setThreads((items) => items?.filter((item) => item.id !== selectedId) ?? []);
+        selectedRef.current = null;
         setSelected(null);
         setTitle("");
         setTurns(null);
+        setTurnsError(false);
+        setTurnsLoading(false);
+        setFailedPrompt("");
+        setDrafts(items => Object.fromEntries(Object.entries(items).filter(([key]) => key !== selectedId)));
         return;
       }
 
       const query = action === "create"
         ? table.insert({ title: "New conversation" })
         : table.update({ title: title.trim() }).eq("id", selectedId);
-      const { data, error } = await query.select("id,title").single();
-      if (error) throw error;
-      setThreads((items) => action === "create" ? [data, ...(items ?? [])]
-        : (items ?? []).map((item) => item.id === data.id ? data : item));
-      open(data);
+      const { data, error, status } = await query.select("id,title").abortSignal(AbortSignal.timeout(12000)).single();
+      if (status === 401 || status === 403) { setNeedsSignIn(true); return; }
+      const confirmed = error ? null : confirmedThread(data, action === "create" ? "New conversation" : title.trim(), action === "create" ? undefined : selectedId, threads);
+      if (!confirmed) throw new Error();
+      setThreads((items) => action === "create" ? [confirmed, ...(items ?? [])]
+        : (items ?? []).map((item) => item.id === confirmed.id ? confirmed : item));
+      open(confirmed);
     } catch {
-      setError("Could not update the conversation. Try again.");
+      setNeedsRefresh(true);
+      setError("Could not confirm the conversation change. Refresh before retrying.");
     } finally {
       setBusy(false);
     }
@@ -251,7 +285,7 @@ export function StudyAssistant({ offeringId, initialPdfMode = false }: { offerin
 
   async function ask(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (busy || memoryBusy || !selectedId || !turns || !draft.trim()) return;
+    if (controlsLocked || memoryBusy || turnsLoading || turnsError || !selectedId || !turns || !draft.trim()) return;
     const question = draft.trim();
     setDrafts((items) => ({ ...items, [selectedId]: "" }));
     setSendStatus(coursePdfSearch ? "Searching course PDFs…" : "Waiting for JARVIS…");
@@ -266,20 +300,26 @@ export function StudyAssistant({ offeringId, initialPdfMode = false }: { offerin
         method: "POST",
         headers: { Authorization: `Bearer ${token ?? ""}`, "Content-Type": "application/json" },
         body: JSON.stringify({ conversationId: selectedId, prompt: question, offeringId, mode: coursePdfSearch ? "course-pdfs" : "general" }),
+        signal: AbortSignal.timeout(70000),
       });
+      if (response.status === 401 || response.status === 403) {
+        setDrafts(items => ({ ...items, [selectedId]: items[selectedId] || draft }));
+        setNeedsSignIn(true);
+        return;
+      }
       const result = await response.json();
       if (!response.ok) {
         setSendStatus("");
-        setError(result.error || "Could not get a reply. Your draft is still here.");
+        setError(typeof result?.error === "string" ? result.error : "Could not get a reply. Your draft is still here.");
+        if (result?.error === "Could not confirm the saved reply. Your draft is still here.") setTurnsError(true);
         setFailedPrompt(question);
       setDrafts((items) => ({ ...items, [selectedId]: items[selectedId] || draft }));
         return;
       }
-      if (typeof result?.turn?.id !== "string" || typeof result.turn.prompt !== "string" || typeof result.turn.answer !== "string") {
-        throw new Error("Invalid chat response");
-      }
-      setTurns((items) => [...(items ?? []), result.turn].slice(-100));
-      setNewTurnId(result.turn.id);
+      const confirmed = confirmedTurn(result?.turn, question, turns);
+      if (!confirmed) throw new Error("Invalid chat response");
+      setTurns((items) => [...(items ?? []), confirmed].slice(-100));
+      setNewTurnId(confirmed.id);
       const patch = readMemoryPatch(result.memoryPatch);
       if (patch && savedMemory) {
         // Preserve unsaved explicit edits while adopting only confirmed automatic changes.
@@ -288,6 +328,7 @@ export function StudyAssistant({ offeringId, initialPdfMode = false }: { offerin
       }
       setSendStatus("Reply ready.");
     } catch {
+      setTurnsError(true);
       setSendStatus("");
       setError("Could not get a reply. Your draft is still here.");
       setFailedPrompt(question);
@@ -310,8 +351,9 @@ export function StudyAssistant({ offeringId, initialPdfMode = false }: { offerin
       <p role="alert" className="mb-4 text-[var(--chat-danger)]"><UiText value={error}/></p>
       <button type="button" className={button} onClick={() => {
         setError("");
+        setThreadsLoading(true);
         setThreadsAttempt((value) => value + 1);
-      }}>Retry loading conversations</button>
+      }}><UiText value="Retry loading conversations"/></button>
     </div>
   ) : <p role="status" className="rounded-2xl bg-[var(--panel)] p-6 text-[var(--chat-secondary)]">{translate("Loading your study space…")}</p>;
 
@@ -320,7 +362,7 @@ export function StudyAssistant({ offeringId, initialPdfMode = false }: { offerin
       <p className="text-xs font-bold uppercase tracking-[0.2em] text-[var(--chat-secondary)]">{translate("Your workspace")}</p>
       <h2 className="mt-1 text-xl font-semibold"><UiText value={"Conversations"}/></h2>
     </div>
-    <button type="button" className={button + " w-full"} disabled={busy} onClick={() => void manage("create")}>+ {translate("New conversation")}</button>
+    <button type="button" className={button + " w-full"} disabled={controlsLocked} onClick={() => void manage("create")}>+ {translate("New conversation")}</button>
     <div aria-label="Daily AI usage" className="rounded-2xl border border-[var(--stroke)] bg-[var(--panel-raised)] p-4">
       <p className="text-sm font-semibold text-[var(--text)]">{translate("Daily AI messages")}</p>
       {usage && !usageLoading && !usageError ? <>
@@ -341,7 +383,7 @@ export function StudyAssistant({ offeringId, initialPdfMode = false }: { offerin
     <nav aria-label="Saved conversations" className="min-h-0 flex-1 overflow-y-auto">
       {threads.length === 0 ? <p className="rounded-xl border border-dashed border-[var(--stroke)] p-3 text-sm text-[var(--chat-secondary)]">No conversations yet. Start one above.</p>
         : <ul className="space-y-1">{threads.map((thread) => <li key={thread.id}>
-          <button type="button" disabled={busy} aria-current={thread.id === selectedId ? "page" : undefined}
+          <button type="button" disabled={controlsLocked} aria-current={thread.id === selectedId ? "page" : undefined}
             className="w-full rounded-xl px-3 py-3 text-left text-sm break-words transition hover:bg-[var(--panel-raised)] aria-[current=page]:bg-[var(--highlight)] aria-[current=page]:font-semibold disabled:opacity-60"
             onClick={() => open(thread)}>{thread.title === "New conversation" ? translate("New conversation") : thread.title}</button>
         </li>)}</ul>}
@@ -394,28 +436,33 @@ export function StudyAssistant({ offeringId, initialPdfMode = false }: { offerin
             <StudyContextSummary />
             <ChatPlanStarter />
             <form className="flex flex-col gap-2 rounded-xl bg-[var(--panel-raised)] p-3 md:col-span-2" onSubmit={(event) => { event.preventDefault(); void manage("rename"); }}>
-              <label className="text-sm font-medium">{translate("Conversation title")}<input className={field} required maxLength={100} value={title} disabled={busy} onChange={(event) => setTitle(event.target.value)} /></label>
+              <label className="text-sm font-medium">{translate("Conversation title")}<input className={field} required maxLength={100} value={title} disabled={controlsLocked} onChange={(event) => setTitle(event.target.value)} /></label>
               <div className="flex items-center gap-4">
-                <button type="submit" className="font-semibold text-[var(--violet)] underline disabled:cursor-not-allowed" disabled={busy || !title.trim() || title.trim() === selected.title}>{translate("Rename")}</button>
-                <button type="button" className="text-[var(--chat-danger)] underline disabled:cursor-not-allowed" disabled={busy} onClick={() => void manage("delete")}>{translate("Delete conversation")}</button>
+                <button type="submit" className="font-semibold text-[var(--violet)] underline disabled:cursor-not-allowed" disabled={controlsLocked || !title.trim() || title.trim() === selected.title}>{translate("Rename")}</button>
+                <button type="button" className="text-[var(--chat-danger)] underline disabled:cursor-not-allowed" disabled={controlsLocked} onClick={() => void manage("delete")}>{translate("Delete conversation")}</button>
               </div>
             </form>
           </div>
         </details>}
         {error && !failedPrompt && <p role="alert" className="mx-4 mt-3 shrink-0 rounded-xl border border-[var(--stroke)] bg-[var(--panel-raised)] px-4 py-3 text-sm text-[var(--chat-danger)] sm:mx-6"><UiText value={error}/></p>}
+        {needsRefresh && <button type="button" className={button + " mx-4 mt-2 self-start"} disabled={threadsLoading || busy}
+          onClick={() => { setThreadsLoading(true); setError(""); setThreadsAttempt(value => value + 1); }}><UiText value="Refresh conversations"/></button>}
         <ol ref={history} role="log" aria-label="Conversation messages" aria-live="polite" aria-relevant="additions" tabIndex={0}
           className="jarvis-chat-history min-h-0 flex-1 space-y-6 overflow-y-auto px-4 py-6 sm:px-6">
           {!selected && <li className="mx-auto flex h-full max-w-md flex-col items-center justify-center text-center">
             <div className="mb-5 flex size-16 items-center justify-center rounded-2xl bg-[var(--highlight)] text-3xl text-[var(--violet)]">✦</div>
             <h3 className="text-2xl font-semibold">{translate("Learn with JARVIS")}</h3>
             <p className="mt-2 text-[var(--chat-secondary)]">{translate("Ask about your courses, prepare for an exam, or work through a difficult concept step by step.")}</p>
-            <button type="button" className={button + " mt-6"} onClick={() => void manage("create")}>{translate("Start a conversation")}</button>
+            <button type="button" className={button + " mt-6"} disabled={controlsLocked} onClick={() => void manage("create")}>{translate("Start a conversation")}</button>
           </li>}
-          {selected && !turns && !error && <li role="status" className="text-center text-sm text-[var(--chat-secondary)]">{translate("Loading conversation…")}</li>}
-          {selected && !turns && error && <li className="text-center"><button type="button" className={button} onClick={() => {
-            setError("");
+          {selected && !turns && !turnsError && <li role="status" className="text-center text-sm text-[var(--chat-secondary)]">{translate("Loading conversation…")}</li>}
+          {selected && turnsLoading && turns && <li role="status" className="text-center text-sm text-[var(--chat-secondary)]"><UiText value="Loading conversation…"/></li>}
+          {selected && turnsError && <li className="text-center"><button type="button" className={button} onClick={() => {
+            setTurnsError(false);
+            setTurnsLoading(true);
+            setFailedPrompt("");
             setTurnsAttempt((value) => value + 1);
-          }}>Retry loading messages</button></li>}
+          }}><UiText value="Retry loading messages"/></button></li>}
           {selected && turns?.length === 0 && !pendingPrompt && <li className="mx-auto max-w-md py-10 text-center">
             <p className="text-lg font-semibold">{translate("What would you like to study?")}</p>
             <p className="mt-2 text-sm text-[var(--chat-secondary)]">{translate("Try a course question or ask for an exam preparation plan.")}</p>
@@ -448,7 +495,7 @@ export function StudyAssistant({ offeringId, initialPdfMode = false }: { offerin
             <div role="alert" className="mr-auto max-w-full rounded-2xl border border-[var(--stroke)] bg-[var(--panel-raised)] px-5 py-4 text-sm text-[var(--chat-danger)] shadow-sm">
               <p className="font-semibold">JARVIS could not answer yet</p>
               <p className="mt-1">{error || "The model connection failed. Your question is still in the box below."}</p>
-              <p className="mt-2 text-xs">Your question was not saved as a reply. You can retry it after the connection is fixed.</p>
+              <p className="mt-2 text-xs">Your draft is still here. Check the conversation before sending it again.</p>
             </div>
           </li>}
         </ol>
@@ -482,7 +529,7 @@ export function StudyAssistant({ offeringId, initialPdfMode = false }: { offerin
               {coursePdfSearch ? <>Answers include source pages. <Link href="/resources" className="underline"><UiText value={"View course resources"}/></Link></>
                 : <>{translate("Enter to send - Shift + Enter for a new line")}</>}
             </p>
-            <button className={button + " jarvis-chat-send min-w-28"} disabled={busy || memoryBusy || !turns || !draft.trim()}>
+            <button className={button + " jarvis-chat-send min-w-28"} disabled={controlsLocked || memoryBusy || turnsLoading || turnsError || !turns || !draft.trim()}>
               {translate(busy ? "Working…" : coursePdfSearch ? "Search PDFs" : "Send")}
               {!busy && <span aria-hidden="true">↗</span>}
             </button>

@@ -1,4 +1,9 @@
 export const interfaceCopy: Record<string, readonly [string,string,string]> = {
+  "Could not load conversations.": ["Չհաջողվեց բեռնել զրույցները։", "Impossible de charger les conversations.", "Не удалось загрузить беседы."],
+  "Retry loading messages": ["Կրկին բեռնել հաղորդագրությունները", "Recharger les messages", "Повторить загрузку сообщений"],
+  "Retry loading conversations": ["Կրկին բեռնել զրույցները", "Recharger les conversations", "Повторить загрузку бесед"],
+  "Refresh conversations": ["Թարմացնել զրույցները", "Actualiser les conversations", "Обновить беседы"],
+  "Could not confirm the conversation change. Refresh before retrying.": ["Չհաջողվեց հաստատել զրույցի փոփոխությունը։ Կրկին փորձելուց առաջ թարմացրու ցուցակը։", "Modification non confirmée. Actualisez les conversations avant de réessayer.", "Изменение не подтверждено. Обновите список перед повторной попыткой."],
   "Refresh workspace": ["Թարմացնել տվյալները", "Actualiser les données", "Обновить данные"],
   "Checking the latest university data.": ["Համալսարանի տվյալները ստուգվում են։", "Vérification des données universitaires.", "Проверка данных университета."],
   "Could not load the admin workspace. Try refreshing.": ["Չհաջողվեց բեռնել ադմինիստրատորի բաժինը։ Կրկին թարմացրու։", "Impossible de charger l’administration. Actualisez.", "Не удалось загрузить администрацию. Обновите страницу."],
