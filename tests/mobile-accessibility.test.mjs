@@ -64,7 +64,8 @@ test("populated dashboard and administration wrap long names and offering labels
 test("user directory uses the full available width and only renders account details after selection", () => {
   assert.match(css, /\.jarvis-admin-body\.jarvis-admin-users > fieldset\s*\{[^}]*width: 100%;[^}]*max-inline-size: 100%/);
   assert.match(css, /\.jarvis-main-area > main\.jarvis-account-page:has\(\.jarvis-admin-users\)\s*\{[^}]*max-width: none/);
-  assert.match(css, /\.jarvis-directory-results\s*\{[^}]*grid-template-columns:repeat\(auto-fit,minmax\(min\(100%,260px\),1fr\)\)/);
+  assert.match(css, /\.jarvis-admin-table-region\s*\{[^}]*min-width:0;[^}]*max-width:100%;[^}]*overflow-x:auto/);
+  assert.match(read("app/account/admin-console-panels.tsx"), /className="jarvis-admin-table jarvis-people-table"/);
   assert.match(css, /\.jarvis-directory\.has-selection \.jarvis-directory-list\s*\{\s*display:none/);
   assert.match(css, /@container jarvis-people \(min-width: 740px\)[\s\S]*?\.jarvis-directory\.has-selection \.jarvis-directory-grid\s*\{/);
   const admin=read("app/account/admin-workspace.tsx");

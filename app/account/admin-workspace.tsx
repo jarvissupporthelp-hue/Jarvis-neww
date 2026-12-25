@@ -7,6 +7,8 @@ import { StudentEditorAccess } from "@/modules/campus/catalog-tools";
 import Link from "next/link";
 import type { Locale } from "@/lib/locales";
 import { filterAdminUsers } from "@/lib/admin-user-filter";
+import { AdminOverview, AdminPeopleMetrics, AdminPeopleTable, AdminCatalogList, AdminAuditPanel } from "./admin-console-panels";
+import { RefreshCw, ShieldCheck } from "lucide-react";
 import { Timetable } from "./timetable";
 import { useContext, useEffect, useRef, useState, type FormEvent } from "react";
 import { adminChangeId, adminChangeVisible, readAdminWorkspace, type AdminOption as Option, type AdminUser as User, type AdminWorkspacePayload as Workspace } from "@/lib/workspace-payloads";
@@ -26,10 +28,11 @@ async function loadWorkspace(token: string, expectedActor?: string, signal?: Abo
   return next;
 }
 
-export type AdminSection = "users" | "group" | "course" | "offering" | "timetable" | "audit";
+export type AdminSection = "overview" | "users" | "group" | "course" | "offering" | "timetable" | "audit";
 type Section = AdminSection;
 
 const adminSections: { id: Section; title: string }[] = [
+  { id: "overview", title: "Overview" },
   { id: "users", title: "People & access" },
   { id: "group", title: "Groups" },
   { id: "course", title: "Courses" },
@@ -66,6 +69,7 @@ function RoleEditor({ user, groups, save, hy }: {
     const summary = user.email + " - " + labels[user.role] + " → " + labels[role];
     if (role && window.confirm(summary + "\n" + (hy ? "Հաստատե՞լ փոփոխությունը։" : "Confirm role change?"))) void save(event);
   }}>
+    <h5 className="font-semibold"><UiText value="Role assignment"/></h5>
     <input type="hidden" name="action" value="user_role"/>
     <input type="hidden" name="id" value={user.id}/>
     <input type="hidden" name="expectedRole" value={user.role}/>
@@ -96,7 +100,11 @@ export function AdminWorkspace({ getToken, section = "users", locale = "en" }: {
   const [userSearch, setUserSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [groupFilter, setGroupFilter] = useState("");
-  const [limit, setLimit] = useState(50);
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(25);
+  const [catalogEditorOpen,setCatalogEditorOpen] = useState(false);
+  const catalogHeading=useRef<HTMLHeadingElement>(null);
+  const catalogContainer=useRef<HTMLDivElement>(null);
   const [roleFilter, setRoleFilter] = useState("all");
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -104,6 +112,7 @@ export function AdminWorkspace({ getToken, section = "users", locale = "en" }: {
   const [formRevision, setFormRevision] = useState(0);
   const snapshot = useRef<Workspace | null>(null);
   const pending = useRef<PendingChange | null>(null);
+  const recoveryRefresh=useRef(false);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -115,6 +124,8 @@ export function AdminWorkspace({ getToken, section = "users", locale = "en" }: {
         if (controller.signal.aborted) return;
         const change = pending.current;
         const required = snapshot.current !== null;
+        const recovering = recoveryRefresh.current;
+        recoveryRefresh.current=false;
         snapshot.current = next;
         setData(next);
         pending.current = null;
@@ -129,7 +140,7 @@ export function AdminWorkspace({ getToken, section = "users", locale = "en" }: {
             section === "course" ? next.courses.some(item => item.id === current) :
             section === "users" ? next.users.some(item => item.id === current) : true
           ) ? current : "");
-          setMessage("Workspace refreshed. Review the records before trying again.");
+          setMessage(recovering||change?"Workspace refreshed. Review the records before trying again.":"Workspace refreshed.");
         } else setMessage("");
       } catch (error) {
         if (controller.signal.aborted) return;
@@ -149,6 +160,7 @@ export function AdminWorkspace({ getToken, section = "users", locale = "en" }: {
 
   function reloadWorkspace() {
     if (loading || busy) return;
+    recoveryRefresh.current=refreshRequired;
     setLoading(true);
     setMessage("");
     setLoadAttempt(n => n + 1);
@@ -215,61 +227,56 @@ export function AdminWorkspace({ getToken, section = "users", locale = "en" }: {
   const record = records.find((item) => item.id === selected);
   const group = data.groups.find((item) => item.id === selected);
   const user = data.users.find((item) => item.id === selected);
-  const users = data.users.map((item) => ({
-    id: item.id, name: `${item.display_name} - ${item.email} - ${item.role} - ${item.status}`,
-  }));
   const offerings = data.offerings.map((item) => ({ id: item.id, name: item.label }));
   const assignments = data.assignments.filter((item) => item.user_id === user?.id);
   const eligible = offerings.filter((item) => !assignments.some((assignment) => assignment.offering_id === item.id));
   const filteredUsers = filterAdminUsers(data.users, { query:userSearch, role:roleFilter, status:statusFilter, group:groupFilter });
-  const clearFilters = () => { setUserSearch(""); setRoleFilter("all"); setStatusFilter("all"); setGroupFilter(""); setLimit(50); setSelected(""); };
+  const clearFilters = () => { setUserSearch(""); setRoleFilter("all"); setStatusFilter("all"); setGroupFilter(""); setPage(0); setSelected(""); };
   const clearSelection = () => { setSelected(""); setMessage(""); requestAnimationFrame(() => { directorySearch.current?.focus({preventScroll: true}); if (directorySearch.current && (directorySearch.current.getBoundingClientRect().top < 85 || directorySearch.current.getBoundingClientRect().bottom > window.innerHeight)) directorySearch.current.scrollIntoView({block:"center"}); }); };
   const selectPerson = (id: string) => { setSelected(id); setMessage(""); requestAnimationFrame(() => {
     detailHeading.current?.focus({preventScroll: true});
     // In the narrow layout, the list is replaced by the detail. Keep the selected account in view.
     if (detailHeading.current && (detailHeading.current.getBoundingClientRect().top < 85 || detailHeading.current.getBoundingClientRect().bottom > window.innerHeight)) detailHeading.current.scrollIntoView({block:"start"});
   }); };
-  const activeUsers = data.users.filter((item) => item.status === "active").length;
+  const openCatalogEditor = (id:string) => {setSelected(id);setCatalogEditorOpen(true);setMessage("");requestAnimationFrame(()=>{catalogHeading.current?.focus({preventScroll:true});if(catalogHeading.current&&(catalogHeading.current.getBoundingClientRect().top<85||catalogHeading.current.getBoundingClientRect().bottom>window.innerHeight))catalogHeading.current.scrollIntoView({block:"start"})})};
+  const closeCatalogEditor = () => {setCatalogEditorOpen(false);setSelected("");requestAnimationFrame(()=>catalogContainer.current?.querySelector<HTMLInputElement>(".jarvis-admin-list-toolbar input")?.focus())};
   const sectionTitle = adminSections.find((item) => item.id === section)?.title ?? "Overview";
 
   return (
-    <section id="admin-workspace" className="jarvis-admin space-y-4">
-      <div className="jarvis-admin-hero">
-        <div>
-          <span className="jarvis-eyebrow">UNIVERSITY CONTROL CENTER</span>
-          <h2><UiText value={"Administration"}/></h2>
-          <p>Manage university people, academic structure, and teaching schedules.</p>
+    <section id="admin-workspace" className="jarvis-admin jarvis-admin-console space-y-4">
+      <header className="jarvis-console-header">
+        <div className="min-w-0">
+          <p className="jarvis-console-breadcrumb"><UiText value="Administration"/> <span aria-hidden="true">/</span> <UiText value={sectionTitle}/></p>
+          <h1><UiText value={section === "overview" ? "Administration" : sectionTitle}/></h1>
+          <p><UiText value={section==="users"?"Manage university identities and access.":section==="audit"?"Review recorded administrative changes.":section==="overview"?"University identity and academic management.":"Manage the university academic catalog and schedules."}/></p>
         </div>
-        <span className="jarvis-admin-hero-badge">● Secure workspace</span>
-      </div>
-      <div className="jarvis-admin-metrics" aria-label="University overview">
-        <div className="jarvis-admin-metric"><span>Total members</span><strong>{data.users.length}</strong></div>
-        <div className="jarvis-admin-metric"><span>Active accounts</span><strong>{activeUsers}</strong></div>
-        <div className="jarvis-admin-metric"><span><UiText value="Student groups"/></span><strong>{data.groups.length}</strong></div>
-        <div className="jarvis-admin-metric"><span>Course offerings</span><strong>{data.offerings.length}</strong></div>
-      </div>
-      <nav className="jarvis-section-nav mt-5" aria-label="Administration sections">
+        <div className="jarvis-console-header-actions"><span className="jarvis-console-security"><ShieldCheck size={17}/><UiText value="MFA-protected"/></span>
+          <button className="jarvis-secondary-button" type="button" onClick={reloadWorkspace} disabled={busy||loading}><RefreshCw size={15}/><UiText value="Refresh"/></button></div>
+      </header>
+      <nav className="jarvis-section-nav jarvis-console-nav" aria-label={t("Administration sections")}>
         {adminSections.map((item) => (
-          <Link key={item.id} href={`/account/admin/${item.id}?lang=${interfaceLanguage}`}
+          <Link key={item.id} href={`${item.id==="overview"?"/account":"/account/admin/"+item.id}?lang=${interfaceLanguage}`}
             aria-current={section === item.id ? "page" : undefined}><UiText value={item.title}/></Link>
         ))}
       </nav>
-      <div className={`jarvis-admin-body${section === "users" ? " jarvis-admin-users" : ""}`} id="admin-panel">
+      {section==="users"&&<AdminPeopleMetrics data={data}/>}
+      <div className={`jarvis-admin-body jarvis-console-body${section === "users" ? " jarvis-admin-users" : ""}`} id="admin-panel">
         <div className="jarvis-admin-panel-heading">
-          <h3 className="jarvis-admin-panel-title"><UiText value={sectionTitle}/></h3>
+          <h3 className="jarvis-admin-panel-title"><UiText value={section==="users"?"User directory":section==="overview"?"Management overview":sectionTitle}/></h3>
           {section === "users" && <a className="jarvis-secondary-button" href="#user-invitations">+ <UiText value="Invite user"/></a>}
         </div>
         <fieldset disabled={busy || loading || refreshRequired} className="min-w-0 space-y-3">
+        {section==="overview"&&<AdminOverview data={data} language={interfaceLanguage}/>}
         {section === "users" && (
-          <div className={`jarvis-directory${user ? " has-selection" : ""}`}>
+          <div className={`jarvis-directory${user ? " has-selection" : ""}${user&&filteredUsers.length===1?" is-single-result":""}`}>
               <div className="jarvis-directory-toolbar">
               <div className="jarvis-directory-filters">
                 <label><UiText value="Find a person"/>
                   <input ref={directorySearch} className={field} type="search" placeholder={t("Name or email…")} autoComplete="off" aria-describedby="user-search-hint"
-                    value={userSearch} onChange={(event) => { setUserSearch(event.target.value); setSelected(""); setLimit(50); }} />
+                    value={userSearch} onChange={(event) => { setUserSearch(event.target.value); setSelected(""); setPage(0); }} />
                 </label>
                 <label><UiText value="Student group"/>
-                  <select className={field} value={groupFilter} onChange={event => { setGroupFilter(event.target.value); setSelected(""); setLimit(50); }}>
+                  <select className={field} value={groupFilter} onChange={event => { setGroupFilter(event.target.value); setSelected(""); setPage(0); }}>
                     <option value="">{t("All groups")}</option>
                     {data.groups.map(g => <option key={g.id} value={g.id}>{g.name} - {g.code}</option>)}
                   </select>
@@ -281,7 +288,7 @@ export function AdminWorkspace({ getToken, section = "users", locale = "en" }: {
                   <div className="jarvis-directory-filter-options">
                     {([["all","All roles"],["student","Student"],["lecturer","Lecturer"],["admin","Administrator"]] as const).map(([value,label]) =>
                       <button key={value} type="button" data-filter-role={value} aria-pressed={roleFilter===value}
-                        onClick={()=>{setRoleFilter(value);setSelected("");setLimit(50)}}><UiText value={label}/></button>
+                        onClick={()=>{setRoleFilter(value);setSelected("");setPage(0)}}><UiText value={label}/></button>
                     )}
                   </div>
                 </div>
@@ -290,7 +297,7 @@ export function AdminWorkspace({ getToken, section = "users", locale = "en" }: {
                   <div className="jarvis-directory-filter-options">
                     {([["all","All statuses"],["active","Active"],["disabled","Disabled"],["pending","Pending"]] as const).map(([value,label]) =>
                       <button key={value} type="button" data-filter-status={value} aria-pressed={statusFilter===value}
-                        onClick={()=>{setStatusFilter(value);setSelected("");setLimit(50)}}><UiText value={label}/></button>
+                        onClick={()=>{setStatusFilter(value);setSelected("");setPage(0)}}><UiText value={label}/></button>
                     )}
                   </div>
                 </div>
@@ -304,29 +311,17 @@ export function AdminWorkspace({ getToken, section = "users", locale = "en" }: {
             <div className="jarvis-directory-grid">
             <div className="jarvis-directory-list">
               <div className="jarvis-directory-list-heading"><h4><UiText value="All users"/></h4><span>{filteredUsers.length}</span></div>
-              {filteredUsers.length ? <div className="jarvis-directory-results" aria-label="Filtered accounts">
-                {filteredUsers.slice(0, limit).map((person) => (
-                  <button key={person.id} type="button" className="jarvis-directory-person" aria-pressed={selected === person.id}
-                    onClick={() => selectPerson(person.id)}>
-                    <span className="jarvis-person-avatar" aria-hidden="true">{(person.display_name || person.email).slice(0, 1).toUpperCase()}</span>
-                    <span className="jarvis-directory-person-text">
-                      <strong>{person.display_name || person.email}</strong>
-                      <small>{person.email}</small>
-                      <span className="jarvis-person-meta"><span>{t(person.role === "admin" ? "Administrator" : person.role === "student" ? "Student" : "Lecturer")}</span><span className="jarvis-person-state" data-status={person.status}>{t(person.status === "active" ? "Active" : person.status === "pending" ? "Pending" : "Disabled")}</span></span>
-                    </span>
-                  </button>
-                ))}
-                {filteredUsers.length > limit && <button type="button" className="jarvis-secondary-button jarvis-directory-more" onClick={() => setLimit(limit + 50)}>{locale === "hy" ? "Ցույց տալ ավելին" : "Show more"}</button>}
-              </div> : <div className="jarvis-empty-state">
-                <strong><UiText value={data.users.length ? "No matching people" : "No accounts yet"}/></strong>
-                <p><UiText value={data.users.length ? "Try another name or change the filters." : "Invite your first student or lecturer."}/></p>
-                {data.users.length > 0 && <button type="button" className="jarvis-secondary-button" onClick={clearFilters}><UiText value="Clear filters"/></button>}
+              {filteredUsers.length?<AdminPeopleTable users={filteredUsers} groups={data.groups} actor={data.actor}
+                language={interfaceLanguage} selected={selected} onSelect={selectPerson} page={page} size={pageSize} onPage={setPage} onSize={size=>{setPageSize(size);setPage(0)}}/>:<div className="jarvis-empty-state">
+                <strong><UiText value={data.users.length?"No matching people":"No accounts yet"}/></strong>
+                <p><UiText value={data.users.length?"Try another name or change the filters.":"Invite your first student or lecturer."}/></p>
+                {data.users.length>0&&<button type="button" className="jarvis-secondary-button" onClick={clearFilters}><UiText value="Clear filters"/></button>}
               </div>}
             </div>
             {user && <div className="jarvis-directory-detail">
               <div className="jarvis-directory-detail-top">
                 <span className="jarvis-eyebrow"><UiText value="Manage account"/></span>
-                <button type="button" className="jarvis-secondary-button jarvis-directory-clear-selection" onClick={clearSelection}>← <UiText value="All users"/></button>
+                <button type="button" className="jarvis-secondary-button jarvis-directory-clear-selection" onClick={clearSelection}>← <UiText value="Back to results"/></button>
               </div>
               <div className="jarvis-directory-person-heading">
                 <span className="jarvis-person-avatar jarvis-person-avatar-lg" aria-hidden="true">{(user.display_name || user.email).slice(0,1).toUpperCase()}</span>
@@ -338,14 +333,20 @@ export function AdminWorkspace({ getToken, section = "users", locale = "en" }: {
                 {user.role === "student" && <div><span><UiText value="Student group"/></span><strong>{data.groups.find(g => g.id === user.student_group_id)?.name ?? "—"}</strong></div>}
                 <div><span><UiText value="Course assignments"/></span><strong>{assignments.length}</strong></div>
               </div>
+              <details className="jarvis-console-access-note">
+                <summary><UiText value="Account information"/></summary>
+                <div><span><UiText value="Account ID"/></span><code>{user.id}</code></div>
+                <p><UiText value={user.role==="admin"?"University administration with mandatory MFA.":user.role==="lecturer"?"Teaching tools and assigned courses.":"Personal academic workspace and enrolled courses."}/></p>
+              </details>
               {user && user.id === data.actor && <p className="jarvis-muted">{locale === "hy" ? "Ձեր մուտքը կարող է փոխել միայն մեկ այլ ադմինիստրատոր։" : "Only another administrator can change your access."}</p>}
               {user && user.id !== data.actor && (
               <div key={user.id} className="jarvis-directory-actions">
+                <h5 className="jarvis-console-action-heading"><UiText value="Identity & access"/></h5>
                 {user.status === "active" && (assignments.length
-                  ? <p>{locale === "hy" ? "Դերը փոխելուց առաջ հեռացրեք դասընթացների կապերը։" : "Remove course assignments below before changing this role."}</p>
+                  ? <div className="jarvis-console-notice-card"><h5><UiText value="Role assignment"/></h5><p>{locale === "hy" ? "Դերը փոխելուց առաջ հեռացրեք դասընթացների կապերը։" : "Remove course assignments below before changing this role."}</p></div>
                   : <RoleEditor key={user.id + user.role} user={user} groups={data.groups} hy={locale === "hy"} save={save}/>)}
                 {user.status !== "pending" && (
-                  <form className="jarvis-directory-access-card" onSubmit={(event) => {
+                  <form className={`jarvis-directory-access-card${user.status!=="active"?" jarvis-console-full-card":""}`} onSubmit={(event) => {
                     if (user.status === "active" && !window.confirm("Disable access for " + (user.display_name || user.email) + "? They will lose JARVIS access.")) {
                       event.preventDefault();
                       return;
@@ -359,12 +360,13 @@ export function AdminWorkspace({ getToken, section = "users", locale = "en" }: {
                     <input type="hidden" name="expectedStatus" value={user.status}/>
                     <input type="hidden" name="id" value={user.id} />
                     <input type="hidden" name="status" value={user.status === "active" ? "disabled" : "active"} />
-                    <button className={button}><UiText value={user.status === "active" ? "Disable account" : "Reactivate account"}/></button>
+                    <button className={user.status==="active"?"jarvis-console-danger-button":button}><UiText value={user.status === "active" ? "Disable account" : "Reactivate account"}/></button>
                   </form>
                 )}
-                {user.role === "student" && user.status === "active" && <StudentEditorAccess key={user.id} id={user.id} locale={locale}/>}
+                {user.role === "student" && user.status === "active" && <div className="jarvis-console-full-card"><StudentEditorAccess key={user.id} id={user.id} locale={locale}/></div>}
+                {user.role!=="admin"&&<h5 className="jarvis-console-action-heading"><UiText value="Academic assignments"/></h5>}
                 {user.role === "student" && (
-                  <form onSubmit={save} className="space-y-2">
+                  <form onSubmit={save} className={`space-y-2${!eligible.length||user.status!=="active"?" jarvis-console-full-card":""}`}>
                     <input type="hidden" name="action" value="user_group" />
                     <input type="hidden" name="id" value={user.id} />
                     <Select key={user.student_group_id} name="groupId" label="Group" options={data.groups} value={user.student_group_id ?? ""} />
@@ -372,7 +374,7 @@ export function AdminWorkspace({ getToken, section = "users", locale = "en" }: {
                   </form>
                 )}
                 {user.role !== "admin" && user.status === "active" && eligible.length > 0 && (
-                  <form onSubmit={save} className="space-y-2">
+                  <form onSubmit={save} className={`space-y-2${user.role==="lecturer"?" jarvis-console-full-card":""}`}>
                     <input type="hidden" name="action" value="assign" />
                     <input type="hidden" name="id" value={user.id} />
                     <Select name="offeringId" label="Course offering" options={eligible} />
@@ -394,49 +396,39 @@ export function AdminWorkspace({ getToken, section = "users", locale = "en" }: {
             </div>
           </div>
         )}
-        {(section === "group" || section === "course") && (
-          <>
-            <label className="block">Record<select className={field} value={selected} onChange={(event) => setSelected(event.target.value)}>
-              <option value="">Create new</option>
-              {records.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
-            </select></label>
-            <form key={section + selected + formRevision} onSubmit={save} className="space-y-2">
-              <input type="hidden" name="action" value={section} />
-              <input type="hidden" name="id" value={selected} />
-              <label className="block">Name<input className={field} name="name" defaultValue={record?.name} maxLength={120} required /></label>
-              <label className="block">Code<input className={field} name="code" defaultValue={record?.code} maxLength={32} pattern="[A-Za-z0-9][A-Za-z0-9_\\-]{0,31}" required /></label>
-              {section === "group" && (
-                <>
-                  <Select name="programId" label="Program" options={data.programs} value={group?.program_id} />
-                  <label className="block">Academic year<input className={field} name="year" type="number" min={1} max={32767} defaultValue={group?.academic_year} required /></label>
-                </>
+        {(section==="group"||section==="course"||section==="offering")&&(
+          <div ref={catalogContainer} className={`jarvis-console-catalog${catalogEditorOpen?" has-editor":""}`}>
+            <AdminCatalogList data={data} kind={section} selected={selected} onSelect={openCatalogEditor} onCreate={()=>openCatalogEditor("")}/>
+            {catalogEditorOpen&&<section className="jarvis-console-editor">
+              <div className="jarvis-console-section-heading"><h4 ref={catalogHeading} tabIndex={-1}><UiText value={section==="offering"?"Create offering":selected?(section==="group"?"Edit group":"Edit course"):(section==="group"?"New group":"New course")}/></h4>
+                <button className="jarvis-secondary-button" type="button" onClick={closeCatalogEditor}><UiText value="Close"/></button>
+              </div>
+              {section==="offering"?(
+                <form key={formRevision} onSubmit={save} className="space-y-2">
+                  <input type="hidden" name="action" value="offering"/>
+                  <Select name="courseId" label="Course" options={data.courses}/>
+                  <Select name="semesterId" label={locale==="hy"?"Կիսամյակ":"Semester"} options={data.semesters.map(term=>({id:term.id,name:`${displayLabel(term.name)} (${term.starts_on} – ${term.ends_on})`}))}/>
+                  <p className="jarvis-muted text-sm"><UiText value="Semesters are fixed for all faculties and cannot be edited here."/></p>
+                  <Select name="groupId" label="Group" options={data.groups}/>
+                  <button className={button}><UiText value="Create offering"/></button>
+                </form>
+              ):(
+                <form key={section+selected+formRevision} onSubmit={save} className="space-y-2">
+                  <input type="hidden" name="action" value={section}/>
+                  <input type="hidden" name="id" value={selected}/>
+                  <label className="block"><UiText value="Name"/><input className={field} name="name" defaultValue={record?.name} maxLength={120} required/></label>
+                  <label className="block"><UiText value="Code"/><input className={field} name="code" defaultValue={record?.code} maxLength={32} pattern="[A-Za-z0-9][A-Za-z0-9_\-]{0,31}" required/></label>
+                  {section==="group"&&<>
+                    <Select name="programId" label="Program" options={data.programs} value={group?.program_id}/>
+                    <label className="block"><UiText value="Academic year"/><input className={field} name="year" type="number" min={1} max={32767} defaultValue={group?.academic_year} required/></label>
+                  </>}
+                  <button className={button}><UiText value="Save"/> <UiText value={section==="group"?"group":"course"}/></button>
+                </form>
               )}
-              <button className={button}><UiText value={"Save"}/> {section}</button>
-            </form>
-          </>
+            </section>}
+          </div>
         )}
-        {section === "offering" && (
-          <>
-            <form key={formRevision} onSubmit={save} className="space-y-2">
-              <input type="hidden" name="action" value="offering" />
-              <Select name="courseId" label="Course" options={data.courses} />
-              <Select name="semesterId" label={locale === "hy" ? "Կիսամյակ" : "Semester"}
-                options={data.semesters.map(term => ({ id: term.id, name: `${displayLabel(term.name)} (${term.starts_on} – ${term.ends_on})` }))} />
-              <p className="jarvis-muted text-sm">{locale === "hy" ? "Կիսամյակները միասնական են բոլոր ֆակուլտետների համար և չեն խմբագրվում այստեղ։" : "Semesters are fixed for all faculties and cannot be edited here."}</p>
-              <Select name="groupId" label="Group" options={data.groups} />
-              <button className={button}>Create offering</button>
-            </form>
-            <ul className="list-disc pl-5">{offerings.map((item) => <li key={item.id}>{item.name}</li>)}</ul>
-          </>
-        )}
-        {section === "audit" && (
-          data.audit.length ? <ul className="space-y-2">
-            {data.audit.map((entry) => <li key={entry.id}>
-              <strong>{displayLabel(entry.action.replaceAll("_", " "))}</strong> - {new Date(entry.created_at).toLocaleString()}
-              <span className="block break-all text-sm">{"Actor"} {users.find((item) => item.id === entry.actor_id)?.name ?? entry.actor_id} {"- Record"} {users.find(item => item.id === entry.resource_id)?.name ?? entry.resource_id}</span>
-            </li>)}
-          </ul> : <p>No admin changes recorded yet.</p>
-        )}
+        {section==="audit"&&<><p className="jarvis-console-caption"><UiText value="The latest 30 recorded changes are available here."/></p><AdminAuditPanel data={data} language={interfaceLanguage}/></>}
         {section === "timetable" && <Timetable getToken={getToken} admin={data} />}
       </fieldset>
         {message && <p className="jarvis-feedback" role="status" aria-live="polite"><UiText value={message}/></p>}

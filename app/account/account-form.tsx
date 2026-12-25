@@ -3,7 +3,6 @@ import {UiText} from "@/app/components/interface-language";
 
 
 import { isPendingInvitationList, invitationAcceptedMessage, type PendingInvitation } from "@/lib/invitation-payloads";
-import { workspaceText } from "@/lib/workspace-language";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import RouteLoading from "@/app/components/route-loading";
@@ -257,27 +256,13 @@ export function AccountForm({ view = "dashboard", adminSection, locale = "en" }:
             <p ref={accountStatus} tabIndex={-1} className="jarvis-account-status-copy text-sm"><UiText value="Signed in as"/> <strong>{displayName || role}</strong> <span>(<UiText value={role === "student" ? "Student" : role === "lecturer" ? "Lecturer" : "Administrator"}/>)</span></p>
             <span className="jarvis-admin-status"><span className="jarvis-connection-dot" aria-hidden="true"/><UiText value="Connected to JARVIS"/></span>
           </div>
-          {view === "dashboard" && !adminSection && role !== "student" && <AccountNotifications locale={locale} />}
+          {view === "dashboard" && !adminSection && role === "lecturer" && <AccountNotifications locale={locale} />}
           {(adminSection && role !== "admin") || (view === "tasks" && role !== "student") ? (
             <div className="jarvis-empty-state"><p role="status"><UiText value={workspace.denied}/></p>
               <Link href={`/account${lang}`} className="underline"><UiText value={workspace.back}/></Link>
             </div>
           ) : role === "admin" ? <div className="jarvis-view-enter" key={adminSection ?? view}>
-            {!adminSection && view === "dashboard" ? (
-              <nav aria-label={workspaceText(locale, "Administration")} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                <Link href={`/library/digital${lang}#library-access`} className="rounded-xl border border-[var(--stroke)] bg-[var(--panel)] p-5 font-semibold hover:bg-[var(--highlight)]">{locale === "hy" ? "Գրադարանի հայտեր և խմբագիրներ" : "Library requests & editors"} →</Link>
-                {([
-                  ["users", "Users & access"], ["group", "Student groups"],
-                  ["course", "Courses"], ["offering", "Course offerings"], ["timetable", "Timetable"],
-                  ["audit", "Audit history"],
-                ] as const).map(([section, label]) => (
-                  <Link key={section} href={`/account/admin/${section}${lang}`} prefetch={false}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-[var(--stroke)] bg-[var(--panel)] p-5 font-semibold hover:bg-[var(--highlight)]">
-                    {workspaceText(locale, label)} <span aria-hidden="true">→</span>
-                  </Link>
-                ))}
-              </nav>
-            ) : <AdminWorkspace getToken={getAccessToken} section={adminSection ?? (view === "calendar" ? "timetable" : "users")} locale={locale} />}
+            <AdminWorkspace getToken={getAccessToken} section={adminSection ?? (view==="calendar"?"timetable":"overview")} locale={locale}/>
           </div> : (
             <div key={view} className="jarvis-view-enter">
               {role === "student" && view === "dashboard" && <StudentDashboard getToken={getAccessToken} />}
@@ -339,6 +324,7 @@ export function AccountForm({ view = "dashboard", adminSection, locale = "en" }:
             </section>
           )}
           {view === "dashboard" && !adminSection && role === "student" && <AccountNotifications locale={locale} />}
+          {view === "dashboard" && !adminSection && role === "admin" && <AccountNotifications locale={locale} />}
           <Link href="/account/profile" className="mr-4 underline"><UiText value={locale === "hy" ? "Անձնական էջ" : "Profile"}/></Link>
           <button type="button" className="underline" onClick={async () => {
             const { error } = await getClient().auth.signOut({ scope: "local" });
