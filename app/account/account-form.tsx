@@ -258,8 +258,45 @@ export function AccountForm({ view = "dashboard", adminSection, locale = "en" }:
             <span className="jarvis-admin-status"><span className="jarvis-connection-dot" aria-hidden="true"/><UiText value="Connected to JARVIS"/></span>
           </div>
           {view === "dashboard" && !adminSection && role !== "student" && <AccountNotifications locale={locale} />}
+          {(adminSection && role !== "admin") || (view === "tasks" && role !== "student") ? (
+            <div className="jarvis-empty-state"><p role="status"><UiText value={workspace.denied}/></p>
+              <Link href={`/account${lang}`} className="underline"><UiText value={workspace.back}/></Link>
+            </div>
+          ) : role === "admin" ? <div className="jarvis-view-enter" key={adminSection ?? view}>
+            {!adminSection && view === "dashboard" ? (
+              <nav aria-label={workspaceText(locale, "Administration")} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <Link href={`/library/digital${lang}#library-access`} className="rounded-xl border border-[var(--stroke)] bg-[var(--panel)] p-5 font-semibold hover:bg-[var(--highlight)]">{locale === "hy" ? "Գրադարանի հայտեր և խմբագիրներ" : "Library requests & editors"} →</Link>
+                {([
+                  ["users", "Users & access"], ["group", "Student groups"],
+                  ["course", "Courses"], ["offering", "Course offerings"], ["timetable", "Timetable"],
+                  ["audit", "Audit history"],
+                ] as const).map(([section, label]) => (
+                  <Link key={section} href={`/account/admin/${section}${lang}`} prefetch={false}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-[var(--stroke)] bg-[var(--panel)] p-5 font-semibold hover:bg-[var(--highlight)]">
+                    {workspaceText(locale, label)} <span aria-hidden="true">→</span>
+                  </Link>
+                ))}
+              </nav>
+            ) : <AdminWorkspace getToken={getAccessToken} section={adminSection ?? (view === "calendar" ? "timetable" : "users")} locale={locale} />}
+          </div> : (
+            <div key={view} className="jarvis-view-enter">
+              {role === "student" && view === "dashboard" && <StudentDashboard getToken={getAccessToken} />}
+              {view === "calendar" && <Timetable getToken={getAccessToken} personal={role === "student" ? getClient() : undefined} />}
+              {role === "student" && view === "tasks" && <PersonalTasks client={getClient()} />}
+              {role === "lecturer" && view === "dashboard" && (
+                <div className="jarvis-empty-state">
+                  <strong><UiText value={tools.lecturer}/></strong>
+                  <div className="flex flex-wrap gap-3">
+                    <Link href={`/account/calendar${lang}`} className="jarvis-secondary-button"><UiText value={tools.calendar}/></Link>
+                    <Link href={`/lecturer${lang}`} className="jarvis-secondary-button"><UiText value={tools.lecturer}/></Link>
+                    <Link href={`/academics${lang}`} className="jarvis-secondary-button"><UiText value={tools.title}/></Link>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
           {showInvitations && (
-            <>
+            <section id="user-invitations" className="jarvis-admin-invitations" aria-label={workspace.inviteTitle}>
             <form onSubmit={invite} className="jarvis-invite-form space-y-3 rounded-xl border p-5" style={{borderColor:"var(--stroke)",background:"var(--panel)"}}>
               <div className="jarvis-section-heading">
                 <div><h2 className="text-xl font-semibold"><UiText value={workspace.inviteTitle}/></h2><p><UiText value={workspace.inviteHelp}/></p></div>
@@ -299,44 +336,7 @@ export function AccountForm({ view = "dashboard", adminSection, locale = "en" }:
                   </li>)}
                 </ul>}
             </section>
-            </>
-          )}
-          {(adminSection && role !== "admin") || (view === "tasks" && role !== "student") ? (
-            <div className="jarvis-empty-state"><p role="status"><UiText value={workspace.denied}/></p>
-              <Link href={`/account${lang}`} className="underline"><UiText value={workspace.back}/></Link>
-            </div>
-          ) : role === "admin" ? <div className="jarvis-view-enter" key={adminSection ?? view}>
-            {!adminSection && view === "dashboard" ? (
-              <nav aria-label={workspaceText(locale, "Administration")} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                <Link href={`/library/digital${lang}#library-access`} className="rounded-xl border border-[var(--stroke)] bg-[var(--panel)] p-5 font-semibold hover:bg-[var(--highlight)]">{locale === "hy" ? "Գրադարանի հայտեր և խմբագիրներ" : "Library requests & editors"} →</Link>
-                {([
-                  ["users", "Users & access"], ["group", "Student groups"],
-                  ["course", "Courses"], ["offering", "Course offerings"], ["timetable", "Timetable"],
-                  ["audit", "Audit history"],
-                ] as const).map(([section, label]) => (
-                  <Link key={section} href={`/account/admin/${section}${lang}`} prefetch={false}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-[var(--stroke)] bg-[var(--panel)] p-5 font-semibold hover:bg-[var(--highlight)]">
-                    {workspaceText(locale, label)} <span aria-hidden="true">→</span>
-                  </Link>
-                ))}
-              </nav>
-            ) : <AdminWorkspace getToken={getAccessToken} section={adminSection ?? (view === "calendar" ? "timetable" : "users")} locale={locale} />}
-          </div> : (
-            <div key={view} className="jarvis-view-enter">
-              {role === "student" && view === "dashboard" && <StudentDashboard getToken={getAccessToken} />}
-              {view === "calendar" && <Timetable getToken={getAccessToken} personal={role === "student" ? getClient() : undefined} />}
-              {role === "student" && view === "tasks" && <PersonalTasks client={getClient()} />}
-              {role === "lecturer" && view === "dashboard" && (
-                <div className="jarvis-empty-state">
-                  <strong><UiText value={tools.lecturer}/></strong>
-                  <div className="flex flex-wrap gap-3">
-                    <Link href={`/account/calendar${lang}`} className="jarvis-secondary-button"><UiText value={tools.calendar}/></Link>
-                    <Link href={`/lecturer${lang}`} className="jarvis-secondary-button"><UiText value={tools.lecturer}/></Link>
-                    <Link href={`/academics${lang}`} className="jarvis-secondary-button"><UiText value={tools.title}/></Link>
-                  </div>
-                </div>
-              )}
-            </div>
+            </section>
           )}
           {view === "dashboard" && !adminSection && role === "student" && <AccountNotifications locale={locale} />}
           <Link href="/account/profile" className="mr-4 underline"><UiText value={locale === "hy" ? "Անձնական էջ" : "Profile"}/></Link>

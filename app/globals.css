@@ -304,28 +304,74 @@ html[data-theme="light"] .jarvis-app [role="alert"] { color: #9a1c35; background
 .jarvis-secondary-button:hover { background: var(--highlight); }
 .jarvis-admin-hero { position: relative; overflow: hidden; }
 .jarvis-admin-hero::after { content: ""; position: absolute; width: 220px; height: 220px; right: -125px; top: -110px; border: 1px solid #e2dfff38; border-radius: 50%; pointer-events:none; }
-.jarvis-directory { display: grid; grid-template-columns: minmax(220px, 0.87fr) minmax(0, 1.13fr); gap: 19px; margin-top: 16px; }
-.jarvis-directory-list { min-width: 0; border: 1px solid var(--stroke); border-radius: 14px; overflow: hidden; background: var(--panel-raised); }
-.jarvis-directory-filters { padding: 15px; border-bottom: 1px solid var(--stroke); }
-.jarvis-directory-filter-row { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; }
-.jarvis-directory-filter-row label { min-width: 0; font-size: 11px; }
-.jarvis-directory-filters input, .jarvis-directory-filters select { width: 100%; }
-.jarvis-directory-count { margin-top: 10px; font-size: 11px; color: var(--muted); }
-.jarvis-directory-results { display: grid; gap: 3px; padding: 7px; max-height: min(52vh, 540px); overflow-y: auto; }
-.jarvis-directory-person { display: flex; gap: 11px; align-items: center; min-width: 0; width: 100%; text-align: left; padding: 11px; border-radius: 10px; border: 1px solid transparent; background: transparent; color: var(--text); }
-.jarvis-directory-person:hover { background: var(--highlight); }
-.jarvis-directory-person[aria-pressed="true"] { background: var(--highlight); border-color: #8d6bff70; }
-.jarvis-person-avatar { flex-shrink: 0; display:grid; place-items:center; width: 35px; height: 35px; border-radius: 11px; color: #fdfaff; background: linear-gradient(145deg,#6544b8,#376bb0); font-size: 13px; font-weight: 750; }
-.jarvis-directory-person-text { display: block; min-width: 0; }
-.jarvis-directory-person-text strong { display: block; font-size: 12px; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.jarvis-directory-person-text small { display: block; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
-.jarvis-directory-person-text span { color: var(--subtle); font-size: 11px; text-transform: capitalize; }
-.jarvis-directory-detail { min-width: 0; padding: 20px; border: 1px solid var(--stroke); border-radius: 14px; background: var(--panel-raised); }
-.jarvis-directory-person-heading { display: flex; align-items: center; gap: 14px; border-bottom: 1px solid var(--stroke); padding-bottom: 18px; margin-bottom: 18px; }
-.jarvis-directory-person-heading h4 { color: var(--text); font-size: 18px; font-weight: 750; letter-spacing: -.03em; }
-.jarvis-directory-person-heading p { font-size: 12px; color: var(--muted); }
-.jarvis-person-avatar-lg { width: 48px; height: 48px; font-size: 17px; border-radius: 14px; }
-.jarvis-directory-detail form { background: var(--panel) !important; }
+/* The people workspace uses the available content width, not the narrow edit-form limit. */
+.jarvis-main-area > main.jarvis-account-page:has(.jarvis-admin-users) { max-width: none; }
+.jarvis-admin-body.jarvis-admin-users > fieldset { width: 100%; max-inline-size: 100%; }
+.jarvis-admin-panel-heading { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+.jarvis-admin-panel-heading .jarvis-admin-panel-title { margin:0; }
+.jarvis-directory { container: jarvis-people / inline-size; min-width:0; width:100%; margin-top:16px; }
+.jarvis-directory-toolbar { border:1px solid var(--stroke); border-radius:14px; background:var(--panel-raised); padding:15px; margin-bottom:16px; }
+.jarvis-directory-filters { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; }
+.jarvis-directory-filters label { min-width:0; display:grid; align-content:start; gap:6px; font-size:12px; font-weight:650; color:var(--muted); }
+.jarvis-directory-filters :is(input,select) { width:100%; min-width:0; max-width:100%; min-height:44px; font-weight:500; }
+.jarvis-directory-toolbar-footer { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px 16px; margin-top:12px; }
+.jarvis-directory-count { font-size:12px; color:var(--muted); font-weight:650; }
+.jarvis-directory-hint { color:var(--muted); font-size:12px; }
+.jarvis-directory-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; align-items:start; }
+.jarvis-directory-list { min-width:0; border:1px solid var(--stroke); border-radius:14px; background:var(--panel-raised); overflow:hidden; }
+.jarvis-directory-list-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:14px 16px; border-bottom:1px solid var(--stroke); }
+.jarvis-directory-list-heading h4 { font-weight:750; color:var(--text); }
+.jarvis-directory-list-heading > span { border:1px solid var(--stroke); border-radius:999px; color:var(--muted); font-size:12px; font-weight:650; padding:3px 9px; }
+.jarvis-directory-results { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr)); gap:10px; padding:12px; }
+.jarvis-directory .jarvis-empty-state { margin:12px; }
+.jarvis-directory-person { display:flex; gap:12px; align-items:flex-start; min-width:0; width:100%; text-align:left; padding:14px; border-radius:12px; border:1px solid var(--stroke); background:var(--panel); color:var(--text); transition:background .15s,border-color .15s; }
+.jarvis-directory-person:hover { background:var(--highlight); }
+.jarvis-directory-person[aria-pressed="true"] { background:var(--highlight); border-color:#8d6bff; box-shadow:inset 3px 0 0 #8d6bff; }
+.jarvis-directory-person:focus-visible { outline:2px solid var(--violet); outline-offset:2px; }
+.jarvis-person-avatar { flex-shrink:0; display:grid; place-items:center; width:39px; height:39px; border-radius:11px; color:#fdfaff; background:linear-gradient(145deg,#6544b8,#376bb0); font-size:14px; font-weight:750; }
+.jarvis-directory-person-text { display:block; min-width:0; flex:1; }
+.jarvis-directory-person-text strong { display:block; font-size:14px; line-height:1.4; overflow-wrap:anywhere; }
+.jarvis-directory-person-text small { display:block; color:var(--muted); overflow-wrap:anywhere; font-size:12px; line-height:1.45; margin-top:3px; }
+.jarvis-person-meta { display:flex; flex-wrap:wrap; align-items:center; gap:6px 9px; color:var(--muted); font-size:12px; margin-top:8px; }
+.jarvis-person-state { display:inline-flex; border-radius:999px; padding:3px 8px; font-weight:650; background:var(--highlight); color:var(--text); }
+.jarvis-person-state[data-status="active"] { color:var(--success-text); background:var(--success-surface); }
+.jarvis-person-state[data-status="pending"] { color:var(--warning-text); background:var(--warning-surface); }
+.jarvis-person-state[data-status="disabled"] { color:var(--danger-text); background:var(--danger-surface); }
+.jarvis-directory-more { grid-column:1/-1; justify-self:center; }
+.jarvis-directory-detail { container:jarvis-person-detail / inline-size; min-width:0; padding:clamp(14px,2vw,24px); border:1px solid var(--stroke); border-radius:14px; background:var(--panel-raised); }
+.jarvis-directory-detail-top { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:18px; }
+.jarvis-directory-person-heading { display:flex; align-items:flex-start; gap:14px; border-bottom:1px solid var(--stroke); padding-bottom:18px; margin-bottom:16px; }
+.jarvis-directory-person-heading h4 { color:var(--text); font-size:clamp(18px,2vw,22px); font-weight:750; letter-spacing:-.03em; overflow-wrap:anywhere; scroll-margin-top:100px; }
+.jarvis-directory-person-heading p { font-size:13px; color:var(--muted); overflow-wrap:anywhere; }
+.jarvis-person-avatar-lg { width:50px; height:50px; font-size:18px; border-radius:14px; }
+.jarvis-directory-summary { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr)); gap:10px; margin-bottom:14px; }
+.jarvis-directory-summary > div { min-width:0; background:var(--panel); border:1px solid var(--stroke); border-radius:10px; padding:12px; }
+.jarvis-directory-summary span { display:block; font-size:12px; color:var(--muted); margin-bottom:5px; }
+.jarvis-directory-summary strong { display:block; font-size:14px; overflow-wrap:anywhere; }
+.jarvis-directory-actions { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; align-items:stretch; }
+.jarvis-admin-users .jarvis-directory-actions > * { min-width:0; margin:0; }
+.jarvis-directory-detail form { background:var(--panel) !important; }
+.jarvis-directory-actions .jarvis-directory-access-card { display:flex; align-items:flex-start; flex-direction:column; gap:10px; }
+.jarvis-directory-access-card h5 { font-weight:750; }
+.jarvis-directory-access-card p { color:var(--muted); font-size:13px; }
+.jarvis-directory-access-card button { margin-top:auto; }
+.jarvis-directory-actions .jarvis-assignment-row { grid-column:1/-1; }
+.jarvis-directory.has-selection .jarvis-directory-list { display:none; }
+.jarvis-directory.has-selection .jarvis-directory-toolbar { display:none; }
+.jarvis-admin-invitations { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr)); gap:16px; align-items:start; scroll-margin-top:100px; }
+@container jarvis-people (min-width: 460px) {
+  .jarvis-directory-filters { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+@container jarvis-people (min-width: 740px) {
+  .jarvis-directory-filters { grid-template-columns:minmax(0,1.55fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.35fr); }
+  .jarvis-directory.has-selection .jarvis-directory-grid { grid-template-columns:minmax(240px,.85fr) minmax(0,1.65fr); }
+  .jarvis-directory.has-selection .jarvis-directory-list { display:block; }
+  .jarvis-directory.has-selection .jarvis-directory-toolbar { display:block; }
+  .jarvis-directory.has-selection .jarvis-directory-results { grid-template-columns:minmax(0,1fr); max-height:min(68vh,680px); overflow-y:auto; }
+}
+@container jarvis-person-detail (min-width: 520px) {
+  .jarvis-directory-actions { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
 .jarvis-assignment-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; }
 .jarvis-assignment-row > span { flex:1 1 12rem; min-width:0; overflow-wrap:anywhere; }
 .jarvis-assignment-row > button { flex:0 0 auto; max-width:100%; overflow-wrap:anywhere; }
@@ -339,8 +385,7 @@ html[data-theme="light"] .jarvis-app [role="alert"] { color: #9a1c35; background
 .jarvis-signin-heading h2 { color: var(--text); font-size: 24px; font-weight: 780; letter-spacing: -.05em; margin-top: 10px; }
 .jarvis-signin-heading p { color: var(--muted); font-size: 12px; line-height: 1.5; margin: 7px auto 0; }
 .jarvis-signin-mark { display:grid; place-items:center; margin:auto; width: 44px; height: 44px; border-radius: 13px; color:white; font-size: 24px; background: linear-gradient(135deg,#9751ee,#3479ec); }
-@media (max-width: 1080px) { .jarvis-directory { grid-template-columns: 1fr; } .jarvis-directory-results { max-height: 280px; } }
-@media (max-width: 520px) { .jarvis-admin-body { padding: 14px; } .jarvis-directory-detail { padding: 13px; } .jarvis-directory-filter-row { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 520px) { .jarvis-admin-body { padding: 14px; } .jarvis-directory-detail { padding: 13px; } }
 
 
 /* Academic dashboard + lecturer UI */

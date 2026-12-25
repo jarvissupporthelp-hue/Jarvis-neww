@@ -60,3 +60,16 @@ test("populated dashboard and administration wrap long names and offering labels
   assert.match(read("app/account/admin-workspace.tsx"), /className="jarvis-assignment-row"/);
   assert.match(read("app/account/account-form.tsx"), /className="jarvis-account-status-copy text-sm"/);
 });
+
+test("user directory uses the full available width and only renders account details after selection", () => {
+  assert.match(css, /\.jarvis-admin-body\.jarvis-admin-users > fieldset\s*\{[^}]*width: 100%;[^}]*max-inline-size: 100%/);
+  assert.match(css, /\.jarvis-main-area > main\.jarvis-account-page:has\(\.jarvis-admin-users\)\s*\{[^}]*max-width: none/);
+  assert.match(css, /\.jarvis-directory-results\s*\{[^}]*grid-template-columns:repeat\(auto-fit,minmax\(min\(100%,260px\),1fr\)\)/);
+  assert.match(css, /\.jarvis-directory\.has-selection \.jarvis-directory-list\s*\{\s*display:none/);
+  assert.match(css, /@container jarvis-people \(min-width: 740px\)[\s\S]*?\.jarvis-directory\.has-selection \.jarvis-directory-grid\s*\{/);
+  const admin=read("app/account/admin-workspace.tsx");
+  assert.match(admin,/\{user && <div className="jarvis-directory-detail">/);
+  assert.match(admin,/jarvis-directory-clear-selection/);
+  assert.match(admin,/href="#user-invitations"/);
+  assert.match(read("app/account/account-form.tsx"),/id="user-invitations" className="jarvis-admin-invitations"/);
+});

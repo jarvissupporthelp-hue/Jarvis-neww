@@ -1,13 +1,13 @@
 "use client";
 import { displayLabel } from "@/lib/display-label";
-import {UiText} from "@/app/components/interface-language";
+import {UiText, useInterfaceCopy, InterfaceLanguage} from "@/app/components/interface-language";
 
 
 import { StudentEditorAccess } from "@/modules/campus/catalog-tools";
 import Link from "next/link";
 import type { Locale } from "@/lib/locales";
 import { Timetable } from "./timetable";
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useContext, useEffect, useRef, useState, type FormEvent } from "react";
 import { adminChangeId, adminChangeVisible, readAdminWorkspace, type AdminOption as Option, type AdminUser as User, type AdminWorkspacePayload as Workspace } from "@/lib/workspace-payloads";
 
 type PendingChange = { action: string; values: Record<string, unknown>; id: string };
@@ -84,6 +84,10 @@ function RoleEditor({ user, groups, save, hy }: {
 }
 
 export function AdminWorkspace({ getToken, section = "users", locale = "en" }: { getToken: () => Promise<string | undefined>; section?: AdminSection; locale?: Locale }) {
+  const t = useInterfaceCopy();
+  const interfaceLanguage = useContext(InterfaceLanguage);
+  const directorySearch = useRef<HTMLInputElement>(null);
+  const detailHeading = useRef<HTMLHeadingElement>(null);
   const [data, setData] = useState<Workspace | null>(null);
   const [selected, setSelected] = useState("");
   const [message, setMessage] = useState("");
@@ -222,6 +226,13 @@ export function AdminWorkspace({ getToken, section = "users", locale = "en" }: {
     return matchesText && (!groupFilter || item.student_group_id === groupFilter) && (statusFilter === "all" || item.status === statusFilter)
       && (roleFilter === "all" || item.role === roleFilter);
   });
+  const clearFilters = () => { setUserSearch(""); setRoleFilter("all"); setStatusFilter("all"); setGroupFilter(""); setLimit(50); setSelected(""); };
+  const clearSelection = () => { setSelected(""); setMessage(""); requestAnimationFrame(() => { directorySearch.current?.focus({preventScroll: true}); if (directorySearch.current && (directorySearch.current.getBoundingClientRect().top < 85 || directorySearch.current.getBoundingClientRect().bottom > window.innerHeight)) directorySearch.current.scrollIntoView({block:"center"}); }); };
+  const selectPerson = (id: string) => { setSelected(id); setMessage(""); requestAnimationFrame(() => {
+    detailHeading.current?.focus({preventScroll: true});
+    // In the narrow layout, the list is replaced by the detail. Keep the selected account in view.
+    if (detailHeading.current && (detailHeading.current.getBoundingClientRect().top < 85 || detailHeading.current.getBoundingClientRect().bottom > window.innerHeight)) detailHeading.current.scrollIntoView({block:"start"});
+  }); };
   const activeUsers = data.users.filter((item) => item.status === "active").length;
   const sectionTitle = adminSections.find((item) => item.id === section)?.title ?? "Overview";
 
@@ -243,87 +254,102 @@ export function AdminWorkspace({ getToken, section = "users", locale = "en" }: {
       </div>
       <nav className="jarvis-section-nav mt-5" aria-label="Administration sections">
         {adminSections.map((item) => (
-          <Link key={item.id} href={`/account/admin/${item.id}?lang=${locale}`}
-            aria-current={section === item.id ? "page" : undefined}>{item.title}</Link>
+          <Link key={item.id} href={`/account/admin/${item.id}?lang=${interfaceLanguage}`}
+            aria-current={section === item.id ? "page" : undefined}><UiText value={item.title}/></Link>
         ))}
       </nav>
-      <div className="jarvis-admin-body" id="admin-panel">
-        <h3 className="jarvis-admin-panel-title">{sectionTitle}</h3>
+      <div className={`jarvis-admin-body${section === "users" ? " jarvis-admin-users" : ""}`} id="admin-panel">
+        <div className="jarvis-admin-panel-heading">
+          <h3 className="jarvis-admin-panel-title"><UiText value={sectionTitle}/></h3>
+          {section === "users" && <a className="jarvis-secondary-button" href="#user-invitations">+ <UiText value="Invite user"/></a>}
+        </div>
         <fieldset disabled={busy || loading || refreshRequired} className="min-w-0 space-y-3">
         {section === "users" && (
-          <div className="jarvis-directory">
-            <div className="jarvis-directory-list">
+          <div className={`jarvis-directory${user ? " has-selection" : ""}`}>
+              <div className="jarvis-directory-toolbar">
               <div className="jarvis-directory-filters">
-                <label>Find a person
-                  <input className={field} type="search" placeholder="Name or email…" autoComplete="off"
+                <label><UiText value="Find a person"/>
+                  <input ref={directorySearch} className={field} type="search" placeholder={t("Name or email…")} autoComplete="off"
                     value={userSearch} onChange={(event) => { setUserSearch(event.target.value); setSelected(""); setLimit(50); }} />
                 </label>
-                <div className="jarvis-directory-filter-row">
-                  <label>Role
+                  <label><UiText value="Role"/>
                     <select className={field} value={roleFilter} onChange={(event) => { setRoleFilter(event.target.value); setSelected(""); setLimit(50); }}>
-                      <option value="all">All roles</option><option value="student"><UiText value="Student"/></option>
-                      <option value="lecturer"><UiText value="Lecturer"/></option><option value="admin">Admin</option>
+                      <option value="all">{t("All roles")}</option><option value="student"><UiText value="Student"/></option>
+                      <option value="lecturer"><UiText value="Lecturer"/></option><option value="admin">{t("Administrator")}</option>
                     </select>
                   </label>
-                  <label>Status
+                  <label><UiText value="Status"/>
                     <select className={field} value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value); setSelected(""); setLimit(50); }}>
-                      <option value="all">All statuses</option><option value="active">Active</option>
-                      <option value="pending">Pending</option><option value="disabled">Disabled</option>
+                      <option value="all">{t("All statuses")}</option><option value="active">{t("Active")}</option>
+                      <option value="pending">{t("Pending")}</option><option value="disabled">{t("Disabled")}</option>
                     </select>
                   </label>
-                </div>
-                <label>{locale === "hy" ? "Ուսանողական խումբ" : "Student group"}
+                <label><UiText value="Student group"/>
                   <select className={field} value={groupFilter} onChange={event => { setGroupFilter(event.target.value); setSelected(""); setLimit(50); }}>
-                    <option value="">{locale === "hy" ? "Բոլոր խմբերը" : "All groups"}</option>
+                    <option value="">{t("All groups")}</option>
                     {data.groups.map(g => <option key={g.id} value={g.id}>{g.name} - {g.code}</option>)}
                   </select>
                 </label>
-                <p className="jarvis-directory-count" role="status">{filteredUsers.length} {"of"} {data.users.length} {"accounts shown"}</p>
               </div>
+              <div className="jarvis-directory-toolbar-footer">
+                <p className="jarvis-directory-count" role="status">{filteredUsers.length} / {data.users.length} <UiText value="accounts shown"/></p>
+                {!user && <span className="jarvis-directory-hint"><UiText value="Select an account to manage its access."/></span>}
+                {(userSearch || roleFilter !== "all" || statusFilter !== "all" || groupFilter) && <button type="button" className="jarvis-secondary-button" onClick={clearFilters}><UiText value="Clear filters"/></button>}
+              </div>
+              </div>
+            <div className="jarvis-directory-grid">
+            <div className="jarvis-directory-list">
+              <div className="jarvis-directory-list-heading"><h4><UiText value="All users"/></h4><span>{filteredUsers.length}</span></div>
               {filteredUsers.length ? <div className="jarvis-directory-results" aria-label="Filtered accounts">
                 {filteredUsers.slice(0, limit).map((person) => (
                   <button key={person.id} type="button" className="jarvis-directory-person" aria-pressed={selected === person.id}
-                    onClick={() => { setSelected(person.id); setMessage(""); }}>
+                    onClick={() => selectPerson(person.id)}>
                     <span className="jarvis-person-avatar" aria-hidden="true">{(person.display_name || person.email).slice(0, 1).toUpperCase()}</span>
                     <span className="jarvis-directory-person-text">
                       <strong>{person.display_name || person.email}</strong>
                       <small>{person.email}</small>
-                      <span>{person.role} - {person.status}</span>
+                      <span className="jarvis-person-meta"><span>{t(person.role === "admin" ? "Administrator" : person.role === "student" ? "Student" : "Lecturer")}</span><span className="jarvis-person-state" data-status={person.status}>{t(person.status === "active" ? "Active" : person.status === "pending" ? "Pending" : "Disabled")}</span></span>
                     </span>
                   </button>
                 ))}
-                {filteredUsers.length > limit && <button type="button" className="jarvis-secondary-button" onClick={() => setLimit(limit + 50)}>{locale === "hy" ? "Ցույց տալ ավելին" : "Show more"}</button>}
+                {filteredUsers.length > limit && <button type="button" className="jarvis-secondary-button jarvis-directory-more" onClick={() => setLimit(limit + 50)}>{locale === "hy" ? "Ցույց տալ ավելին" : "Show more"}</button>}
               </div> : <div className="jarvis-empty-state">
                 <strong><UiText value={data.users.length ? "No matching people" : "No accounts yet"}/></strong>
-                <p><UiText value={data.users.length ? "Try another name or change the filters." : "Invite your first student or lecturer above."}/></p>
-                {data.users.length > 0 && <button type="button" className="jarvis-secondary-button" onClick={() => { setUserSearch(""); setRoleFilter("all"); setStatusFilter("all"); setGroupFilter(""); setLimit(50); }}>Clear filters</button>}
+                <p><UiText value={data.users.length ? "Try another name or change the filters." : "Invite your first student or lecturer."}/></p>
+                {data.users.length > 0 && <button type="button" className="jarvis-secondary-button" onClick={clearFilters}><UiText value="Clear filters"/></button>}
               </div>}
             </div>
-            <div className="jarvis-directory-detail">
-              {!user && <div className="jarvis-empty-state">
-                <strong>Account details</strong>
-                <p>Select a person to review membership, assigned group and access.</p>
-              </div>}
-              {user && <div className="jarvis-directory-person-heading">
+            {user && <div className="jarvis-directory-detail">
+              <div className="jarvis-directory-detail-top">
+                <span className="jarvis-eyebrow"><UiText value="Manage account"/></span>
+                <button type="button" className="jarvis-secondary-button jarvis-directory-clear-selection" onClick={clearSelection}>← <UiText value="All users"/></button>
+              </div>
+              <div className="jarvis-directory-person-heading">
                 <span className="jarvis-person-avatar jarvis-person-avatar-lg" aria-hidden="true">{(user.display_name || user.email).slice(0,1).toUpperCase()}</span>
-                <div className="min-w-0"><h4>{user.display_name || "Unnamed account"}</h4>
-                  <p className="break-all">{user.email}</p><span className="jarvis-admin-status">{user.role} - {user.status}</span>
+                <div className="min-w-0"><h4 ref={detailHeading} tabIndex={-1}>{user.display_name || "Unnamed account"}</h4>
+                  <p>{user.email}</p><div className="jarvis-person-meta"><span>{t(user.role === "admin" ? "Administrator" : user.role === "student" ? "Student" : "Lecturer")}</span><span className="jarvis-person-state" data-status={user.status}>{t(user.status === "active" ? "Active" : user.status === "pending" ? "Pending" : "Disabled")}</span></div>
                 </div>
-              </div>}
+              </div>
+              <div className="jarvis-directory-summary">
+                {user.role === "student" && <div><span><UiText value="Student group"/></span><strong>{data.groups.find(g => g.id === user.student_group_id)?.name ?? "—"}</strong></div>}
+                <div><span><UiText value="Course assignments"/></span><strong>{assignments.length}</strong></div>
+              </div>
               {user && user.id === data.actor && <p className="jarvis-muted">{locale === "hy" ? "Ձեր մուտքը կարող է փոխել միայն մեկ այլ ադմինիստրատոր։" : "Only another administrator can change your access."}</p>}
               {user && user.id !== data.actor && (
-              <div key={user.id} className="space-y-3">
+              <div key={user.id} className="jarvis-directory-actions">
                 {user.status === "active" && (assignments.length
                   ? <p>{locale === "hy" ? "Դերը փոխելուց առաջ հեռացրեք դասընթացների կապերը։" : "Remove course assignments below before changing this role."}</p>
                   : <RoleEditor key={user.id + user.role} user={user} groups={data.groups} hy={locale === "hy"} save={save}/>)}
                 {user.status !== "pending" && (
-                  <form onSubmit={(event) => {
+                  <form className="jarvis-directory-access-card" onSubmit={(event) => {
                     if (user.status === "active" && !window.confirm("Disable access for " + (user.display_name || user.email) + "? They will lose JARVIS access.")) {
                       event.preventDefault();
                       return;
                     }
                     void save(event);
                   }}>
+                    <h5><UiText value="Account access"/></h5>
+                    <p><UiText value={user.status === "active" ? "This account can sign in." : "This account cannot sign in."}/></p>
                     <input type="hidden" name="action" value={user.role === "admin" ? "admin_status" : "user_status"} />
                     <input type="hidden" name="expectedRole" value={user.role}/>
                     <input type="hidden" name="expectedStatus" value={user.status}/>
@@ -360,6 +386,7 @@ export function AdminWorkspace({ getToken, section = "users", locale = "en" }: {
                 ))}
               </div>
             )}
+            </div>}
             </div>
           </div>
         )}
