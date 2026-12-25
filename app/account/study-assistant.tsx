@@ -7,6 +7,7 @@ import {UiText, useInterfaceCopy} from "@/app/components/interface-language";
 import Link from "next/link";
 import { ChatAnswer, CoursePdfAnswer } from "./chat-answer";
 import { ChatUsageWindow } from "./chat-usage-window";
+import { DailyUsageRing } from "./daily-usage-ring";
 import { ChatThreadDialog, type ThreadAction } from "./chat-thread-dialog";
 import { filterConversations, conversationAfterDeletion } from "@/lib/chat-workspace";
 import { ChatPlanStarter } from "./chat-plan-starter";
@@ -15,7 +16,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { getAccessToken, getClient } from "@/lib/browser-supabase";
 import { requestIdentity } from "@/lib/browser-identity";
 import { MAX_STUDY_PROMPT } from "@/lib/study-chat-limits";
-import { blankMemory, changedMemory, confirmsMemory, readChatUsage, readMemory, readMemoryPatch, usagePercentRemaining, type Memory, type Usage } from "@/lib/chat-preference-payloads";
+import { blankMemory, changedMemory, confirmsMemory, readChatUsage, readMemory, readMemoryPatch, type Memory, type Usage } from "@/lib/chat-preference-payloads";
 
 import { cleanDisplayTurn, confirmedAutoTitle, confirmedThread, confirmedTurn, matchingConversationId, readThreads, readTurnHistory, type Thread, type Turn } from "@/lib/chat-conversation-payloads";
 
@@ -459,7 +460,7 @@ export function StudyAssistant({ offeringId, initialPdfMode = false }: { offerin
         <button type="button" disabled={usageLoading || busy} className="text-xs font-medium underline text-[var(--chat-secondary)]" onClick={() => void refreshUsage()}>{translate(usageError ? "Retry" : "Refresh")}</button>
       </div>
       {usage && !usageLoading && !usageError ? <>
-        <ChatUsageWindow label="Daily limit" window={usage}/>
+        <DailyUsageRing usage={usage} placement="sidebar"/>
         <div className="border-t border-[var(--stroke)] pt-3">
           <ChatUsageWindow label="Weekly limit" window={usage.weekly}/>
         </div>
@@ -497,8 +498,8 @@ export function StudyAssistant({ offeringId, initialPdfMode = false }: { offerin
             <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-[var(--violet)]"><span className="size-2 rounded-full bg-[var(--violet)]" /> JARVIS AI</p>
             <h2 ref={composer} tabIndex={-1} className="mt-1 truncate text-lg font-semibold sm:text-xl">{selected ? (selected.title === "New conversation" ? translate("New conversation") : selected.title) : translate("Your new conversation")}</h2>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
-            {usage && !usageLoading && !usageError && <span className="jarvis-chat-header-quota rounded-full bg-[var(--highlight)] px-3 py-1 text-xs font-semibold text-[var(--text)]" title={translate("Daily limit")}>{usagePercentRemaining(usage)}% <UiText value="remaining"/></span>}
+          <div className="relative flex shrink-0 items-center gap-2">
+            {usage && !usageLoading && !usageError && <DailyUsageRing usage={usage} placement="header"/>}
             {selected&&<div className="jarvis-chat-header-actions">
               <button type="button" className="jarvis-chat-icon-button" aria-label={translate("Current conversation actions")} aria-expanded={actionMenu==="header"} disabled={controlsLocked||memoryBusy} onClick={()=>setActionMenu(actionMenu==="header"?null:"header")} onKeyDown={event=>{if(event.key==="Escape"){event.preventDefault();event.stopPropagation();setActionMenu(null);}}}><MoreHorizontal size={21} aria-hidden="true"/></button>
               {actionMenu==="header"&&!controlsLocked&&<div className="jarvis-chat-header-menu jarvis-chat-thread-actions" onKeyDown={event=>{if(event.key==="Escape"){event.preventDefault();event.stopPropagation();setActionMenu(null);event.currentTarget.parentElement?.querySelector<HTMLButtonElement>(":scope > button")?.focus();}}}>
