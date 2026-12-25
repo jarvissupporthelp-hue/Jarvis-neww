@@ -6,14 +6,8 @@ import { digitalLibrary, type Locale } from "@/lib/locales";
 import { books, bookLanguages, bookCategories, libraryFaculties } from "./books";
 import { createCatalogSession, type CatalogMessage, type CatalogState } from "./catalog-session";
 
-type Catalog = {
-  books: typeof books;
-  hidden: string[];
-  state?: "none" | "approved" | "pending" | "denied" | "revoked";
-  manager?: boolean;
-  archive?: {id:string; title:string}[];
-  requests?: {id:string; name:string; email:string; state:string; reason:string}[];
-};
+import { catalogAcknowledged, catalogChangeVisible, readCatalog, type Catalog } from "./catalog-payloads";
+
 const field = "block w-full rounded-lg border border-[var(--stroke)] bg-[var(--input)] p-2 text-[var(--text)]";
 const button = "jarvis-secondary-button text-sm";
 const card = "space-y-3 rounded-xl border border-[var(--stroke)] bg-[var(--panel)] p-4 text-[var(--text)]";
@@ -26,7 +20,8 @@ const messages: Record<Exclude<CatalogMessage, "">, [string, string]> = {
   refused: ["Փոփոխությունը չի կատարվել։ Ստուգեք հասանելիությունը։", "Change refused. Check your access and the latest status."],
   network: ["Ստուգեք կապը։", "Check your connection."],
   load: ["Չհաջողվեց թարմացնել ցանկը։", "Could not refresh the catalog."],
-  savedRefresh: ["Պահպանված է, բայց ցանկը չթարմացվեց։", "Saved, but the catalog could not refresh."],
+  savedRefresh: ["Փոփոխությունը չի հաստատվել։ Թարմացրեք ցանկը։", "Change could not be verified. Refresh the catalog."],
+  unverified: ["Փոփոխությունը չի հաստատվել։ Ստուգեք ընթացիկ ցանկը։", "Change could not be verified. Review the current catalog."],
 };
 
 export function useCatalog(locale: Locale) {
@@ -42,17 +37,19 @@ export function useCatalog(locale: Locale) {
       const session = createCatalogSession<Catalog>({
         read: async token => {
           const result = token
-            ? await db.rpc("digital_library", {op:"list",payload:{}}).setHeader("Authorization", `Bearer ${token}`)
-            : await db.rpc("digital_catalog_read");
-          if (result.error || !result.data || !Array.isArray(result.data.books) || !Array.isArray(result.data.hidden)) {
+            ? await db.rpc("digital_library", {op:"list",payload:{}}).setHeader("Authorization", `Bearer ${token}`).abortSignal(AbortSignal.timeout(15000))
+            : await db.rpc("digital_catalog_read").abortSignal(AbortSignal.timeout(15000));
+          const catalog = readCatalog(result.data,Boolean(token));
+          if (result.error || !catalog) {
             throw new Error("Catalog unavailable");
           }
-          return result.data;
+          return catalog;
         },
         write: async (token, op, payload) => {
-          const { error } = await db.rpc("digital_library", {op,payload}).setHeader("Authorization", `Bearer ${token}`);
-          return error ? error.code || "unknown" : null;
+          const { data,error } = await db.rpc("digital_library", {op,payload}).setHeader("Authorization", `Bearer ${token}`).abortSignal(AbortSignal.timeout(15000));
+          return error ? error.code || "unknown" : catalogAcknowledged(data) ? null : "unverified";
         },
+        verify: catalogChangeVisible,
         publish: setState,
       });
       controller.current = session;
@@ -127,7 +124,7 @@ export function CatalogTools({controls:c}: {controls:Controls}) {
           {r.state==="pending" ? <><p>{r.reason}</p>
             <button className={button} onClick={()=>void act("approve",{id:r.id})}>{hy?"Հաստատել":"Approve"}</button>{" "}
             <button className={button} onClick={()=>void act("deny",{id:r.id})}>{hy?"Մերժել":"Decline"}</button></>
-            : <button className={button} onClick={()=>{if(window.confirm(r.email+" - "+(hy?"Դադարեցնե՞լ իրավունքը։":"Revoke editor access?"))) void act("revoke",{id:r.id});}}>{hy?"Դադարեցնել իրավունքը":"Revoke access"}</button>}
+            : <button className={button} onClick={()=>{if(window.confirm((r.email??r.name)+" - "+(hy?"Դադարեցնե՞լ իրավունքը։":"Revoke editor access?"))) void act("revoke",{id:r.id});}}>{hy?"Դադարեցնել իրավունքը":"Revoke access"}</button>}
         </div>)}
         {data.archive?.map(b=><div className="flex items-center justify-between gap-2" key={b.id}><span>{b.title}</span>
           <button className={button} onClick={()=>void act("restore",{id:b.id})}>{hy?"Վերականգնել":"Restore"}</button></div>)}
