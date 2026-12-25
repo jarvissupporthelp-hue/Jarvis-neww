@@ -7,24 +7,23 @@ import { StudentEditorAccess } from "@/modules/campus/catalog-tools";
 import Link from "next/link";
 import type { Locale } from "@/lib/locales";
 import { Timetable } from "./timetable";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import { adminChangeId, adminChangeVisible, readAdminWorkspace, type AdminOption as Option, type AdminUser as User, type AdminWorkspacePayload as Workspace } from "@/lib/workspace-payloads";
 
-type Option = { id: string; name: string };
-type CatalogItem = Option & { code: string };
-type Group = CatalogItem & { program_id: string; academic_year: number };
-type Semester = CatalogItem & { starts_on: string; ends_on: string };
-type User = { id: string; display_name: string; email: string; role: string; status: string; student_group_id: string | null };
-type Workspace = {
-  actor: string;
-  users: User[];
-  groups: Group[];
-  programs: Option[];
-  semesters: Semester[];
-  courses: CatalogItem[];
-  offerings: { id: string; label: string }[];
-  assignments: { user_id: string; offering_id: string }[];
-  audit: { id: string; actor_id: string; action: string; resource_id: string; created_at: string }[];
-};
+type PendingChange = { action: string; values: Record<string, unknown>; id: string };
+class AccessLost extends Error {}
+
+async function loadWorkspace(token: string, expectedActor?: string, signal?: AbortSignal) {
+  const requestSignal = signal ? AbortSignal.any([signal, AbortSignal.timeout(12000)]) : AbortSignal.timeout(12000);
+  const response = await fetch("/api/admin", { headers: { Authorization: `Bearer ${token}` }, signal: requestSignal });
+  if (response.status === 401 || response.status === 403) throw new AccessLost();
+  if (!response.ok) throw new Error();
+  const body = await response.json();
+  const next = readAdminWorkspace(body);
+  if (!next) throw new Error();
+  if (expectedActor && next.actor.toLowerCase() !== expectedActor.toLowerCase()) throw new AccessLost();
+  return next;
+}
 
 export type AdminSection = "users" | "group" | "course" | "offering" | "timetable" | "audit";
 type Section = AdminSection;
@@ -95,48 +94,107 @@ export function AdminWorkspace({ getToken, section = "users", locale = "en" }: {
   const [limit, setLimit] = useState(50);
   const [roleFilter, setRoleFilter] = useState("all");
   const [loadAttempt, setLoadAttempt] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [refreshRequired, setRefreshRequired] = useState(false);
+  const [formRevision, setFormRevision] = useState(0);
+  const snapshot = useRef<Workspace | null>(null);
+  const pending = useRef<PendingChange | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
     void (async () => {
       try {
         const token = await getToken();
-        const response = await fetch("/api/admin", {
-          headers: { Authorization: `Bearer ${token ?? ""}` }, signal: controller.signal,
-        });
-        if (!response.ok) throw new Error();
-        setData(await response.json());
-      } catch {
-        if (!controller.signal.aborted) setMessage("Could not load the admin workspace. Sign in again to retry.");
+        if (!token) throw new AccessLost();
+        const next = await loadWorkspace(token, snapshot.current?.actor, controller.signal);
+        if (controller.signal.aborted) return;
+        const change = pending.current;
+        const required = snapshot.current !== null;
+        snapshot.current = next;
+        setData(next);
+        pending.current = null;
+        setRefreshRequired(false);
+        if (change && adminChangeVisible(next, change.action, change.values, change.id)) {
+          if (!change.values.id && (change.action === "course" || change.action === "group")) setSelected(change.id);
+          setFormRevision(n => n + 1);
+          setMessage("Saved.");
+        } else if (required) {
+          setSelected(current => current && (
+            section === "group" ? next.groups.some(item => item.id === current) :
+            section === "course" ? next.courses.some(item => item.id === current) :
+            section === "users" ? next.users.some(item => item.id === current) : true
+          ) ? current : "");
+          setMessage("Workspace refreshed. Review the records before trying again.");
+        } else setMessage("");
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        if (error instanceof AccessLost) {
+          setData(null);
+          snapshot.current = null;
+          pending.current = null;
+          setSelected("");
+        }
+        setMessage(error instanceof AccessLost ? "Could not load the admin workspace. Sign in again to retry." : "Could not load the admin workspace. Try refreshing.");
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
       }
     })();
     return () => controller.abort();
-  }, [getToken, loadAttempt]);
+  }, [getToken, loadAttempt, section]);
+
+  function reloadWorkspace() {
+    if (loading || busy) return;
+    setLoading(true);
+    setMessage("");
+    setLoadAttempt(n => n + 1);
+  }
 
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const form = event.currentTarget;
-    const fields = Object.fromEntries(new FormData(form));
+    if (busy || loading || refreshRequired || !data) return;
+    const fields = Object.fromEntries(new FormData(event.currentTarget));
     const { action, ...values } = fields;
+    if (typeof action !== "string") return;
     setBusy(true);
     setMessage("");
-    let saved = false;
+    let acknowledged = false;
     try {
       const token = await getToken();
-      const headers = { Authorization: `Bearer ${token ?? ""}`, "Content-Type": "application/json" };
+      if (!token) throw new AccessLost();
       const response = await fetch("/api/admin", {
-        method: "POST", headers, body: JSON.stringify({ action, data: values }),
+        method: "POST", headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ action, data: values }), signal: AbortSignal.timeout(12000),
       });
+      if (response.status === 401 || response.status === 403) throw new AccessLost();
       const result = await response.json();
-      if (!response.ok) { setMessage(result.error); return; }
-      saved = true;
-      const refreshed = await fetch("/api/admin", { headers });
-      if (!refreshed.ok) throw new Error();
-      setData(await refreshed.json());
-      if (!values.id) setSelected(result.id);
+      if (!response.ok) {
+        if (response.status !== 400) setRefreshRequired(true);
+        setMessage(typeof result?.error === "string" ? result.error : "Could not confirm the admin change. Refresh before retrying.");
+        return;
+      }
+      const id = adminChangeId(result, action, values, data);
+      if (!id) throw new Error();
+      acknowledged = true;
+      pending.current = { action, values, id };
+      const next = await loadWorkspace(token, data.actor);
+      if (!adminChangeVisible(next, action, values, id)) throw new Error();
+      snapshot.current = next;
+      setData(next);
+      pending.current = null;
+      if (!values.id && (action === "course" || action === "group")) setSelected(id);
+      setFormRevision(n => n + 1);
       setMessage("Saved.");
-    } catch {
-      setMessage(saved ? "Saved, but the workspace could not refresh. Reload to see the change." : "Could not save the change.");
+    } catch (error) {
+      if (error instanceof AccessLost) {
+        snapshot.current = null;
+        pending.current = null;
+        setData(null);
+        setSelected("");
+        setMessage("Could not load the admin workspace. Sign in again to retry.");
+      } else {
+        setRefreshRequired(true);
+        setMessage(acknowledged ? "Saved, but the workspace could not confirm the change. Refresh to review." : "Could not confirm the admin change. Refresh before retrying.");
+      }
     } finally {
       setBusy(false);
     }
@@ -144,8 +202,8 @@ export function AdminWorkspace({ getToken, section = "users", locale = "en" }: {
 
   if (!data) return <div className="jarvis-empty-state" role={message ? "alert" : "status"}>
     <strong><UiText value={message ? "Administration unavailable" : "Loading your workspace…"}/></strong>
-    <p>{message || "Checking the latest university data."}</p>
-    {message && <button className="jarvis-secondary-button" type="button" onClick={() => { setMessage(""); setLoadAttempt((n) => n + 1); }}><UiText value="Try again"/></button>}
+    <p><UiText value={message || "Checking the latest university data."}/></p>
+    {message && <button className="jarvis-secondary-button" type="button" onClick={reloadWorkspace} disabled={loading}><UiText value="Try again"/></button>}
   </div>;
 
   const records = section === "group" ? data.groups : data.courses;
@@ -191,7 +249,7 @@ export function AdminWorkspace({ getToken, section = "users", locale = "en" }: {
       </nav>
       <div className="jarvis-admin-body" id="admin-panel">
         <h3 className="jarvis-admin-panel-title">{sectionTitle}</h3>
-        <fieldset disabled={busy} className="space-y-3">
+        <fieldset disabled={busy || loading || refreshRequired} className="min-w-0 space-y-3">
         {section === "users" && (
           <div className="jarvis-directory">
             <div className="jarvis-directory-list">
@@ -311,7 +369,7 @@ export function AdminWorkspace({ getToken, section = "users", locale = "en" }: {
               <option value="">Create new</option>
               {records.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
             </select></label>
-            <form key={section + selected} onSubmit={save} className="space-y-2">
+            <form key={section + selected + formRevision} onSubmit={save} className="space-y-2">
               <input type="hidden" name="action" value={section} />
               <input type="hidden" name="id" value={selected} />
               <label className="block">Name<input className={field} name="name" defaultValue={record?.name} maxLength={120} required /></label>
@@ -328,7 +386,7 @@ export function AdminWorkspace({ getToken, section = "users", locale = "en" }: {
         )}
         {section === "offering" && (
           <>
-            <form onSubmit={save} className="space-y-2">
+            <form key={formRevision} onSubmit={save} className="space-y-2">
               <input type="hidden" name="action" value="offering" />
               <Select name="courseId" label="Course" options={data.courses} />
               <Select name="semesterId" label={locale === "hy" ? "Կիսամյակ" : "Semester"}
@@ -348,9 +406,10 @@ export function AdminWorkspace({ getToken, section = "users", locale = "en" }: {
             </li>)}
           </ul> : <p>No admin changes recorded yet.</p>
         )}
-      </fieldset>
         {section === "timetable" && <Timetable getToken={getToken} admin={data} />}
-        {message && <p className="jarvis-feedback" role="status" aria-live="polite">{message}</p>}
+      </fieldset>
+        {message && <p className="jarvis-feedback" role="status" aria-live="polite"><UiText value={message}/></p>}
+        {refreshRequired && <button type="button" className="jarvis-secondary-button" disabled={loading || busy} onClick={reloadWorkspace}><UiText value={loading ? "Checking the latest university data." : "Refresh workspace"}/></button>}
       </div>
     </section>
   );

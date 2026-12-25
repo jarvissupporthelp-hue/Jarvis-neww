@@ -1,4 +1,11 @@
 export const interfaceCopy: Record<string, readonly [string,string,string]> = {
+  "Refresh workspace": ["Թարմացնել տվյալները", "Actualiser les données", "Обновить данные"],
+  "Checking the latest university data.": ["Համալսարանի տվյալները ստուգվում են։", "Vérification des données universitaires.", "Проверка данных университета."],
+  "Could not load the admin workspace. Try refreshing.": ["Չհաջողվեց բեռնել ադմինիստրատորի բաժինը։ Կրկին թարմացրու։", "Impossible de charger l’administration. Actualisez.", "Не удалось загрузить администрацию. Обновите страницу."],
+  "Could not load the admin workspace. Sign in again to retry.": ["Չհաջողվեց բեռնել ադմինիստրատորի բաժինը։ Կրկին մուտք գործիր։", "Impossible de charger l’administration. Reconnectez-vous.", "Не удалось загрузить администрацию. Войдите снова."],
+  "Workspace refreshed. Review the records before trying again.": ["Տվյալները թարմացվեցին։ Ստուգիր գրառումները՝ նորից փորձելուց առաջ։", "Espace actualisé. Vérifiez les données avant de réessayer.", "Данные обновлены. Проверьте записи перед повторной попыткой."],
+  "Saved, but the workspace could not confirm the change. Refresh to review.": ["Պահպանվեց, բայց փոփոխությունը դեռ չի երևում։ Թարմացրու՝ ստուգելու համար։", "Enregistré, mais la modification n’a pas pu être vérifiée. Actualisez pour vérifier.", "Сохранено, но изменение не удалось проверить. Обновите для проверки."],
+  "Could not confirm the admin change. Refresh before retrying.": ["Չհաջողվեց հաստատել ադմինիստրատորի փոփոխությունը։ Թարմացրու՝ նորից փորձելուց առաջ։", "Impossible de confirmer la modification administrative. Actualisez avant de réessayer.", "Не удалось подтвердить изменение. Обновите перед повторной попыткой."],
   "Memory unavailable.": ["Նախընտրությունները հասանելի չեն։", "Préférences indisponibles.", "Настройки памяти недоступны."],
   "Loading memory…": ["Նախընտրությունները բեռնվում են…", "Chargement des préférences…", "Загрузка настроек памяти…"],
   "Clearing memory…": ["Նախընտրությունները մաքրվում են…", "Effacement des préférences…", "Очистка памяти…"],

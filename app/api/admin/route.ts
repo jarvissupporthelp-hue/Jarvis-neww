@@ -1,7 +1,7 @@
 import { parseJsonRequest } from "@/lib/api-json";
 import { createStudyClient } from "@/lib/study-context";
 import { authorize } from "@/lib/authorization";
-import { isAdminPayload } from "@/lib/workspace-payloads";
+import { adminChangeId, readAdminWorkspace } from "@/lib/workspace-payloads";
 
 function reply(body: object, status = 200) {
   return Response.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
@@ -13,7 +13,7 @@ async function gate(request: Request) {
   return caller.ok ? caller.userId : reply({ error: "Active admin access required." }, caller.status);
 }
 
-async function run(request: Request, action: string, data: object, actor: string) {
+async function run(request: Request, action: string, data: Record<string, unknown>, actor: string) {
   const authorization = request.headers.get("authorization");
   const supabase = authorization && createStudyClient(authorization);
   if (!supabase) return reply({ error: "Admin service unavailable." }, 503);
@@ -22,12 +22,13 @@ async function run(request: Request, action: string, data: object, actor: string
   const result = await supabase.rpc(rpc, { p_action: action, p_data: data });
   if (!result.error) {
     if (action === "list") {
-      return isAdminPayload(result.data) ? reply({ ...result.data, actor }) : reply({ error: "Admin service unavailable." }, 503);
+      const snapshot = result.data && readAdminWorkspace({ ...result.data, actor }, actor);
+      return snapshot ? reply(snapshot) : reply({ error: "Admin service unavailable." }, 503);
     }
     // A write RPC normally returns the affected ID. An empty response is not
     // confirmation that a change was saved; do not report success.
-    return result.data && typeof result.data.id === "string"
-      ? reply(result.data) : reply({ error: "Could not confirm the admin change. Refresh before retrying." }, 503);
+    const id = adminChangeId(result.data, action, data);
+    return id ? reply({ id }) : reply({ error: "Could not confirm the admin change. Refresh before retrying." }, 503);
   }
 
   const code = result.error.code ?? "";
