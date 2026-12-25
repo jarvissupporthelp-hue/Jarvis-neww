@@ -15,10 +15,19 @@ do $$
 declare
   thread_id uuid;
   empty_id uuid;
+  auto_id uuid;
 begin
   perform set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000101',true);
   insert into public.study_conversations (title) values ('Networking') returning id into thread_id;
   insert into public.study_conversations (title) values ('Databases') returning id into empty_id;
+  insert into public.study_conversations (title) values ('New conversation') returning id into auto_id;
+  update public.study_conversations set title='Routing fundamentals'
+  where id=auto_id and student_id=(select auth.uid()) and title='New conversation';
+  if not found then raise exception 'First title update failed'; end if;
+  update public.study_conversations set title='My manual notes' where id=auto_id;
+  update public.study_conversations set title='Late automatic title'
+  where id=auto_id and student_id=(select auth.uid()) and title='New conversation';
+  if found then raise exception 'Automatic title overwrote a manual name'; end if;
   insert into public.study_turns (conversation_id,prompt,answer)
   values (thread_id,'What is CIDR?','Classless Inter-Domain Routing.');
   update public.study_conversations set title='CIDR notes' where id=thread_id;
@@ -32,6 +41,9 @@ begin
     or exists (select 1 from public.study_turns where conversation_id=thread_id) then
     raise exception 'Cross-student read succeeded';
   end if;
+  update public.study_conversations set title='Unauthorized automatic title'
+  where id=auto_id and title='My manual notes';
+  if found then raise exception 'Cross-student automatic title edit succeeded'; end if;
   update public.study_conversations set title='Unauthorized' where id=thread_id;
   if found then raise exception 'Cross-student rename succeeded'; end if;
   delete from public.study_conversations where id=thread_id;

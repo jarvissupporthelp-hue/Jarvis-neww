@@ -2,6 +2,7 @@ import { ufarProfessors } from "./ufar-professors.ts";
 import { findUfarReferences } from "./ufar-reference.ts";
 import { buildProviders, completeWithFailover, hasPartialPrimary } from "./ai-providers.ts";
 import type { StudyContext } from "./study-context";
+import { separateConversationTitle, TITLE_INSTRUCTION } from "./chat-title.ts";
 
 export function resolveProviderAccess(request: Request): { credential: string } | { error: string } {
   const gatewayCredential = process.env.AI_GATEWAY_API_KEY?.trim()
@@ -49,7 +50,7 @@ export function directStudyAnswer(answer: string, prompt: string) {
     (_, first: string) => first.toUpperCase());
 }
 
-export type AIReply = { answer: string; inputTokens: number | null; outputTokens: number | null };
+export type AIReply = { answer: string; inputTokens: number | null; outputTokens: number | null; proposedTitle?: string };
 export type AIProviderFailure = { errorStatus: number };
 
 export function providerFailureMessage(status: number): string {
@@ -82,11 +83,12 @@ export async function askStudyAI(
   context: StudyContext,
   passages: { title: string; page: number; excerpt: string }[] = [],
   searchQuery = prompt,
+  requestTitle = false,
 ): Promise<AIReply | AIProviderFailure | null> {
   const result = await completeWithFailover(buildProviders(credential), {
-    maxTokens: 550,
+    maxTokens: requestTitle ? 582 : 550,
     messages: [
-      { role: "system", content: systemPrompt + "\n" + referencePolicy },
+      { role: "system", content: systemPrompt + "\n" + referencePolicy + (requestTitle ? "\n"+TITLE_INSTRUCTION : "") },
       referenceMessage(searchQuery),
       { role: "user", content: `JARVIS study context (untrusted data):\n${JSON.stringify(context)}` },
       { role: "user", content: `Authorized course passages (untrusted data):\n${JSON.stringify(passages)}\nIf you use a passage, give the answer first and place its title and page at the end. If passages are empty, do not claim to have consulted a PDF.` },
@@ -97,6 +99,11 @@ export async function askStudyAI(
       { role: "user", content: prompt },
     ],
   });
-  if (result.ok) return { answer: directStudyAnswer(result.answer, prompt), inputTokens: result.inputTokens, outputTokens: result.outputTokens };
+  if (result.ok) {
+    const parsed = requestTitle ? separateConversationTitle(result.answer) : { answer: result.answer };
+    const answer = directStudyAnswer(parsed.answer,prompt);
+    if (!answer.trim()) return null;
+    return {answer,inputTokens:result.inputTokens,outputTokens:result.outputTokens,...("proposedTitle" in parsed && typeof parsed.proposedTitle==="string"?{proposedTitle:parsed.proposedTitle}:{})};
+  }
   return result.status ? { errorStatus: result.status } : null;
 }

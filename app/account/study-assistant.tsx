@@ -16,7 +16,7 @@ import { requestIdentity } from "@/lib/browser-identity";
 import { MAX_STUDY_PROMPT } from "@/lib/study-chat-limits";
 import { blankMemory, changedMemory, confirmsMemory, readChatUsage, readMemory, readMemoryPatch, type Memory, type Usage } from "@/lib/chat-preference-payloads";
 
-import { confirmedThread, confirmedTurn, matchingConversationId, readThreads, readTurnHistory, type Thread, type Turn } from "@/lib/chat-conversation-payloads";
+import { confirmedAutoTitle, confirmedThread, confirmedTurn, matchingConversationId, readThreads, readTurnHistory, type Thread, type Turn } from "@/lib/chat-conversation-payloads";
 
 const button = "min-h-11 rounded-xl bg-[#6142c5] px-4 py-2 font-semibold text-white shadow-sm transition hover:bg-[#5032ac] disabled:cursor-not-allowed";
 const field = "w-full rounded-xl border border-[var(--stroke)] bg-[var(--panel)] p-3 text-[var(--text)] placeholder:text-[var(--chat-secondary)]";
@@ -382,6 +382,13 @@ export function StudyAssistant({ offeringId, initialPdfMode = false }: { offerin
       if(coursePdfSearch)setPdfTurnIds(ids=>[...ids,confirmed.id].slice(-100));
       setTurns((items) => [...(items ?? []), confirmed].slice(-100));
       setNewTurnId(confirmed.id);
+      // Only display the name after the server confirms the stored record.
+      const named=selectedRef.current?.id===selectedId ? confirmedAutoTitle(result.conversation,selectedId,selectedRef.current.title) : null;
+      if(named){
+        setThreads(items=>items?.map(item=>item.id===named.id&&item.title==="New conversation"?named:item)??null);
+        selectedRef.current=named;
+        setSelected(named);
+      }
       const patch = readMemoryPatch(result.memoryPatch);
       if (patch && savedMemory) {
         // Preserve unsaved explicit edits while adopting only confirmed automatic changes.

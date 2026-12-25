@@ -10,7 +10,8 @@ import { getCourseProfessorGuides } from "@/lib/professor-guides";
 import { searchChroma } from "@/lib/chroma-retrieval";
 import { assignmentDeadlines, type AssignmentDeadline } from "@/lib/course-assignments";
 import { offeringIdPattern } from "@/modules/academics/portal-types";
-import { confirmedTurn } from "@/lib/chat-conversation-payloads";
+import { confirmedThread, confirmedTurn, matchingConversationId, type Thread } from "@/lib/chat-conversation-payloads";
+import { chooseConversationTitle, DEFAULT_CHAT_TITLE } from "@/lib/chat-title";
 import { MAX_STUDY_PROMPT } from "@/lib/study-chat-limits";
 
 function reply(body: object, status = 200) {
@@ -24,6 +25,28 @@ async function findPassages(client: NonNullable<ReturnType<typeof createStudyCli
   if (!terms.length) return { matches: [], unavailable: 0 };
   const { data, error } = await client.rpc("search_course_pdf_pages", offeringId ? { p_terms: terms, p_offering: offeringId } : { p_terms: terms });
   return error || !data ? null : data as CoursePdfSearchResult;
+}
+
+// Naming is best-effort metadata; never make a successfully answered question
+// appear failed because a title write was slow or another tab renamed it.
+// The existing RLS and owner predicate apply, and compare-and-set preserves
+// any non-default manual name. Check the earliest saved turn so old chats
+// called "New conversation" are never renamed from a later prompt.
+async function nameFirstConversation(client:NonNullable<ReturnType<typeof createStudyClient>>, input:{
+  conversationId:string; userId:string; currentTitle:unknown; prompt:string; turnId?:string; proposedTitle?:string;
+}):Promise<Thread|undefined> {
+  if(input.currentTitle!==DEFAULT_CHAT_TITLE)return undefined;
+  try{
+    const signal=AbortSignal.timeout(3500);
+    const first=await client.from("study_turns").select("id").eq("conversation_id",input.conversationId)
+      .order("created_at").order("id").limit(1).abortSignal(signal);
+    if(first.error||!Array.isArray(first.data))return undefined;
+    if(input.turnId ? !matchingConversationId(first.data[0]?.id,input.turnId) : first.data.length!==0)return undefined;
+    const title=chooseConversationTitle(input.prompt,input.proposedTitle);
+    const updated=await client.from("study_conversations").update({title}).eq("id",input.conversationId)
+      .eq("student_id",input.userId).eq("title",DEFAULT_CHAT_TITLE).select("id,title").abortSignal(signal).maybeSingle();
+    return updated.error?undefined:confirmedThread(updated.data,title,input.conversationId,[])??undefined;
+  }catch{return undefined;}
 }
 
 export const maxDuration = 60; // allow the AI provider chain time to fail over
@@ -53,7 +76,7 @@ export async function POST(request: Request) {
   const supabase = token && createStudyClient(token);
   if (!supabase) return reply({ error: "The study assistant is unavailable. Your draft is still here." }, 503);
 
-  const thread = await supabase.from("study_conversations").select("id")
+  const thread = await supabase.from("study_conversations").select("id,title")
     .eq("id", conversationId).eq("student_id", caller.userId).maybeSingle();
   if (thread.error) return reply({ error: "Could not load the conversation. Your draft is still here." }, 503);
   if (!thread.data) return reply({ error: "Conversation not found." }, 404);
@@ -71,7 +94,8 @@ export async function POST(request: Request) {
     const passages = await findPassages(supabase, prompt, offeringId);
     if (!passages) return reply({ error: "Could not search course PDFs. Your draft is still here." }, 503);
     const answer = formatCoursePdfSearch(passages);
-    return reply({ turn: { id: crypto.randomUUID(), prompt, answer } });
+    const conversation = await nameFirstConversation(supabase,{conversationId,userId:caller.userId,currentTitle:thread.data.title,prompt});
+    return reply({ turn: { id: crypto.randomUUID(), prompt, answer }, conversation });
   }
 
   const { context, forbidden } = await loadStudyContext(supabase);
@@ -154,6 +178,7 @@ export async function POST(request: Request) {
     preferences,
   };
   let answer = memory.answer ?? examDateClarification(prompt, context) ?? directoryAnswer(prompt);
+  let proposedTitle:string|undefined;
   if (!answer) {
     const provider = resolveProviderAccess(request);
     if ("error" in provider) return reply({ error: `${provider.error} Your draft is still here.` }, 503);
@@ -177,7 +202,8 @@ export async function POST(request: Request) {
 
     const searchQuery = studySearchQuery(prompt, history.data);
     const passages = await findPassages(supabase, searchQuery, offeringId).catch(() => null);
-    const generated = await askStudyAI(prompt, provider.credential, history.data.reverse(), context, passages?.matches ?? [], searchQuery);
+    const requestTitle=thread.data.title===DEFAULT_CHAT_TITLE && history.data.length===0;
+    const generated = await askStudyAI(prompt, provider.credential, history.data.reverse(), context, passages?.matches ?? [], searchQuery,requestTitle);
     if (generated && "errorStatus" in generated) return reply({ error: `${providerFailureMessage(generated.errorStatus)} Your draft is still here.` }, 502);
     if (!generated) return reply({ error: "The AI provider did not respond. Your draft is still here. Try again shortly." }, 502);
 
@@ -189,6 +215,7 @@ export async function POST(request: Request) {
     if (error || reserved !== true) return reply({ error: "The study assistant is unavailable. Your draft is still here." }, 503);
 
     answer = generated.answer;
+    proposedTitle=generated.proposedTitle;
     if (generated.inputTokens !== null && generated.outputTokens !== null) {
       await supabase.rpc("record_chat_tokens", {
         p_input: generated.inputTokens, p_output: generated.outputTokens,
@@ -203,5 +230,6 @@ export async function POST(request: Request) {
   if (!turn) return reply({ error: "Could not confirm the saved reply. Your draft is still here." }, 503);
   const fields: Record<string, string> = { preferredColor: "preferred_color", interest: "interest", currentGoal: "current_goal", learningPreference: "learning_preferences" };
   const memoryPatch = update ? { [fields[update.profile_field]]: update.profile_value } : undefined;
-  return reply({ turn, memoryPatch });
+  const conversation=await nameFirstConversation(supabase,{conversationId,userId:caller.userId,currentTitle:thread.data.title,prompt,turnId:turn.id,proposedTitle});
+  return reply({ turn, memoryPatch, conversation });
 }

@@ -37,3 +37,11 @@ export function confirmedTurn(value: unknown, prompt: string, existing: Turn[] =
   if (!row || row.prompt !== prompt || (answer !== undefined && row.answer !== answer) || existing.some(item => matchingConversationId(item.id, row.id))) return null;
   return row;
 }
+
+
+/** The optional title acknowledgement cannot replace another selected chat. */
+export function confirmedAutoTitle(value:unknown, expectedId:string, currentTitle:string):Thread|null {
+  const row=readThread(value);
+  return currentTitle==="New conversation"&&row&&matchingConversationId(row.id,expectedId)&&row.title!=="New conversation"
+    && Array.from(row.title).length<=64 && !/[\p{Cc}\p{Cf}\u00b7]/u.test(row.title)?row:null;
+}

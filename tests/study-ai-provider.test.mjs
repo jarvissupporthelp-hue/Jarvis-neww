@@ -80,3 +80,28 @@ test("provider failure returns a safe, actionable status without inventing an an
     globalThis.fetch = originalFetch;
   }
 });
+
+test("first-question title is requested in the same model reply and never included in the answer", async () => {
+  const originalFetch = globalThis.fetch;
+  const originalModel = process.env.AI_GATEWAY_MODEL;
+  const originalEndpoint = process.env.FREE_LLM_BASE_URL;
+  delete process.env.AI_GATEWAY_MODEL;
+  delete process.env.FREE_LLM_BASE_URL;
+  const calls=[];
+  globalThis.fetch=async (url,options)=>{
+    calls.push(JSON.parse(options.body));
+    return Response.json({choices:[{message:{content:"<jarvis-title>TCP/IP networking</jarvis-title>\nTCP and IP are protocols."}}],usage:{prompt_tokens:70,completion_tokens:15}});
+  };
+  try {
+    const result=await askStudyAI("What is TCP/IP?","test-token",[],{courses:[],professorProfiles:[]},[],"What is TCP/IP?",true);
+    assert.deepEqual(result,{answer:"TCP and IP are protocols.",inputTokens:70,outputTokens:15,proposedTitle:"TCP/IP networking"});
+    assert.equal(calls.length,1);
+    assert.match(calls[0].messages[0].content,/<jarvis-title>/);
+    assert.match(calls[0].messages[0].content,/based solely on the student’s first question|based solely on the student's first question/);
+    assert.equal(calls[0].max_tokens,582);
+  }finally{
+    globalThis.fetch=originalFetch;
+    if(originalModel===undefined)delete process.env.AI_GATEWAY_MODEL;else process.env.AI_GATEWAY_MODEL=originalModel;
+    if(originalEndpoint===undefined)delete process.env.FREE_LLM_BASE_URL;else process.env.FREE_LLM_BASE_URL=originalEndpoint;
+  }
+});

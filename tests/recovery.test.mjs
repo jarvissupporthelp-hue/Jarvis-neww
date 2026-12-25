@@ -252,3 +252,117 @@ test("chat does not report saved success for a malformed or mismatched stored tu
     if(mode!=="valid") assert.match((await response.json()).error,/confirm the saved reply/);
   }
 });
+
+// A database-shaped local double: emulate the owner-scoped, conditional
+// UPDATE and distinguish earliest-turn reads from the normal history request.
+function autoTitleFixture(title="New conversation",existing=[]){
+  const state={title,turns:[...existing],updates:[],rpcCalls:[],providerCalls:[],race:false,badAck:false,providerFail:false};
+  doubles.chat={
+    from(table){
+      let columns="",values,filters={},inserted,pendingUpdate=false,ascending=false;
+      const query={
+        select(c){columns=c;return query},
+        eq(key,value){filters[key]=value;return query},
+        order(key,options={}){if(key==="created_at")ascending=options.ascending!==false;return query},
+        gte(){return query},lte(){return query},limit(){return query},abortSignal(){return query},
+        returns(){return {data:[]}},
+        insert(row){inserted={id:crypto.randomUUID(),...row};return query},
+        single(){state.turns.push(inserted);return {data:inserted}},
+        update(row){pendingUpdate=true;values=row;return query},
+        maybeSingle(){
+          if(table==="study_conversations"){
+            if(!pendingUpdate)return {data:{id,title:state.title}};
+            state.updates.push({filters:{...filters},values});
+            if(state.race)state.title="Manual title from another tab";
+            if(filters.id!==id||filters.student_id!=="student"||filters.title!==state.title)return {data:null};
+            state.title=values.title;
+            return {data:{id:state.badAck?"abcdef00-1234-4234-8234-123456789012":id,title:state.title}};
+          }
+          if(table==="student_ai_preferences")return {data:null};
+          if(table==="memberships")return {data:null};
+          return {data:null};
+        },
+        then(resolve){
+          if(table==="study_turns"){
+            const sorted=ascending?[...state.turns]:[...state.turns].reverse();
+            return resolve({data:columns==="id"?sorted.slice(0,1).map(({id})=>({id})):sorted.map(({prompt,answer})=>({prompt,answer}))});
+          }
+          return resolve({data:[]});
+        }
+      };
+      return query;
+    },
+    rpc(name,args){
+      state.rpcCalls.push([name,args]);
+      if(name==="get_chat_usage")return {data:{remaining:20}};
+      if(name==="search_course_pdf_pages")return {data:{matches:[],unavailable:0}};
+      return {data:true};
+    },
+  };
+  doubles.ai=(...args)=>{
+    state.providerCalls.push(args);
+    if(state.providerFail)return null;
+    return {answer:"Routing sends packets between networks.",proposedTitle:"Routing fundamentals",inputTokens:null,outputTokens:null};
+  };
+  return state;
+}
+
+test("first successful general reply names the owned chat, with one model call and one normal quota reservation",async()=>{
+ const state=autoTitleFixture();
+ const response=await chat(post({prompt:"Explain routing",conversationId:id}));
+ assert.equal(response.status,200);
+ const data=await response.json();
+ assert.deepEqual(data.conversation,{id,title:"Routing fundamentals"});
+ assert.equal(data.turn.answer,"Routing sends packets between networks.");
+ assert.equal(state.title,"Routing fundamentals");
+ assert.equal(state.providerCalls.length,1);
+ assert.equal(state.providerCalls[0].at(-1),true);
+ assert.equal(state.rpcCalls.filter(c=>c[0]==="reserve_chat_attempt").length,1);
+ assert.deepEqual(state.updates[0].filters,{id,student_id:"student",title:"New conversation"});
+ const next=await chat(post({prompt:"Explain something else",conversationId:id}));
+ assert.equal(next.status,200);
+ assert.equal((await next.json()).conversation,undefined);
+ assert.equal(state.title,"Routing fundamentals");
+ assert.equal(state.updates.length,1);
+ assert.equal(state.providerCalls[1].at(-1),false);
+});
+
+test("old unnamed chats, pre-named chats, and concurrent manually named chats are never overwritten",async()=>{
+ const old={id:"40000000-0000-4000-8000-000000000001",prompt:"Earlier question",answer:"Earlier answer"};
+ const older=autoTitleFixture("New conversation",[old]);
+ assert.equal((await chat(post({prompt:"Explain routing",conversationId:id}))).status,200);
+ assert.equal(older.updates.length,0);
+ assert.equal(older.providerCalls[0].at(-1),false);
+ const manual=autoTitleFixture("My study notes");
+ assert.equal((await chat(post({prompt:"Explain routing",conversationId:id}))).status,200);
+ assert.equal(manual.title,"My study notes");assert.equal(manual.updates.length,0);
+ const racing=autoTitleFixture();racing.race=true;
+ const response=await chat(post({prompt:"Explain routing",conversationId:id}));
+ assert.equal(response.status,200);assert.equal((await response.json()).conversation,undefined);
+ assert.equal(racing.title,"Manual title from another tab");
+ assert.equal(racing.updates[0].filters.title,"New conversation");
+});
+
+test("failed answer leaves the title unchanged; uncertain title acknowledgement cannot discard a good answer",async()=>{
+ const failed=autoTitleFixture();failed.providerFail=true;
+ assert.equal((await chat(post({prompt:"Explain routing",conversationId:id}))).status,502);
+ assert.equal(failed.updates.length,0);assert.equal(failed.title,"New conversation");
+ const uncertain=autoTitleFixture();uncertain.badAck=true;
+ const response=await chat(post({prompt:"Explain routing",conversationId:id}));
+ assert.equal(response.status,200);
+ const data=await response.json();
+ assert.equal(data.conversation,undefined);assert.equal(data.turn.answer,"Routing sends packets between networks.");
+});
+
+test("successful first PDF search uses the local title fallback, no model, no quota and no saved turn",async()=>{
+ const state=autoTitleFixture();
+ const response=await chat(post({prompt:"Explain routing tables",conversationId:id,mode:"course-pdfs"}));
+ assert.equal(response.status,200);
+ assert.deepEqual((await response.json()).conversation,{id,title:"Routing tables"});
+ assert.equal(state.providerCalls.length,0);
+ assert.equal(state.turns.length,0);
+ assert.equal(state.rpcCalls.filter(c=>c[0]==="reserve_chat_attempt").length,0);
+ const again=await chat(post({prompt:"Search TCP/IP",conversationId:id,mode:"course-pdfs"}));
+ assert.equal(again.status,200);assert.equal((await again.json()).conversation,undefined);
+ assert.equal(state.title,"Routing tables");
+});
