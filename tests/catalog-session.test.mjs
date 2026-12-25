@@ -13,6 +13,7 @@ function fixture() {
   const session = createCatalogSession({
     read(token) { const request = deferred(); reads.push({ token, ...request }); return request.promise; },
     write(token, op, payload) { const request = deferred(); writes.push({ token, op, payload, ...request }); return request.promise; },
+    verify(before,after,op) { return op==="request" ? after.state==="pending" : true; },
     publish(state) { states.push(state); },
   });
   return { session, reads, writes, state: () => states.at(-1) };
@@ -99,7 +100,7 @@ test("successful writes followed by failed refresh clear stale permissions and r
   writes[0].resolve(null);
   await tick(0);
   reads[1].reject(Error("offline"));
-  assert.equal(await action, true);
+  assert.equal(await action, false);
   assert.deepEqual(state(), { busy: false, message: "savedRefresh" });
   assert.equal(await session.act("remove", { id: "another" }), false);
   session.retry();
@@ -122,4 +123,13 @@ test("conflicting decisions refresh the list and report the latest status", asyn
   reads[1].resolve({ manager: true, requests: [] });
   assert.equal(await action, false);
   assert.equal(state().message, "conflict");
+});
+
+test("a null acknowledgement or stale successful refresh never resets the request as saved", async () => {
+  const {session,reads,writes,state}=fixture();
+  session.session("student-token"); await tick(5); reads[0].resolve({state:"none"}); await tick(0);
+  const first=session.act("request",{reason:"Course books"});writes[0].resolve("unverified");await tick(0);reads[1].resolve({state:"none"});
+  assert.equal(await first,false);assert.equal(state().message,"unverified");
+  const second=session.act("request",{reason:"Course books"});writes[1].resolve(null);await tick(0);reads[2].resolve({state:"none"});
+  assert.equal(await second,false);assert.equal(state().message,"unverified");
 });
