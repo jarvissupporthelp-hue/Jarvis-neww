@@ -1,5 +1,6 @@
 import type { ScheduleInput } from "./study-scheduler";
 import type { RebalanceInput } from "./study-rebalance";
+import { completionTimestamp } from "./study-session-view.ts";
 
 type Row = Record<string, unknown>;
 const row = (value: unknown): value is Row => value !== null && typeof value === "object" && !Array.isArray(value);
@@ -36,6 +37,7 @@ export function isScheduleInput(value: unknown): value is ScheduleInput {
     && value.studyDays.every(day => integer(day, 1, 7))
     && Array.isArray(value.topics) && value.topics.length <= 10
     && value.topics.every(topic => row(topic) && integer(topic.position, 1, 10) && text(topic.name) && integer(topic.confidence, 1, 5))
+    && new Set(value.topics.map(topic=>topic.position)).size===value.topics.length
     && list(value.busy, item => row(item) && slot(item.date, item.start, item.end))
     && (value.includeReview === undefined || typeof value.includeReview === "boolean");
 }
@@ -44,6 +46,8 @@ export function isRebalanceInput(value: unknown): value is RebalanceInput {
   return row(value) && Array.isArray(value.saved) && value.saved.length <= 11
     && value.saved.every(item => row(item) && uuid(item.id) && topicPosition(item.topicPosition)
       && text(item.title) && slot(item.date, item.start, item.end) && typeof item.movable === "boolean")
+    && new Set(value.saved.map(item=>item.id.toLowerCase())).size===value.saved.length
+    && new Set(value.saved.map(item=>item.topicPosition)).size===value.saved.length
     && isScheduleInput(value);
 }
 
@@ -53,8 +57,10 @@ export function isConfirmedSessionList(value: unknown): value is ConfirmedSessio
   return Array.isArray(value) && value.length <= 11
     && value.every(item => row(item) && uuid(item.id) && topicPosition(item.topic_position)
       && text(item.title) && slot(item.session_date, item.starts_at, item.ends_at)
-      && (item.completed_at === null || text(item.completed_at))
-      && (item.confidence_after === null || integer(item.confidence_after, 1, 5)));
+      && (item.completed_at === null || completionTimestamp(item.completed_at))
+      && (item.confidence_after === null || (item.topic_position !== null && completionTimestamp(item.completed_at) && integer(item.confidence_after, 1, 5))))
+    && new Set(value.map(item=>item.id.toLowerCase())).size===value.length
+    && new Set(value.map(item=>item.topic_position)).size===value.length;
 }
 
 export function isSavedSessionCount(value: unknown, expected?: number) {
