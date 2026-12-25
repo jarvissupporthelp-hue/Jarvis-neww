@@ -7,11 +7,9 @@
   width: 44px; height: 44px; border: 1px solid transparent;
   border-radius: 12px; background: transparent; color: var(--violet); cursor: pointer;
 }
-.sidebar .trigger { width: 54px; height: 54px; }
 .trigger:hover, .trigger[aria-expanded="true"] { background: var(--highlight); border-color: var(--stroke); }
 .trigger:focus-visible { outline: 2px solid var(--violet); outline-offset: 2px; }
 .ring { display: block; width: 34px; height: 34px; }
-.sidebar .ring { width: 44px; height: 44px; }
 .track { stroke: color-mix(in srgb, var(--chat-secondary) 42%, var(--panel) 58%); }
 .arc { stroke: var(--violet); }
 .glyph { fill: var(--violet); }
@@ -24,7 +22,12 @@
   position: absolute; z-index: 12; inset-block-start: 100%; inset-inline-end: 0;
   width: min(250px, calc(100vw - 36px)); box-shadow: 0 8px 28px color-mix(in srgb, var(--shadow) 35%, transparent);
 }
-.sidebarDetails { margin-top: 5px; padding: 10px; }
+.sidebarDetails {
+  position: fixed; z-index: 1000; width: min(250px, calc(100vw - 36px));
+  max-height: calc(100dvh - 16px); overflow-y: auto; overscroll-behavior: contain;
+  visibility: hidden;
+  box-shadow: 0 8px 28px color-mix(in srgb, var(--shadow) 35%, transparent);
+}
 .headerDetails[hidden], .sidebarDetails[hidden] { display: none; }
 .percentage { font-weight: 750; font-size: 20px; color: var(--text); margin-top: 3px; font-variant-numeric: tabular-nums; }
 .counters { font-weight: 600; color: var(--text); font-variant-numeric: tabular-nums; margin-top: 2px; }
