@@ -6,6 +6,7 @@ import {UiText, useInterfaceCopy, InterfaceLanguage} from "@/app/components/inte
 import { StudentEditorAccess } from "@/modules/campus/catalog-tools";
 import Link from "next/link";
 import type { Locale } from "@/lib/locales";
+import { filterAdminUsers } from "@/lib/admin-user-filter";
 import { Timetable } from "./timetable";
 import { useContext, useEffect, useRef, useState, type FormEvent } from "react";
 import { adminChangeId, adminChangeVisible, readAdminWorkspace, type AdminOption as Option, type AdminUser as User, type AdminWorkspacePayload as Workspace } from "@/lib/workspace-payloads";
@@ -220,12 +221,7 @@ export function AdminWorkspace({ getToken, section = "users", locale = "en" }: {
   const offerings = data.offerings.map((item) => ({ id: item.id, name: item.label }));
   const assignments = data.assignments.filter((item) => item.user_id === user?.id);
   const eligible = offerings.filter((item) => !assignments.some((assignment) => assignment.offering_id === item.id));
-  const filteredUsers = data.users.filter((item) => {
-    const term = userSearch.trim().toLocaleLowerCase();
-    const matchesText = !term || [item.display_name, item.email, item.role, item.status].some((value) => value.toLocaleLowerCase().includes(term));
-    return matchesText && (!groupFilter || item.student_group_id === groupFilter) && (statusFilter === "all" || item.status === statusFilter)
-      && (roleFilter === "all" || item.role === roleFilter);
-  });
+  const filteredUsers = filterAdminUsers(data.users, { query:userSearch, role:roleFilter, status:statusFilter, group:groupFilter });
   const clearFilters = () => { setUserSearch(""); setRoleFilter("all"); setStatusFilter("all"); setGroupFilter(""); setLimit(50); setSelected(""); };
   const clearSelection = () => { setSelected(""); setMessage(""); requestAnimationFrame(() => { directorySearch.current?.focus({preventScroll: true}); if (directorySearch.current && (directorySearch.current.getBoundingClientRect().top < 85 || directorySearch.current.getBoundingClientRect().bottom > window.innerHeight)) directorySearch.current.scrollIntoView({block:"center"}); }); };
   const selectPerson = (id: string) => { setSelected(id); setMessage(""); requestAnimationFrame(() => {
@@ -269,21 +265,9 @@ export function AdminWorkspace({ getToken, section = "users", locale = "en" }: {
               <div className="jarvis-directory-toolbar">
               <div className="jarvis-directory-filters">
                 <label><UiText value="Find a person"/>
-                  <input ref={directorySearch} className={field} type="search" placeholder={t("Name or email…")} autoComplete="off"
+                  <input ref={directorySearch} className={field} type="search" placeholder={t("Name or email…")} autoComplete="off" aria-describedby="user-search-hint"
                     value={userSearch} onChange={(event) => { setUserSearch(event.target.value); setSelected(""); setLimit(50); }} />
                 </label>
-                  <label><UiText value="Role"/>
-                    <select className={field} value={roleFilter} onChange={(event) => { setRoleFilter(event.target.value); setSelected(""); setLimit(50); }}>
-                      <option value="all">{t("All roles")}</option><option value="student"><UiText value="Student"/></option>
-                      <option value="lecturer"><UiText value="Lecturer"/></option><option value="admin">{t("Administrator")}</option>
-                    </select>
-                  </label>
-                  <label><UiText value="Status"/>
-                    <select className={field} value={statusFilter} onChange={(event) => { setStatusFilter(event.target.value); setSelected(""); setLimit(50); }}>
-                      <option value="all">{t("All statuses")}</option><option value="active">{t("Active")}</option>
-                      <option value="pending">{t("Pending")}</option><option value="disabled">{t("Disabled")}</option>
-                    </select>
-                  </label>
                 <label><UiText value="Student group"/>
                   <select className={field} value={groupFilter} onChange={event => { setGroupFilter(event.target.value); setSelected(""); setLimit(50); }}>
                     <option value="">{t("All groups")}</option>
@@ -291,8 +275,28 @@ export function AdminWorkspace({ getToken, section = "users", locale = "en" }: {
                   </select>
                 </label>
               </div>
+              <div className="jarvis-directory-quick-filters">
+                <div className="jarvis-directory-filter-group" role="group" aria-label={t("Role")}>
+                  <span><UiText value="Role"/></span>
+                  <div className="jarvis-directory-filter-options">
+                    {([["all","All roles"],["student","Student"],["lecturer","Lecturer"],["admin","Administrator"]] as const).map(([value,label]) =>
+                      <button key={value} type="button" data-filter-role={value} aria-pressed={roleFilter===value}
+                        onClick={()=>{setRoleFilter(value);setSelected("");setLimit(50)}}><UiText value={label}/></button>
+                    )}
+                  </div>
+                </div>
+                <div className="jarvis-directory-filter-group" role="group" aria-label={t("Status")}>
+                  <span><UiText value="Status"/></span>
+                  <div className="jarvis-directory-filter-options">
+                    {([["all","All statuses"],["active","Active"],["disabled","Disabled"],["pending","Pending"]] as const).map(([value,label]) =>
+                      <button key={value} type="button" data-filter-status={value} aria-pressed={statusFilter===value}
+                        onClick={()=>{setStatusFilter(value);setSelected("");setLimit(50)}}><UiText value={label}/></button>
+                    )}
+                  </div>
+                </div>
+              </div>
               <div className="jarvis-directory-toolbar-footer">
-                <p className="jarvis-directory-count" role="status">{filteredUsers.length} / {data.users.length} <UiText value="accounts shown"/></p>
+                <p id="user-search-hint" className="jarvis-directory-count" role="status">{filteredUsers.length} / {data.users.length} <UiText value="accounts shown"/></p>
                 {!user && <span className="jarvis-directory-hint"><UiText value="Select an account to manage its access."/></span>}
                 {(userSearch || roleFilter !== "all" || statusFilter !== "all" || groupFilter) && <button type="button" className="jarvis-secondary-button" onClick={clearFilters}><UiText value="Clear filters"/></button>}
               </div>
