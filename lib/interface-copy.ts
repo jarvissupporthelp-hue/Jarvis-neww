@@ -1,4 +1,5 @@
 export const interfaceCopy: Record<string, readonly [string,string,string]> = {
+  "Reply unavailable. Ask JARVIS again.": ["Պատասխանը հասանելի չէ։ Կրկին հարցրեք JARVIS-ին։","Réponse indisponible. Posez à nouveau la question à JARVIS.","Ответ недоступен. Спросите JARVIS ещё раз."],
   "Study conversation": ["Ուսումնական զրույց", "Conversation d’étude", "Учебный чат"],
   "course PDF has not been indexed. You can still open it in Course resources.": ["դասընթացի PDF դեռ չի ինդեքսավորվել։ Կարող եք այն բացել դասընթացի նյութերում։", "PDF de cours n’est pas indexé. Vous pouvez toujours l’ouvrir dans les ressources.", "PDF курса ещё не проиндексирован. Его можно открыть в материалах курса."],
   "Matching passages from course PDFs": ["Դասընթացների PDF-երի համապատասխան հատվածներ","Passages correspondants des PDF de cours","Подходящие фрагменты PDF курсов"],

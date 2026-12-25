@@ -84,13 +84,32 @@ export function chooseConversationTitle(prompt:string, proposed?: unknown) {
 
 export const TITLE_INSTRUCTION = "For this first question only, prepend one line <jarvis-title>Concise topic</jarvis-title>, then your normal answer on the next line. Generate a meaningful 2-7 word title in the question's language, based solely on the student's first question. Avoid greetings, full questions, names, contact details, secrets, URLs, and context not mentioned in the question. Do not repeat the title in the answer.";
 
-/** Remove only the explicit title metadata; never expose it in saved answers. */
-export function separateConversationTitle(raw:string) {
-  const text=raw.trim();
-  const match=/^<jarvis-title>([^<>\r\n]*)<\/jarvis-title>\s*/iu.exec(text);
-  if(match)return { proposedTitle:match[1],answer:text.slice(match[0].length).trim() };
-  // A malformed first-line marker is metadata, not the response. Preserve
-  // the following answer, and use the deterministic title in this case.
-  if(/^<jarvis-title>/iu.test(text))return { answer:text.slice(text.indexOf("\n")<0?text.length:text.indexOf("\n")+1).trim() };
-  return {answer:text};
+/** Title metadata is reserved, never student-visible answer content.
+ * Some providers misspell the tag (e.g. jarviss-title), use Markdown
+ * wrapping or HTML escaping, or put it on the same line as the answer.
+ * Strip the entire metadata block, not merely the opening/closing tags.
+ */
+export function separateConversationTitle(raw:string):{answer:string;proposedTitle?:string} {
+  const name = "jarvis{1,4}[-_:\\s]+title";
+  // Decode only our reserved tag, not arbitrary HTML in a study answer.
+  let text=raw.trim().replace(new RegExp("&lt;(\\s*\\/?\\s*"+name+"\\s*)&gt;","giu"),"<$1>");
+  const opening = "<\\s*"+name+"\\s*>";
+  const closing = "<\\s*/\\s*"+name+"\\s*>";
+  const complete = new RegExp("(\\*\\*|`{1,3})?"+opening+"([^<>]*)"+closing+"(?:\\1)?","giu");
+  let proposedTitle:string|undefined;
+  text=text.replace(complete,(_,_wrapper:string|undefined,title:string)=>{
+    if(proposedTitle===undefined&&title.trim())proposedTitle=title.trim();
+    return "";
+  }).trim();
+  // If the provider omitted the closing tag on the very first line, that
+  // line is metadata. Keep the answer beneath it; do not guess where a
+  // malformed same-line title ends.
+  const malformedStart = new RegExp("^(?:\\*\\*|`{1,3})?"+opening,"iu");
+  if(malformedStart.test(text)){
+    const lineBreak=text.indexOf("\n");
+    text=lineBreak<0?"":text.slice(lineBreak+1).trim();
+  }
+  // Unpaired reserved tags elsewhere must never appear in a visible answer.
+  text=text.replace(new RegExp(opening+"|"+closing,"giu"),"").trim();
+  return proposedTitle===undefined?{answer:text}:{answer:text,proposedTitle};
 }

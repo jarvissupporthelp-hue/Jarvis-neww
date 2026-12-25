@@ -1,3 +1,4 @@
+import { separateConversationTitle } from "./chat-title.ts";
 export type Thread = { id: string; title: string };
 export type Turn = { id: string; prompt: string; answer: string };
 const object = (value: unknown): value is Record<string, unknown> => !!value && typeof value === "object" && !Array.isArray(value);
@@ -30,7 +31,12 @@ export function readTurnHistory(value: unknown, conversationId: string): Turn[] 
   if (!Array.isArray(value) || value.length > 100 || !value.every(item => object(item) && matchingConversationId(item.conversation_id, conversationId))) return null;
   const rows = value.map(readTurn);
   if (!rows.every((item): item is Turn => item !== null) || new Set(rows.map(item => item.id.toLowerCase())).size !== rows.length) return null;
-  return rows;
+  return rows.map(cleanDisplayTurn);
+}
+
+export function cleanDisplayTurn(turn:Turn):Turn {
+  const answer=separateConversationTitle(turn.answer).answer;
+  return {...turn,answer:answer||"Reply unavailable. Ask JARVIS again."};
 }
 export function confirmedTurn(value: unknown, prompt: string, existing: Turn[] = [], answer?: string): Turn | null {
   const row = readTurn(value);
