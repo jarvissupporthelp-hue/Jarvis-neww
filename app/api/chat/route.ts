@@ -3,7 +3,7 @@ import { directoryAnswer } from "@/lib/directory-answer";
 import { studySearchQuery } from "@/lib/study-follow-up";
 import { studentIdentity, colorMemory, profileUpdate } from "@/lib/student-profile";
 import { authorize } from "@/lib/authorization";
-import { askStudyAI, providerFailureMessage, resolveProviderAccess } from "@/lib/study-ai";
+import { askStudyAI, buildStudyAIRequest, conservativeInputTokens, providerFailureMessage, resolveProviderAccess } from "@/lib/study-ai";
 import { createStudyClient, examDateClarification, loadStudyContext } from "@/lib/study-context";
 import { courseSearchTerms, formatCoursePdfSearch, type CoursePdfSearchResult } from "@/lib/course-pdf-search";
 import { getCourseProfessorGuides } from "@/lib/professor-guides";
@@ -13,6 +13,8 @@ import { offeringIdPattern } from "@/modules/academics/portal-types";
 import { confirmedThread, confirmedTurn, matchingConversationId, type Thread } from "@/lib/chat-conversation-payloads";
 import { chooseConversationTitle, DEFAULT_CHAT_TITLE } from "@/lib/chat-title";
 import { MAX_STUDY_PROMPT } from "@/lib/study-chat-limits";
+import { readChatUsage } from "@/lib/chat-preference-payloads";
+import { createTokenQuotaClient, settleTokenQuota } from "@/lib/chat-token-quota";
 
 function reply(body: object, status = 200) {
   return Response.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
@@ -183,44 +185,67 @@ export async function POST(request: Request) {
     const provider = resolveProviderAccess(request);
     if ("error" in provider) return reply({ error: `${provider.error} Your draft is still here.` }, 503);
 
-    // Check exhausted quota before retrieval and the paid model call. Read the
-    // quota alongside history so normal requests do not add a serial round trip.
-    // The atomic reservation below remains authoritative for concurrent requests.
+    // Unpaid PDF and deterministic answers bypass the model quota. For model
+    // requests, check both windows before retrieval, then atomically reserve
+    // the conservative request size before contacting any provider.
+    const quota = createTokenQuotaClient();
+    if (!quota) return reply({ error: "The study assistant is unavailable. Your draft is still here." }, 503);
     const [usage, history] = await Promise.all([
-      supabase.rpc("get_chat_usage"),
+      supabase.rpc("get_chat_token_usage"),
       supabase.from("study_turns").select("prompt,answer")
         .eq("conversation_id", conversationId).order("created_at", { ascending: false })
         .order("id", { ascending: false }).limit(8),
     ]);
     if (usage.error?.code === "42501") return reply({ error: "Active student access required." }, 403);
-    const remaining = usage.data?.remaining;
-    if (usage.error || typeof remaining !== "number" || !Number.isInteger(remaining) || remaining < 0) {
-      return reply({ error: "The study assistant is unavailable. Your draft is still here." }, 503);
-    }
-    if (remaining === 0) return reply({ error: "You reached your daily AI message limit. Try again after midnight UTC." }, 429);
+    const snapshot = readChatUsage(usage.data);
+    if (usage.error || !snapshot) return reply({ error: "The study assistant is unavailable. Your draft is still here." }, 503);
+    const limitError = (period: "daily" | "weekly") => reply({ error: period === "daily"
+      ? "This request exceeds your remaining daily token allowance. Try a shorter conversation or wait for the reset."
+      : "This request exceeds your remaining weekly token allowance. Try a shorter conversation or wait for the reset." }, 429);
+    if (!snapshot.weekly.remaining) return limitError("weekly");
+    if (!snapshot.remaining) return limitError("daily");
     if (history.error) return reply({ error: "Could not load chat history. Your draft is still here." }, 503);
 
     const searchQuery = studySearchQuery(prompt, history.data);
     const passages = await findPassages(supabase, searchQuery, offeringId).catch(() => null);
-    const requestTitle=thread.data.title===DEFAULT_CHAT_TITLE && history.data.length===0;
-    const generated = await askStudyAI(prompt, provider.credential, history.data.reverse(), context, passages?.matches ?? [], searchQuery,requestTitle);
-    if (generated && "errorStatus" in generated) return reply({ error: `${providerFailureMessage(generated.errorStatus)} Your draft is still here.` }, 502);
-    if (!generated) return reply({ error: "The AI provider did not respond. Your draft is still here. Try again shortly." }, 502);
-
-    // Only consume a student's daily message after the model produced a usable reply.
-    // A provider outage must not reduce the student’s allowance.
-    const { data: reserved, error } = await supabase.rpc("reserve_chat_attempt");
-    if (error?.code === "42501") return reply({ error: "Active student access required." }, 403);
-    if (!error && reserved === false) return reply({ error: "You reached your daily AI message limit. Try again after midnight UTC." }, 429);
-    if (error || reserved !== true) return reply({ error: "The study assistant is unavailable. Your draft is still here." }, 503);
-
-    answer = generated.answer;
-    proposedTitle=generated.proposedTitle;
-    if (generated.inputTokens !== null && generated.outputTokens !== null) {
-      await supabase.rpc("record_chat_tokens", {
-        p_input: generated.inputTokens, p_output: generated.outputTokens,
-      });
+    const requestTitle = thread.data.title === DEFAULT_CHAT_TITLE && history.data.length === 0;
+    const prior = history.data.reverse();
+    const prepared = buildStudyAIRequest(prompt, prior, context, passages?.matches ?? [], searchQuery, requestTitle);
+    const reservation = conservativeInputTokens(prepared.messages) + prepared.maxTokens;
+    if (reservation > snapshot.limit) return limitError("daily");
+    const requestId = crypto.randomUUID();
+    const { data: reserved, error: reserveError } = await quota.rpc("reserve_chat_tokens", {
+      p_student: caller.userId, p_request: requestId, p_tokens: reservation,
+    });
+    if (reserveError?.code === "42501") return reply({ error: "Active student access required." }, 403);
+    if (!reserveError && (reserved === "daily" || reserved === "weekly")) return limitError(reserved);
+    if (reserveError || reserved !== "reserved") {
+      // On an uncertain reservation no provider call was made. Safely release
+      // only this server-generated ID if the write actually reached the DB.
+      await settleTokenQuota(quota, caller.userId, requestId, null);
+      return reply({ error: "The study assistant is unavailable. Your draft is still here." }, 503);
     }
+
+    let generated: Awaited<ReturnType<typeof askStudyAI>>;
+    try {
+      generated = await askStudyAI(prompt, provider.credential, prior, context, passages?.matches ?? [], searchQuery, requestTitle, prepared);
+    } catch {
+      await settleTokenQuota(quota, caller.userId, requestId, null);
+      return reply({ error: "The AI provider did not respond. Your draft is still here. Try again shortly." }, 502);
+    }
+    if (!generated || "errorStatus" in generated) {
+      await settleTokenQuota(quota, caller.userId, requestId, null);
+      if (generated) return reply({ error: `${providerFailureMessage(generated.errorStatus)} Your draft is still here.` }, 502);
+      return reply({ error: "The AI provider did not respond. Your draft is still here. Try again shortly." }, 502);
+    }
+
+    // Record successful input/output usage, not a fixed number of messages.
+    // If a provider omitted counts, a conservative estimate is marked as such.
+    if (!await settleTokenQuota(quota, caller.userId, requestId, generated)) {
+      return reply({ error: "Could not confirm AI usage. Your draft is still here." }, 503);
+    }
+    answer = generated.answer;
+    proposedTitle = generated.proposedTitle;
   }
 
   const saved = await supabase.from("study_turns")

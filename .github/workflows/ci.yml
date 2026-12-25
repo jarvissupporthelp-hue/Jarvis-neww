@@ -40,3 +40,27 @@ jobs:
           done
           curl --silent --fail http://127.0.0.1:3000/ > /dev/null || { cat /tmp/jarvis-integration-server.log; exit 1; }
           npm run test:e2e
+
+  database:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: local-ci-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run isolated database migration and access tests
+        env:
+          PGHOST: 127.0.0.1
+          PGPORT: 5432
+          PGUSER: postgres
+          PGPASSWORD: local-ci-only
+        run: bash scripts/test-database.sh

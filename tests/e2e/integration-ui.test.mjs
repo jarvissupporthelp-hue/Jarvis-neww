@@ -157,3 +157,16 @@ test("old semester administration bookmarks redirect to course offerings", async
     assert.equal(response.headers.get("location"), "/account/admin/offering?lang=" + lang);
   }
 });
+
+test("AI chat introduces JARVIS as a virtual assistant in all four languages", async () => {
+  for (const [lang, description] of [
+    ["en", "JARVIS is your virtual assistant for learning, planning and exam preparation."],
+    ["hy", "JARVIS-ը ձեր վիրտուալ օգնականն է՝ սովորելու, պլանավորելու և քննություններին պատրաստվելու համար։"],
+    ["fr", "JARVIS est votre assistant virtuel pour apprendre, planifier et préparer vos examens."],
+    ["ru", "JARVIS — ваш виртуальный помощник для учёбы, планирования и подготовки к экзаменам."]
+  ]) {
+    const response = await fetch(origin + "/chat?lang=" + lang);
+    assert.equal(response.status,200);
+    assert.ok((await response.text()).includes(description),lang);
+  }
+});

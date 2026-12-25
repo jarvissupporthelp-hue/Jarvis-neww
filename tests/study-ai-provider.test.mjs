@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { askStudyAI, providerFailureMessage, resolveProviderAccess } from "../lib/study-ai.ts";
+import { askStudyAI, buildStudyAIRequest, conservativeInputTokens, providerFailureMessage, resolveProviderAccess } from "../lib/study-ai.ts";
 
 test("Vercel OIDC works without a personal model API key", () => {
   const keys = ["FREE_LLM_BASE_URL", "FREE_LLM_API_KEY", "FREE_LLM_MODEL", "AI_GATEWAY_API_KEY", "VERCEL", "VERCEL_OIDC_TOKEN"];
@@ -124,4 +124,18 @@ test("the provider typo is stripped before saving a reply, including later repli
   assert.ok(!Object.hasOwn(next,"proposedTitle"));
   assert.equal(sent.messages.find(message=>message.role==="assistant")?.content,"Birds fly.");
  }finally{globalThis.fetch=originalFetch;}
+});
+
+test("when the provider omits usage, JARVIS charges a clearly marked conservative token estimate", async () => {
+  const saved=globalThis.fetch;
+  globalThis.fetch=async()=>Response.json({choices:[{message:{content:"Answer"}}]});
+  try {
+    const context={courses:[],professorProfiles:[]};
+    const request=buildStudyAIRequest("Բարեւ",[],context);
+    const result=await askStudyAI("Բարեւ","test-token",[],context,[],"Բարեւ",false,request);
+    assert.equal(result.inputTokens,conservativeInputTokens(request.messages));
+    assert.equal(result.outputTokens,request.maxTokens);
+    assert.equal(result.estimatedTokens,true);
+    assert.ok(conservativeInputTokens([{role:"user",content:"Բարեւ"}])>5);
+  } finally { globalThis.fetch=saved; }
 });

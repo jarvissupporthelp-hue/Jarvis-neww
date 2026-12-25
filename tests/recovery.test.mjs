@@ -7,12 +7,15 @@ const id = "12345678-1234-4234-8234-123456789012";
 const doubles = globalThis.recoveryTestDoubles = {};
 const modules = {
   "@/lib/authorization": "export const authorize = () => ({ ok: true, userId: 'student', role: 'student' });",
-  "@/lib/study-ai": "export const askStudyAI = (...args) => globalThis.recoveryTestDoubles.ai(...args); export const resolveProviderAccess = () => ({ credential: 'test' }); export const providerFailureMessage = (status) => 'Provider error ' + status;",
+  "@/lib/study-ai": "export const askStudyAI = (...args) => globalThis.recoveryTestDoubles.ai(...args); export const buildStudyAIRequest = (prompt, history, context, passages, searchQuery, title) => ({messages:[{role:'user',content:prompt}],maxTokens:title?582:550}); export const conservativeInputTokens = () => 100; export const resolveProviderAccess = () => ({ credential: 'test' }); export const providerFailureMessage = (status) => 'Provider error ' + status;",
   "@/lib/study-context": "export const createStudyClient = () => globalThis.recoveryTestDoubles.chat; export const examDateClarification = () => null; export const loadStudyContext = () => ({ context: { courses: [] } });",
   "@supabase/supabase-js": "export const createClient = () => globalThis.recoveryTestDoubles.email;",
 };
 const hooks = registerHooks({
   resolve(specifier, context, next) {
+    if (context.parentURL?.includes("/lib/chat-token-quota.ts") && specifier === "@supabase/supabase-js") {
+      return { url: "data:text/javascript," + encodeURIComponent("export const createClient = () => globalThis.recoveryTestDoubles.quota;"), shortCircuit: true };
+    }
     if (context.parentURL?.includes("/app/api/") && modules[specifier]) {
       return { url: "data:text/javascript," + encodeURIComponent(modules[specifier]), shortCircuit: true };
     }
@@ -34,6 +37,12 @@ function post(body) {
     headers: { Authorization: "Bearer test" },
     body: JSON.stringify(body),
   });
+}
+
+function tokenSnapshot(dailyRemaining = 250000, weeklyRemaining = 1000000) {
+  const dailyUsed=250000-dailyRemaining, weeklyUsed=1000000-weeklyRemaining;
+  return {limit:250000,used:dailyUsed,remaining:dailyRemaining,inputTokens:dailyUsed,outputTokens:0,estimatedTokens:0,pendingTokens:0,unclassifiedTokens:0,resetsAt:"2026-12-26T00:00:00Z",
+    weekly:{limit:1000000,used:weeklyUsed,remaining:weeklyRemaining,inputTokens:weeklyUsed,outputTokens:0,estimatedTokens:0,pendingTokens:0,unclassifiedTokens:0,resetsAt:"2026-12-28T00:00:00Z"}};
 }
 
 test("failed email delivery keeps one pending approval and the same invitation can be retried", async () => {
@@ -96,24 +105,28 @@ test("an AI outage saves no partial turn and a retry saves one complete turn", a
   doubles.chat = { from: (table) => table === "memberships" ? { select: () => ({ eq: (column, value) => {
     assert.equal(column, "user_id"); assert.equal(value, "student");
     return { maybeSingle: () => ({ data: { profile: { display_name: "Demo Student" }, group: { code: "LAW-Y2", academic_year: 2, program: { faculty: { name: "Law" } } } } }) };
-  } }) } : table === "student_ai_preferences" ? { select: () => ({ eq: () => ({ maybeSingle: () => ({ data: { preferred_color: turns.findLast(row => row.profile_field === "preferredColor")?.profile_value } }) }) }) } : query, rpc: (name) => { rpcCalls.push(name); return { data: name === "get_chat_usage" ? { remaining: 50 } : true }; } };
+  } }) } : table === "student_ai_preferences" ? { select: () => ({ eq: () => ({ maybeSingle: () => ({ data: { preferred_color: turns.findLast(row => row.profile_field === "preferredColor")?.profile_value } }) }) }) } : query, rpc: (name) => { rpcCalls.push(name); return { data: name === "get_chat_token_usage" ? tokenSnapshot() : {matches:[],unavailable:0} }; } };
+  const settlements=[];
+  doubles.quota = {rpc:(name,args)=>{rpcCalls.push(name);if(name==="settle_chat_tokens") settlements.push(args);return {data:name==="reserve_chat_tokens"?"reserved":true};}};
   doubles.ai = () => null;
   const body = { prompt: "Explain routing", conversationId: id, consent: true };
   const failure = await chat(post(body));
   assert.equal(failure.status, 502);
   assert.match((await failure.json()).error, /draft is still here/);
   assert.deepEqual(turns, []);
-  assert.deepEqual(rpcCalls, ["get_chat_usage", "search_course_pdf_pages"]);
+  assert.deepEqual(rpcCalls, ["get_chat_token_usage", "search_course_pdf_pages", "reserve_chat_tokens", "settle_chat_tokens"]);
+  assert.equal(settlements[0].p_release,true);
   doubles.ai = (_prompt, _credential, _history, context) => {
     assert.equal(context.studentProfile.displayName, "Demo Student");
     assert.equal(context.studentProfile.academicYear, 2);
     assert.equal(context.studentProfile.faculty, "Law");
     assert.equal(context.studentProfile.group, "LAW-Y2");
-    return { answer: "Routers forward packets.", inputTokens: null, outputTokens: null };
+    return { answer: "Routers forward packets.", inputTokens: 120, outputTokens: 30 };
   };
   assert.equal((await chat(post(body))).status, 200);
   assert.deepEqual(turns, [{ conversation_id: id, prompt: body.prompt, answer: "Routers forward packets." }]);
-  assert.deepEqual(rpcCalls, ["get_chat_usage", "search_course_pdf_pages", "get_chat_usage", "search_course_pdf_pages", "reserve_chat_attempt"]);
+  assert.deepEqual(rpcCalls, ["get_chat_token_usage", "search_course_pdf_pages", "reserve_chat_tokens", "settle_chat_tokens", "get_chat_token_usage", "search_course_pdf_pages", "reserve_chat_tokens", "settle_chat_tokens"]);
+  assert.equal(settlements[1].p_release,false);assert.equal(settlements[1].p_input,120);assert.equal(settlements[1].p_output,30);
   const say = async (prompt, conversationId) => (await (await chat(post({ prompt, conversationId }))).json()).turn;
   await say("I like red", id);
   const anotherThread = "abcdef00-1234-4234-8234-123456789012";
@@ -124,8 +137,9 @@ test("exhausted or unavailable AI quota avoids provider calls and saves no incom
   const rpcCalls = [];
   const saved = [];
   let providerCalls = 0;
-  let usage = { data: { remaining: 0 } };
-  let reserve = { data: true };
+  let usage = { data: tokenSnapshot(0,750000) };
+  let reserve = { data: "reserved" };
+  let settlement = { data: true };
   const query = {
     select: () => query, eq: () => query, order: () => query, gte: () => query, lte: () => query,
     maybeSingle: () => ({ data: { id } }), limit: () => ({ data: [], returns: () => ({ data: [] }) }),
@@ -133,14 +147,17 @@ test("exhausted or unavailable AI quota avoids provider calls and saves no incom
   };
   doubles.chat = { from: () => query, rpc: (name) => {
     rpcCalls.push(name);
-    return name === "get_chat_usage" ? usage : name === "reserve_chat_attempt" ? reserve : { data: true };
+    return name === "get_chat_token_usage" ? usage : { data: {matches:[],unavailable:0} };
   }};
-  doubles.ai = () => { providerCalls++; return { answer: "Answer.", inputTokens: null, outputTokens: null }; };
+  doubles.quota = {rpc:(name)=>{rpcCalls.push(name);return name==="reserve_chat_tokens"?reserve:settlement;}};
+  doubles.ai = () => { providerCalls++; return { answer: "Answer.", inputTokens: 100, outputTokens: 20 }; };
   const body = { prompt: "Explain routing", conversationId: id };
   const exhausted = await chat(post(body));
   assert.equal(exhausted.status, 429);
-  assert.match((await exhausted.json()).error, /daily AI message limit/);
-  assert.deepEqual(rpcCalls, ["get_chat_usage"]);
+  assert.match((await exhausted.json()).error, /daily token allowance/);
+  assert.deepEqual(rpcCalls, ["get_chat_token_usage"]);
+  usage={data:tokenSnapshot(250000,0)};
+  const weekly=await chat(post(body));assert.equal(weekly.status,429);assert.match((await weekly.json()).error,/weekly token allowance/);
   assert.equal(providerCalls, 0);
   assert.deepEqual(saved, []);
   for (const [badUsage, status] of [
@@ -155,21 +172,27 @@ test("exhausted or unavailable AI quota avoids provider calls and saves no incom
   assert.equal(providerCalls, 0);
   assert.deepEqual(saved, []);
   // A free directory/memory response is allowed even if the model quota is zero.
-  usage = { data: { remaining: 0 } };
+  usage = { data: tokenSnapshot(0,750000) };
   const free = await chat(post({ prompt: "I like red", conversationId: id }));
   assert.equal(free.status, 200);
   assert.equal(providerCalls, 0);
   saved.length = 0;
   // The final atomic reservation must still reject a concurrent limit crossing.
-  usage = { data: { remaining: 1 } };
-  reserve = { data: false };
+  usage = { data: tokenSnapshot() };
+  reserve = { data: "daily" };
   assert.equal((await chat(post(body))).status, 429);
-  assert.equal(providerCalls, 1);
+  assert.equal(providerCalls, 0);
   assert.deepEqual(saved, []);
+  reserve = { data: "weekly" };
+  assert.equal((await chat(post(body))).status, 429);
+  assert.equal(providerCalls, 0);
   reserve = { data: undefined };
   assert.equal((await chat(post(body))).status, 503);
-  assert.equal(providerCalls, 2);
+  assert.equal(providerCalls, 0);
   assert.deepEqual(saved, []);
+  reserve = {data:"reserved"}; settlement={error:{code:"503"}};
+  assert.equal((await chat(post(body))).status,503);
+  assert.equal(providerCalls,1);assert.deepEqual(saved,[]);
 });
 
 test("course pages return published assignments only for the requested visible offering", async () => {
@@ -294,15 +317,16 @@ function autoTitleFixture(title="New conversation",existing=[]){
     },
     rpc(name,args){
       state.rpcCalls.push([name,args]);
-      if(name==="get_chat_usage")return {data:{remaining:20}};
+      if(name==="get_chat_token_usage")return {data:tokenSnapshot()};
       if(name==="search_course_pdf_pages")return {data:{matches:[],unavailable:0}};
       return {data:true};
     },
   };
+  doubles.quota={rpc(name,args){state.rpcCalls.push([name,args]);return {data:name==="reserve_chat_tokens"?"reserved":true};}};
   doubles.ai=(...args)=>{
     state.providerCalls.push(args);
     if(state.providerFail)return null;
-    return {answer:"Routing sends packets between networks.",proposedTitle:"Routing fundamentals",inputTokens:null,outputTokens:null};
+    return {answer:"Routing sends packets between networks.",proposedTitle:"Routing fundamentals",inputTokens:120,outputTokens:30};
   };
   return state;
 }
@@ -316,15 +340,17 @@ test("first successful general reply names the owned chat, with one model call a
  assert.equal(data.turn.answer,"Routing sends packets between networks.");
  assert.equal(state.title,"Routing fundamentals");
  assert.equal(state.providerCalls.length,1);
- assert.equal(state.providerCalls[0].at(-1),true);
- assert.equal(state.rpcCalls.filter(c=>c[0]==="reserve_chat_attempt").length,1);
+ assert.equal(state.providerCalls[0].at(-2),true);
+ assert.equal(state.rpcCalls.filter(c=>c[0]==="reserve_chat_tokens").length,1);
+ assert.equal(state.rpcCalls.filter(c=>c[0]==="settle_chat_tokens").length,1);
+ assert.equal(state.rpcCalls.find(c=>c[0]==="reserve_chat_tokens")[1].p_tokens,682);
  assert.deepEqual(state.updates[0].filters,{id,student_id:"student",title:"New conversation"});
  const next=await chat(post({prompt:"Explain something else",conversationId:id}));
  assert.equal(next.status,200);
  assert.equal((await next.json()).conversation,undefined);
  assert.equal(state.title,"Routing fundamentals");
  assert.equal(state.updates.length,1);
- assert.equal(state.providerCalls[1].at(-1),false);
+ assert.equal(state.providerCalls[1].at(-2),false);
 });
 
 test("old unnamed chats, pre-named chats, and concurrent manually named chats are never overwritten",async()=>{
@@ -332,7 +358,7 @@ test("old unnamed chats, pre-named chats, and concurrent manually named chats ar
  const older=autoTitleFixture("New conversation",[old]);
  assert.equal((await chat(post({prompt:"Explain routing",conversationId:id}))).status,200);
  assert.equal(older.updates.length,0);
- assert.equal(older.providerCalls[0].at(-1),false);
+ assert.equal(older.providerCalls[0].at(-2),false);
  const manual=autoTitleFixture("My study notes");
  assert.equal((await chat(post({prompt:"Explain routing",conversationId:id}))).status,200);
  assert.equal(manual.title,"My study notes");assert.equal(manual.updates.length,0);
@@ -361,7 +387,7 @@ test("successful first PDF search uses the local title fallback, no model, no qu
  assert.deepEqual((await response.json()).conversation,{id,title:"Routing tables"});
  assert.equal(state.providerCalls.length,0);
  assert.equal(state.turns.length,0);
- assert.equal(state.rpcCalls.filter(c=>c[0]==="reserve_chat_attempt").length,0);
+ assert.equal(state.rpcCalls.filter(c=>c[0]==="reserve_chat_tokens").length,0);
  const again=await chat(post({prompt:"Search TCP/IP",conversationId:id,mode:"course-pdfs"}));
  assert.equal(again.status,200);assert.equal((await again.json()).conversation,undefined);
  assert.equal(state.title,"Routing tables");

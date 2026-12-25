@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {blankMemory,readMemory,readMemoryPatch,changedMemory,confirmsMemory,readChatUsage} from "../lib/chat-preference-payloads.ts";
+import {blankMemory,readMemory,readMemoryPatch,changedMemory,confirmsMemory,readChatUsage,usagePercentRemaining} from "../lib/chat-preference-payloads.ts";
 
 test("only complete memory snapshots and exact persisted updates are accepted", () => {
   const existing={...blankMemory,current_goal:"exam",interest:"networks"};
@@ -17,9 +17,18 @@ test("only complete memory snapshots and exact persisted updates are accepted", 
   assert.deepEqual(readMemoryPatch({current_goal:"quiz"}),edits);
 });
 
-test("AI quota accepts only consistent non-negative safe counters and valid reset timestamps", () => {
-  const usage={limit:50,used:2,remaining:48,inputTokens:15,outputTokens:22,tokenReportedAttempts:2,resetsAt:"2026-12-26T00:00:00Z"};
+test("token quota requires two consistent windows, includes pending reservations, and does not invent usage", () => {
+  const daily={limit:250000,used:15000,remaining:234000,inputTokens:10000,outputTokens:5000,estimatedTokens:0,pendingTokens:1000,unclassifiedTokens:0,resetsAt:"2026-12-26T00:00:00Z"};
+  const weekly={limit:1000000,used:100000,remaining:899000,inputTokens:70000,outputTokens:30000,estimatedTokens:5000,pendingTokens:1000,unclassifiedTokens:0,resetsAt:"2026-12-28T00:00:00Z"};
+  const usage={...daily,weekly};
   assert.deepEqual(readChatUsage({...usage,other:"ignored"}),usage);
-  assert.deepEqual(readChatUsage({...usage,used:50,remaining:0}),{...usage,used:50,remaining:0});
-  for(const malformed of [null,[],{}, {...usage,limit:0},{...usage,remaining:49},{...usage,used:-1},{...usage,inputTokens:"15"},{...usage,outputTokens:Infinity},{...usage,resetsAt:"invalid"},{...usage,tokenReportedAttempts:51}])assert.equal(readChatUsage(malformed),null);
+  for(const malformed of [null,[],{},daily,{...usage,limit:0},{...usage,remaining:1},{...usage,used:-1},{...usage,inputTokens:"15"},{...usage,outputTokens:Infinity},{...usage,resetsAt:"invalid"},{...usage,estimatedTokens:15001},{...usage,weekly:{...weekly,pendingTokens:0,remaining:900000}},{...usage,weekly:{...weekly,used:0,remaining:999000,inputTokens:0,outputTokens:0,estimatedTokens:0}}])assert.equal(readChatUsage(malformed),null);
+  assert.equal(usagePercentRemaining(daily),93);
+  assert.equal(usagePercentRemaining(weekly),89);
+  assert.equal(usagePercentRemaining({...daily,remaining:1}),1);
+  assert.equal(usagePercentRemaining({...daily,remaining:0}),0);
+  // A provider can report more than the reservation: show actual usage and zero remaining.
+  const over={...daily,used:260000,inputTokens:255000,pendingTokens:0,remaining:0};
+  const overWeek={...weekly,used:280000,inputTokens:255000,outputTokens:25000,pendingTokens:0,remaining:720000};
+  assert.deepEqual(readChatUsage({...over,weekly:overWeek}),{...over,weekly:overWeek});
 });

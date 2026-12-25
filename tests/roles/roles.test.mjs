@@ -375,7 +375,9 @@ test("AI preferences and usage reject malformed success and confirm exactly the 
   assert.deepEqual(Object.values((await blank.json()).memory),Array(5).fill(""));
   const usage = await call("GET", "/api/chat/usage", tokens.student);
   assert.equal(usage.status,200);
-  assert.equal((await usage.json()).remaining,48);
+  const snapshot=await usage.json();
+  assert.equal(snapshot.remaining,249970);
+  assert.deepEqual(snapshot.weekly,{limit:1000000,used:330,remaining:999670,inputTokens:110,outputTokens:220,estimatedTokens:0,pendingTokens:0,unclassifiedTokens:0,resetsAt:"2026-12-28T00:00:00Z"});
 });
 
 test("MFA administrator writes do not accept an acknowledgement for another record", async () => {
