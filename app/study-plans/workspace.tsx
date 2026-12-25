@@ -9,18 +9,13 @@ import { SchedulePreview } from "./schedule-preview";
 import { useEffect, useState, type FormEvent } from "react";
 import { getAccessToken, getClient } from "@/lib/browser-supabase";
 
-type Topic = { name: string; confidence: number };
-type Course = { id: string; name: string; code: string; semester: string };
-type Draft = {
-  id: string; offeringId: string; course: string; examDate: string; target: string;
-  minutes: number; start: string; end: string; studyDays: number[]; topics: Topic[];
-};
-type SavedPlan = {
-  id: string; offering_id: string; course_name: string; exam_date: string; target_outcome: string;
-  session_minutes: number; study_start: string; study_end: string; study_days: number[];
-  study_plan_topics: (Topic & { position: number })[];
-  study_sessions: { id: string; completed_at: string | null }[];
-};
+import { confirmsStudyPlanDraft, isSavedPlanList, isStudyPlanCourseList, savedDraftState,
+  type Topic, type Course, type StudyPlanDraft as Draft, type SavedPlan } from "@/lib/study-plan-payloads";
+
+class StudyPlanAccessError extends Error {}
+const accessDenied = (status: number, code?: string) => status === 401 || status === 403 || code === "42501";
+const bounded = (signal?: AbortSignal) => signal
+  ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000);
 
 const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const field = "w-full rounded border border-[#789181] bg-white p-2";
@@ -50,9 +45,10 @@ async function readPlans(signal?: AbortSignal) {
   const query = getClient().from("study_plans").select(
     "id,offering_id,course_name,exam_date,target_outcome,session_minutes,study_start,study_end,study_days,study_plan_topics(position,name,confidence),study_sessions(id,completed_at)",
   ).order("created_at", { ascending: false });
-  const result = await (signal ? query.abortSignal(signal) : query);
-  if (result.error) throw result.error;
-  return result.data as SavedPlan[];
+  const result = await query.abortSignal(bounded(signal));
+  if (accessDenied(result.status, result.error?.code)) throw new StudyPlanAccessError();
+  if (result.error || !isSavedPlanList(result.data)) throw new Error("Invalid saved plans");
+  return result.data;
 }
 
 export function StudyPlanWorkspace() {
@@ -65,6 +61,9 @@ export function StudyPlanWorkspace() {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [showForm, setShowForm] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [uncertainDraft, setUncertainDraft] = useState(false);
+  const [retryBlocked, setRetryBlocked] = useState(false);
+  const [summaryStale, setSummaryStale] = useState(false);
   const [needsSignIn, setNeedsSignIn] = useState(false);
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
@@ -79,7 +78,7 @@ export function StudyPlanWorkspace() {
         const token = await getAccessToken();
         if (!token) { if (!controller.signal.aborted) setNeedsSignIn(true); return; }
         const response = await fetch("/api/dashboard", {
-          headers: { Authorization: `Bearer ${token}` }, signal: controller.signal,
+          headers: { Authorization: `Bearer ${token}` }, signal: bounded(controller.signal),
         });
         if (response.status === 401 || response.status === 403) {
           if (!controller.signal.aborted) setNeedsSignIn(true);
@@ -87,6 +86,7 @@ export function StudyPlanWorkspace() {
         }
         if (!response.ok) throw new Error();
         const [dashboard, saved] = await Promise.all([response.json(), readPlans(controller.signal)]);
+        if (!isStudyPlanCourseList(dashboard?.courses)) throw new Error("Invalid courses");
         if (controller.signal.aborted) return;
         try {
           const handoff = sessionStorage.getItem(studyPlanHandoffKey);
@@ -110,8 +110,11 @@ export function StudyPlanWorkspace() {
         }
         setCourses(dashboard.courses);
         setPlans(saved);
-      } catch {
-        if (!controller.signal.aborted) setError("Could not load your study plans.");
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          if (error instanceof StudyPlanAccessError) setNeedsSignIn(true);
+          else setError("Could not load your study plans.");
+        }
       }
     })();
     return () => controller.abort();
@@ -127,16 +130,65 @@ export function StudyPlanWorkspace() {
     }
   }, [courses]);
 
+  function clearAccess() {
+    setCourses(null);
+    setPlans([]);
+    setDraft(null);
+    setTopics([{ name: "", confidence: 3 }]);
+    setPrefill(null);
+    setQuizFeedback(null);
+    setRevisionSource(null);
+    setNeedsSignIn(true);
+  }
+
+  function finishDraft() {
+    setDraft(null);
+    setUncertainDraft(false);
+    setRetryBlocked(false);
+    setPrefill(null);
+    setQuizFeedback(null);
+    setRevisionSource(null);
+    setTopics([{ name: "", confidence: 3 }]);
+    setRevision(value => value + 1);
+    setShowForm(true);
+    setError("");
+    setMessage("Study plan draft saved.");
+  }
+
   async function refreshPlans() {
+    setError("");
     try {
-      setPlans(await readPlans());
-    } catch {
-      setError("Your change was saved. Reload to refresh the plan summary.");
+      const saved = await readPlans();
+      setPlans(saved);
+      setSummaryStale(false);
+      if (draft && uncertainDraft) {
+        const state = savedDraftState(saved, draft);
+        if (state === "match") finishDraft();
+        else {
+          setRetryBlocked(state === "different");
+          setError(state === "different"
+            ? "The saved plan differs from your draft. Refresh to verify it."
+            : "Draft not found yet. You can retry saving the same draft.");
+        }
+      }
+    } catch (error) {
+      if (error instanceof StudyPlanAccessError) clearAccess();
+      else {
+        setSummaryStale(true);
+        setError("Could not load your saved plans. Please retry.");
+      }
     }
   }
 
+  async function refreshDraft() {
+    if (busy) return;
+    setBusy(true);
+    try { await refreshPlans(); }
+    finally { setBusy(false); }
+  }
+
   function reviseFromQuiz(plan: SavedPlan) {
-    if (!quizFeedback || busy) return;
+    if (!quizFeedback || busy || uncertainDraft) return;
     const practice = quizFeedback.topics.map((name) => ({ name, confidence: 2 }));
     const practiceNames = new Set(practice.map((topic) => topic.name.trim().toLowerCase()));
     const otherTopics = [...plan.study_plan_topics].sort((a, b) => a.position - b.position)
@@ -154,6 +206,7 @@ export function StudyPlanWorkspace() {
 
   function preview(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (busy || uncertainDraft || summaryStale) return;
     setError("");
     setMessage("");
     const values = new FormData(event.currentTarget);
@@ -179,25 +232,31 @@ export function StudyPlanWorkspace() {
   }
 
   async function save() {
-    if (!draft || busy) return;
+    if (!draft || busy || retryBlocked || summaryStale) return;
     setBusy(true);
     setError("");
-    let saved = false;
+    setMessage("");
     try {
-      const { error } = await getClient().rpc("save_study_plan_draft", { p_plan: draft });
-      if (error) throw error;
-      saved = true;
-      setDraft(null);
-      setPrefill(null);
-      setQuizFeedback(null);
-      setRevisionSource(null);
-      setTopics([{ name: "", confidence: 3 }]);
-      setRevision((value) => value + 1);
-      setShowForm(true);
-      setMessage("Study plan draft saved.");
-      setPlans(await readPlans());
-    } catch {
-      setError(saved ? "Draft saved. Reload to update the saved list." : "Could not save the draft. Your preview is still here.");
+      const result = await getClient().rpc("save_study_plan_draft", { p_plan: draft }).abortSignal(bounded());
+      if (accessDenied(result.status, result.error?.code)) { clearAccess(); return; }
+      if (!uncertainDraft && result.error && (result.error.code?.startsWith("22") || ["23502", "23514"].includes(result.error.code))) {
+        setError("Could not save the draft. Your preview is still here.");
+        return;
+      }
+      if (result.error || !confirmsStudyPlanDraft(result.data, draft.id)) throw new Error("Unverified draft");
+      const saved = await readPlans();
+      setPlans(saved);
+      setSummaryStale(false);
+      if (savedDraftState(saved, draft) !== "match") throw new Error("Draft not verified in saved list");
+      finishDraft();
+    } catch (error) {
+      if (error instanceof StudyPlanAccessError) clearAccess();
+      else {
+        setUncertainDraft(true);
+        setRetryBlocked(true);
+        setSummaryStale(true);
+        setError("Could not confirm the draft. Refresh saved plans before retrying.");
+      }
     } finally {
       setBusy(false);
     }
@@ -206,11 +265,11 @@ export function StudyPlanWorkspace() {
   if (needsSignIn) return <p><UiText value="Sign in with an active student account."/> <Link className="underline" href="/account"><UiText value="Sign in"/></Link></p>;
   if (!courses) return error ? (
     <div className="space-y-2">
-      <p role="alert">{error}</p>
+      <p role="alert"><UiText value={error}/></p>
       <button type="button" className={button} onClick={() => {
         setError("");
         setLoadAttempt((value) => value + 1);
-      }}>Retry loading study plans</button>
+      }}><UiText value="Retry loading study plans"/></button>
     </div>
   ) : <p role="status"><UiText value={"Loading your study plans…"}/></p>;
 
@@ -261,7 +320,7 @@ export function StudyPlanWorkspace() {
             ))}
             <button type="button" className="underline" disabled={topics.length >= 10} onClick={() => setTopics((items) => [...items, { name: "", confidence: 3 }])}>Add another topic</button>
           </fieldset>
-          <button className={button}><UiText value={"Preview study plan"}/></button>
+          <button className={button} disabled={busy || summaryStale}><UiText value={"Preview study plan"}/></button>
         </form>
       )}
       {!showForm && draft && (
@@ -269,16 +328,18 @@ export function StudyPlanWorkspace() {
           <h2 id="study-plan-preview-heading" tabIndex={-1} className="text-xl font-semibold">Review your study plan</h2>
           <PlanDetails plan={draft} />
           <div className="flex flex-wrap gap-3">
-            <button type="button" className={button} disabled={busy} onClick={() => void save()}><UiText value={busy ? "Saving…" : "Save draft"}/></button>
-            <button type="button" className="underline" disabled={busy} onClick={() => { setShowForm(true); setError(""); requestAnimationFrame(() => document.getElementById("study-plan-form-heading")?.focus()); }}>Edit inputs</button>
+            <button type="button" className={button} disabled={busy || retryBlocked || summaryStale} onClick={() => void save()}><UiText value={busy ? "Saving…" : "Save draft"}/></button>
+            <button type="button" className="underline" disabled={busy || uncertainDraft} onClick={() => { setShowForm(true); setError(""); requestAnimationFrame(() => document.getElementById("study-plan-form-heading")?.focus()); }}>Edit inputs</button>
           </div>
         </section>
       )}
-      {error && <p role="alert">{error}</p>}
-      {message && <p role="status">{message}</p>}
+      {error && <p role="alert"><UiText value={error}/></p>}
+      {message && <p role="status"><UiText value={message}/></p>}
       <section id="saved-plans" className={card}>
         <h2 className="text-xl font-semibold"><UiText value={"Saved study plans"}/></h2>
-        {plans.length === 0 && <p>No study plans saved yet.</p>}
+        {(summaryStale || uncertainDraft) && <button type="button" className={button} disabled={busy}
+          onClick={() => void refreshDraft()}><UiText value={busy ? "Refreshing saved plans…" : "Refresh saved plans"}/></button>}
+        {plans.length === 0 && !summaryStale && <p><UiText value="No study plans saved yet."/></p>}
         {plans.map((plan) => (
           <details key={plan.id} className="rounded jarvis-muted-panel p-3">
             <summary className="cursor-pointer break-words py-2 font-semibold">{plan.course_name} - {plan.exam_date}</summary>
@@ -293,7 +354,7 @@ export function StudyPlanWorkspace() {
               </p>
             )}
             {quizFeedback?.offeringId === plan.offering_id && plan.exam_date >= today && (
-              <button type="button" className="mt-2 font-semibold underline" disabled={busy}
+              <button type="button" className="mt-2 font-semibold underline" disabled={busy || uncertainDraft || summaryStale}
                 onClick={() => reviseFromQuiz(plan)}>Revise a copy using quiz feedback</button>
             )}
             <SchedulePreview planId={plan.id} hasSessions={plan.study_sessions.length > 0}

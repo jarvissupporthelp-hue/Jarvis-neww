@@ -1,4 +1,16 @@
 export const interfaceCopy: Record<string, readonly [string,string,string]> = {
+  "Could not load your study plans.": ["Չհաջողվեց բեռնել ուսումնական պլանները։", "Impossible de charger vos plans d’étude.", "Не удалось загрузить учебные планы."],
+  "Retry loading study plans": ["Կրկին բեռնել պլանները", "Réessayer le chargement", "Повторить загрузку планов"],
+  "Study plan draft saved.": ["Ուսումնական պլանի սևագիրը պահպանվեց։", "Brouillon du plan d’étude enregistré.", "Черновик учебного плана сохранён."],
+  "Could not save the draft. Your preview is still here.": ["Չհաջողվեց պահպանել սևագիրը։ Այն դեռ հասանելի է։", "Le brouillon n’a pas été enregistré. Votre aperçu est conservé.", "Не удалось сохранить черновик. Предпросмотр сохранён."],
+  "Could not confirm the draft. Refresh saved plans before retrying.": ["Չհաջողվեց հաստատել պահպանումը։ Թարմացրու պլանները՝ նորից փորձելուց առաջ։", "Enregistrement non confirmé. Actualisez les plans avant de réessayer.", "Сохранение не подтверждено. Обновите планы перед повторной попыткой."],
+  "Could not load your saved plans. Please retry.": ["Չհաջողվեց բեռնել պահպանված պլանները։ Կրկին փորձիր։", "Impossible de charger les plans enregistrés. Réessayez.", "Не удалось загрузить сохранённые планы. Повторите попытку."],
+  "The saved plan differs from your draft. Refresh to verify it.": ["Պահպանված պլանը տարբերվում է սևագրից։ Թարմացրու՝ ստուգելու համար։", "Le plan enregistré diffère du brouillon. Actualisez pour vérifier.", "Сохранённый план отличается от черновика. Обновите для проверки."],
+  "Draft not found yet. You can retry saving the same draft.": ["Սևագիրը դեռ չի գտնվել։ Կարող ես նույն սևագիրը կրկին պահպանել։", "Brouillon introuvable. Vous pouvez réessayer d’enregistrer ce même brouillon.", "Черновик пока не найден. Можно повторить сохранение того же черновика."],
+  "Refreshing saved plans…": ["Պլանները թարմացվում են…", "Actualisation des plans…", "Обновление планов…"],
+  "Refresh saved plans": ["Թարմացնել պահպանված պլանները", "Actualiser les plans enregistrés", "Обновить сохранённые планы"],
+  "No study plans saved yet.": ["Դեռ պահպանված ուսումնական պլաններ չկան։", "Aucun plan d’étude enregistré.", "Нет сохранённых учебных планов."],
+
   "Lesson removed.": ["Դասը հեռացվեց։", "Cours supprimé.", "Занятие удалено."],
   "Lesson saved.": ["Դասը պահպանվեց։", "Cours enregistré.", "Занятие сохранено."],
   "Refresh timetable": ["Թարմացնել դասացուցակը", "Actualiser l’emploi du temps", "Обновить расписание"],
