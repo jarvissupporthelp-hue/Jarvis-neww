@@ -1,4 +1,11 @@
 export const interfaceCopy: Record<string, readonly [string,string,string]> = {
+  "Lesson removed.": ["Դասը հեռացվեց։", "Cours supprimé.", "Занятие удалено."],
+  "Lesson saved.": ["Դասը պահպանվեց։", "Cours enregistré.", "Занятие сохранено."],
+  "Refresh timetable": ["Թարմացնել դասացուցակը", "Actualiser l’emploi du temps", "Обновить расписание"],
+  "Timetable refreshed. Review the lessons before retrying.": ["Դասացուցակը թարմացվեց։ Ստուգիր դասերը՝ նորից փորձելուց առաջ։", "Emploi du temps actualisé. Vérifiez les cours avant de réessayer.", "Расписание обновлено. Проверьте занятия перед повторной попыткой."],
+  "Lesson change acknowledged, but not yet verified. Refresh the timetable.": ["Դասի փոփոխությունն ընդունվել է, բայց դեռ չի ստուգվել։ Թարմացրու դասացուցակը։", "Modification acceptée, mais pas encore vérifiée. Actualisez l’emploi du temps.", "Изменение занятия принято, но ещё не проверено. Обновите расписание."],
+  "Could not confirm the timetable result. Refresh before retrying.": ["Չհաջողվեց հաստատել դասացուցակի արդյունքը։ Թարմացրու՝ նորից փորձելուց առաջ։", "Résultat de l’emploi du temps non confirmé. Actualisez avant de réessayer.", "Результат изменения расписания не подтверждён. Обновите перед повторной попыткой."],
+  "Could not confirm the timetable change. Refresh before retrying.": ["Չհաջողվեց հաստատել դասացուցակի փոփոխությունը։ Թարմացրու՝ նորից փորձելուց առաջ։", "Modification de l’emploi du temps non confirmée. Actualisez avant de réessayer.", "Изменение расписания не подтверждено. Обновите перед повторной попыткой."],
   "Could not load conversations.": ["Չհաջողվեց բեռնել զրույցները։", "Impossible de charger les conversations.", "Не удалось загрузить беседы."],
   "Retry loading messages": ["Կրկին բեռնել հաղորդագրությունները", "Recharger les messages", "Повторить загрузку сообщений"],
   "Retry loading conversations": ["Կրկին բեռնել զրույցները", "Recharger les conversations", "Повторить загрузку бесед"],

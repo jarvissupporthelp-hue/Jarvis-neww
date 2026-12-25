@@ -121,3 +121,45 @@ export function adminChangeVisible(snapshot: AdminWorkspacePayload, action: stri
     default: return false;
   }
 }
+
+export type TimetableLesson = {
+  id: string; lesson_date: string; starts_at: string; ends_at: string; room: string;
+  offering_id: string; lecturer_id: string; course: string; student_group: string; lecturer: string;
+};
+export const validTimetableDate = (value: unknown): value is string => date(value);
+function timeSeconds(value: unknown): number | null {
+  if (typeof value !== "string" || !/^\d{2}:\d{2}(?::\d{2})?$/.test(value)) return null;
+  const [h,m,s=0] = value.split(":").map(Number);
+  return h <= 23 && m <= 59 && s <= 59 ? h*3600+m*60+s : h===24 && m===0 && s===0 ? 86400 : null;
+}
+
+export function readTimetable(value: unknown, week: string): TimetableLesson[] | null {
+  if (!validTimetableDate(week) || !isTimetablePayload(value)) return null;
+  const list = value as TimetableLesson[];
+  const end = new Date(week+"T00:00:00Z");
+  end.setUTCDate(end.getUTCDate()+7);
+  const until = end.toISOString().slice(0,10);
+  if (!uniqueIds(list) || !list.every(item => {
+    const start = timeSeconds(item.starts_at), finish = timeSeconds(item.ends_at);
+    return isId(item.offering_id) && isId(item.lecturer_id) && item.lesson_date >= week && item.lesson_date < until &&
+      typeof item.room === "string" && !!item.room.trim() && start !== null && finish !== null && start < finish;
+  })) return null;
+  return list;
+}
+
+export function timetableChangeId(value: unknown, action: "save" | "remove", fields: Row, before?: TimetableLesson[]): string | null {
+  if (!row(value) || !isId(value.id)) return null;
+  if (action === "save" && (fields.id === "" || fields.id == null)) {
+    return before?.some(item => sameId(item.id,value.id)) ? null : value.id;
+  }
+  return sameId(value.id, fields.id) ? value.id : null;
+}
+
+export function timetableChangeVisible(list: TimetableLesson[], action: "save" | "remove", fields: Row, id: string): boolean {
+  const lesson = list.find(item => sameId(item.id,id));
+  if (action === "remove") return !lesson;
+  return !!lesson && sameId(lesson.offering_id, fields.offeringId) && sameId(lesson.lecturer_id, fields.lecturerId) &&
+    lesson.lesson_date === fields.date && timeSeconds(lesson.starts_at) === timeSeconds(fields.start) &&
+    timeSeconds(lesson.ends_at) === timeSeconds(fields.end) &&
+    typeof fields.room === "string" && lesson.room === fields.room.replace(/^ +| +$/g,"").replace(/\s+/g," ");
+}

@@ -5,15 +5,10 @@ import {UiText} from "@/app/components/interface-language";
 import { assignmentDeadlines, type AssignmentDeadline } from "@/lib/course-assignments";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { PersonalEventEditor, type PersonalEvent } from "./personal-planner";
-import { useEffect, useState, type FormEvent } from "react";
-
-type Lesson = {
-  id: string; lesson_date: string; starts_at: string; ends_at: string; room: string;
-  offering_id: string; lecturer_id: string; course: string; student_group: string; lecturer: string;
-};
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
 import { isPersonalEventList, isStudySessionList, type ConfirmedSession } from "@/lib/personal-planner-payloads";
-import { isDeadlinePayload } from "@/lib/workspace-payloads";
+import { isDeadlinePayload, readTimetable, timetableChangeId, timetableChangeVisible, type TimetableLesson as Lesson } from "@/lib/workspace-payloads";
 
 type AdminOptions = {
   offerings: { id: string; label: string }[];
@@ -36,6 +31,22 @@ function yerevanWeek() {
   return shiftDate(today, -((weekday + 6) % 7));
 }
 
+type PendingLesson = { action: "save" | "remove"; data: Record<string, unknown>; id: string };
+class CalendarAccessLost extends Error {}
+
+async function loadOfficial(token: string | undefined, week: string, signal?: AbortSignal) {
+  if (!token) throw new CalendarAccessLost();
+  const response = await fetch(`/api/timetable?week=${week}`, {
+    headers: { Authorization: `Bearer ${token}` },
+    signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(12000)]) : AbortSignal.timeout(12000),
+  });
+  if (response.status === 401 || response.status === 403) throw new CalendarAccessLost();
+  if (!response.ok) throw new Error();
+  const list = readTimetable(await response.json(), week);
+  if (!list) throw new Error();
+  return list;
+}
+
 export function Timetable({ getToken, admin, personal }: {
   getToken: () => Promise<string | undefined>; admin?: AdminOptions; personal?: SupabaseClient;
 }) {
@@ -56,19 +67,36 @@ export function Timetable({ getToken, admin, personal }: {
   const [loadAttempt, setLoadAttempt] = useState(0);
   const [busy, setBusy] = useState(false);
   const [revision, setRevision] = useState(0);
+  const [editorRevision, setEditorRevision] = useState(0);
+  const [needsRefresh, setNeedsRefresh] = useState(false);
+  const uncertain = useRef(false);
+  const pending = useRef<PendingLesson | null>(null);
+  const editorLocked = busy || loading || needsRefresh || !!loadError;
+
+  const confirmChange = useCallback((change: PendingLesson) => {
+    if (change.action === "remove") { setSelected(""); setOffering(""); }
+    else { setSelected(change.id); setOffering(String(change.data.offeringId)); }
+    setEditorRevision(value => value + 1);
+    setMessage(change.action === "save" ? "Lesson saved." : "Lesson removed.");
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
     void (async () => {
       try {
         const token = await getToken();
-        const response = await fetch(`/api/timetable?week=${week}`, {
-          signal: controller.signal, headers: { Authorization: `Bearer ${token ?? ""}` },
-        });
-        if (!response.ok) throw new Error();
-        const official = await response.json();
+        const official = await loadOfficial(token, week, controller.signal);
         if (controller.signal.aborted) return;
+        const change = pending.current;
         setLessons(official);
+        if (change && timetableChangeVisible(official, change.action, change.data, change.id)) confirmChange(change);
+        else {
+          if (uncertain.current) setMessage("Timetable refreshed. Review the lessons before retrying.");
+          setSelected(current => current && !official.some(item => item.id === current) ? "" : current);
+        }
+        pending.current = null;
+        uncertain.current = false;
+        setNeedsRefresh(false);
         if (personal) {
           const until = shiftDate(week, 7);
           const [eventsResult, sessionsResult, deadlinesResult] = await Promise.all([
@@ -88,16 +116,23 @@ export function Timetable({ getToken, admin, personal }: {
           setDeadlines(validDeadlines ? deadlinesResult.data ?? [] : []);
           if (!validEvents || !validSessions || !validDeadlines) setLoadError("Could not load all calendar entries.");
         }
-      } catch {
-        if (!controller.signal.aborted) setLoadError("Could not load the timetable.");
+      } catch (error) {
+        if (!controller.signal.aborted) {
+          if (error instanceof CalendarAccessLost) {
+            setLessons(null); setEvents([]); setStudySessions([]); setDeadlines([]);
+            setSelected(""); setOffering(""); pending.current = null;
+          }
+          setLoadError("Could not load the timetable.");
+        }
       } finally {
         if (!controller.signal.aborted) setLoading(false);
       }
     })();
     return () => controller.abort();
-  }, [getToken, week, revision, loadAttempt, personal]);
+  }, [getToken, week, revision, loadAttempt, personal, confirmChange]);
 
   function retryCalendar() {
+    if (busy || loading) return;
     setLoading(true);
     setLoadError("");
     setLoadAttempt((attempt) => attempt + 1);
@@ -110,6 +145,7 @@ export function Timetable({ getToken, admin, personal }: {
   }
 
   function changeWeek(date: string) {
+    if (busy || needsRefresh) return;
     setActiveDay("all"); setEventId(""); setEventEditorOpen(false); setSelected(""); setOffering(""); setMessage("");
     // Today can point at the already-selected week. React will not rerun the
     // effect for an unchanged week, so explicitly refresh without erasing it.
@@ -118,22 +154,47 @@ export function Timetable({ getToken, admin, personal }: {
     setLoading(true); setLoadError("");
   }
 
-  async function mutate(action: "save" | "remove", data: object) {
+  async function mutate(action: "save" | "remove", data: Record<string, unknown>) {
+    if (!admin || editorLocked || !lessons) return;
     setBusy(true);
     setMessage("");
+    let acknowledged = false;
     try {
       const token = await getToken();
+      if (!token) throw new CalendarAccessLost();
       const response = await fetch("/api/timetable", {
         method: "POST",
-        headers: { Authorization: `Bearer ${token ?? ""}`, "Content-Type": "application/json" },
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
         body: JSON.stringify({ action, data }),
+        signal: AbortSignal.timeout(12000),
       });
-      if (!response.ok) { setMessage((await response.json()).error); return; }
-      if (action === "remove") { setSelected(""); setOffering(""); }
-      refreshAfterSave();
-      setMessage(action === "save" ? "Lesson saved." : "Lesson removed.");
-    } catch {
-      setMessage("Could not save the change.");
+      if (response.status === 401 || response.status === 403) throw new CalendarAccessLost();
+      const result = await response.json();
+      if (!response.ok) {
+        if (response.status !== 400 && response.status !== 409) {
+          uncertain.current = true; setNeedsRefresh(true);
+        }
+        setMessage(typeof result?.error === "string" ? result.error : "Could not confirm the timetable change. Refresh before retrying.");
+        return;
+      }
+      const id = timetableChangeId(result, action, data, lessons);
+      if (!id) throw new Error();
+      acknowledged = true;
+      const change = { action, data, id };
+      pending.current = change;
+      const list = await loadOfficial(token, week);
+      if (!timetableChangeVisible(list, action, data, id)) throw new Error();
+      setLessons(list);
+      pending.current = null;
+      confirmChange(change);
+    } catch (error) {
+      if (error instanceof CalendarAccessLost) {
+        setLessons(null); setSelected(""); setOffering(""); pending.current = null;
+        setLoadError("Could not load the timetable.");
+      }
+      uncertain.current = true;
+      setNeedsRefresh(true);
+      setMessage(acknowledged ? "Lesson change acknowledged, but not yet verified. Refresh the timetable." : "Could not confirm the timetable change. Refresh before retrying.");
     } finally {
       setBusy(false);
     }
@@ -173,13 +234,13 @@ export function Timetable({ getToken, admin, personal }: {
 
       <div className="ui-calendar-toolbar">
         <div className="ui-calendar-week-controls">
-          <button type="button" className="ui-week-arrow" aria-label="Previous week" disabled={busy} onClick={() => changeWeek(shiftDate(week, -7))}>←</button>
+          <button type="button" className="ui-week-arrow" aria-label="Previous week" disabled={busy || needsRefresh} onClick={() => changeWeek(shiftDate(week, -7))}>←</button>
           <div><strong>{new Intl.DateTimeFormat("en-GB",{month:"long",year:"numeric",timeZone:"UTC"}).format(new Date(week+"T00:00:00Z"))}</strong>
             <span>{week} – {shiftDate(week,6)}</span></div>
-          <button type="button" className="ui-week-arrow" aria-label="Next week" disabled={busy} onClick={() => changeWeek(shiftDate(week, 7))}>→</button>
+          <button type="button" className="ui-week-arrow" aria-label="Next week" disabled={busy || needsRefresh} onClick={() => changeWeek(shiftDate(week, 7))}>→</button>
         </div>
         <div className="ui-calendar-toolbar-actions">
-          <button type="button" className="ui-action-secondary" disabled={busy} onClick={() => changeWeek(yerevanWeek())}><UiText value={"Today"}/></button>
+          <button type="button" className="ui-action-secondary" disabled={busy || needsRefresh} onClick={() => changeWeek(yerevanWeek())}><UiText value={"Today"}/></button>
           <label className="ui-calendar-filter">Show <select value={typeFilter} onChange={(event) => setTypeFilter(event.target.value as typeof typeFilter)}>
             <option value="all"><UiText value={"All events"}/></option><option value="official"><UiText value={"Classes"}/></option>
             {personal && <option value="assignment"><UiText value="Deadlines"/></option>}
@@ -240,7 +301,7 @@ export function Timetable({ getToken, admin, personal }: {
                       </p>
                       {entry.source === "official" && <p>{entry.item.student_group} - {entry.item.lecturer}</p>}
                       {entry.source === "study" && entry.item.completed_at && <span className="ui-agenda-completed"><UiText value="Completed"/></span>}
-                      {admin && entry.source === "official" && <button type="button" className="ui-text-action" disabled={busy}
+                      {admin && entry.source === "official" && <button type="button" className="ui-text-action" disabled={editorLocked}
                         onClick={() => {setSelected(entry.item.id);setOffering(entry.item.offering_id);setMessage("");}}>Edit lesson</button>}
                       {personal && entry.source === "personal" && <button type="button" className="ui-text-action"
                         onClick={() => {setEventId(entry.item.id);setEventEditorOpen(true);}}>Edit event</button>}
@@ -263,8 +324,8 @@ export function Timetable({ getToken, admin, personal }: {
           onSaved={() => {setEventId("");setEventEditorOpen(false);refreshAfterSave();setMessage("Personal calendar updated.");}} />
       </div>}
       {admin && (
-        <form id="jarvis-lesson-editor" key={selected + week + revision} onSubmit={save} className="ui-calendar-editor jarvis-calendar-form space-y-3">
-          <fieldset disabled={busy} className="space-y-3">
+        <form id="jarvis-lesson-editor" key={selected + week + editorRevision} onSubmit={save} className="ui-calendar-editor jarvis-calendar-form space-y-3">
+          <fieldset disabled={editorLocked} className="space-y-3">
             <h3 className="font-semibold"><UiText value={lesson ? "Edit selected lesson" : "Add lesson"}/></h3>
             <input type="hidden" name="id" value={selected} />
             <label className="block">Course offering
@@ -296,7 +357,8 @@ export function Timetable({ getToken, admin, personal }: {
           </fieldset>
         </form>
       )}
-      {message && <p role="status" className="ui-feedback">{message}</p>}
+      {message && <p role="status" className="ui-feedback"><UiText value={message}/></p>}
+      {needsRefresh && <button type="button" className="ui-action-secondary" disabled={busy || loading} onClick={retryCalendar}><UiText value="Refresh timetable"/></button>}
     </section>
   );
 }
