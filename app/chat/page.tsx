@@ -15,13 +15,13 @@ export default async function ChatPage({ searchParams }: PageProps<"/chat">) {
   const pdf = query.mode === "course-pdfs";
 
   return (
-    <main className="jarvis-chat-page mx-auto max-w-7xl space-y-5 px-3 py-5 sm:px-6 sm:py-7">
-      <header className="flex flex-wrap items-end justify-between gap-3 px-1">
+    <main className="jarvis-chat-page jarvis-professional-workspace mx-auto space-y-4 px-3 py-5 sm:px-6 sm:py-6">
+      <header className="jarvis-console-header px-1">
         <div>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight text-[var(--text)] sm:text-4xl"><UiText value={copy.chat}/></h1>
-          {offeringId && <p className="mt-2 text-sm text-[var(--muted)]"><UiText value={pdf ? copy.search : copy.ask}/></p>}
+          <h1><UiText value={copy.chat}/></h1>
+          <p><UiText value={offeringId ? (pdf ? copy.search : copy.ask) : "Ask study questions or search published course PDFs."}/></p>
         </div>
-        <nav className="flex flex-wrap gap-2 text-sm font-semibold">
+        <nav className="jarvis-console-header-actions" aria-label="Study tools">
           {!offeringId && <Link href={`/chat/math-visualization?lang=${locale}`}><UiText value={copy.openMath}/></Link>}
           <Link href={offeringId ? `/academics/courses/${offeringId}?lang=${locale}` : `/academics?lang=${locale}`}>← <UiText value={copy.title}/></Link>
           {offeringId && <Link href={`/chat?lang=${locale}`}><UiText value={copy.chat}/></Link>}
