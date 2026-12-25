@@ -1,25 +1,19 @@
 "use client";
-import {UiText, useInterfaceCopy} from "@/app/components/interface-language";
+import {useInterfaceCopy,InterfaceLanguage} from "@/app/components/interface-language";
 
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useContext,useEffect, useState, type FormEvent } from "react";
 import { lessonPeriods } from "./lesson-periods";
 import Link from "next/link";
-import { computerScienceTimetable } from "@/modules/academics/demo";
+import { CalendarDays, ClipboardList } from "lucide-react";
+import {filterCampusMeetings} from "./directory";
+import {teachingMatches} from "@/lib/teaching-workspace";
 import { getClient } from "@/lib/browser-supabase";
 
 import { confirmsMeetingAck, confirmsMeetingAction, meetingDateBounds, meetingStart, readMeetingData, type MeetingData } from "./meeting-payloads";
 
-const field = "block w-full rounded-lg border border-slate-300 p-2";
-const button = "rounded-lg bg-[#1e3328] px-4 py-2 font-medium text-white disabled:opacity-50";
-const displayTime = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Yerevan", dateStyle: "medium", timeStyle: "short" });
-
-const timetableLecturers = new Map(
-  computerScienceTimetable.flatMap(({ lecturer, title }) => lecturer ? [[lecturer, title] as const] : []),
-);
-// The previous timetable sheet lists the Computer Architecture lecturer.
-timetableLecturers.set("Armelle Bonenfant", "Computer Architecture");
-const normalizeName = (name: string) => name.normalize("NFKD").replace(/\p{M}/gu, "").trim().toLowerCase().replace(/\s+/g, " ");
+const field="jarvis-campus-input";
+const button="jarvis-primary-button min-h-11";
 
 class MeetingGuestError extends Error {}
 class MeetingInputError extends Error {}
@@ -45,7 +39,11 @@ async function load(payload?: Record<string, unknown>) {
 }
 
 export function MeetingPanel() {
-  const t=useInterfaceCopy();
+  const t=useInterfaceCopy(), locale=useContext(InterfaceLanguage);
+  const displayTime=new Intl.DateTimeFormat(locale,{timeZone:"Asia/Yerevan",dateStyle:"medium",timeStyle:"short"});
+  const [search,setSearch]=useState("");
+  const [statusFilter,setStatusFilter]=useState("");
+  const [classmateSearch,setClassmateSearch]=useState("");
   const [data, setData] = useState<MeetingData>();
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
@@ -117,69 +115,48 @@ export function MeetingPanel() {
     const agenda = context ? question + "\n\nAdditional context: " + context : question;
     void save({ action: "request", lecturerId: values.get("lecturerId"), topic: values.get("topic"),
       agenda, startAt, participants })
-      .then((saved) => { if (saved) form.reset(); });
+      .then((saved) => { if (saved) { form.reset(); setClassmateSearch(""); } });
   }
   const blocked=pending||loading||needsRefresh;
   const bounds=meetingDateBounds(now);
   const lecturers = data?.people.filter(({ role }) => role === "lecturer") ?? [];
-  const lecturerByName = new Map(lecturers.map((person) => [normalizeName(person.name), person]));
-  const timetableNames = new Set([...timetableLecturers.keys()].map(normalizeName));
-  const otherLecturers = lecturers.filter(({ name }) => !timetableNames.has(normalizeName(name)));
+  const directory=[...lecturers].sort((a,b)=>a.name.localeCompare(b.name,locale));
   const students = data?.people.filter(({ role, id }) => role === "student" && id !== data.viewer) ?? [];
-  const name = (id: string, fallback: string) => data?.people.find((person) => person.id === id)?.name ?? fallback;
-  return <section className="space-y-5">
-    <div><h2 className="text-xl font-semibold">Academic meetings</h2><p className="text-[var(--muted)]"><UiText value="Book one 80-minute lesson period with a lecturer."/></p></div>
-    {message && <p role={failed?"alert":"status"} className="rounded-lg bg-slate-100 p-3">{t(message)} {message.startsWith("Sign in") && <Link href="/account" className="underline"><UiText value="Open account"/></Link>}</p>}
-    {loading && <p role="status">{t("Loading meeting requests…")}</p>}
-    {!guest && needsRefresh && !loading && <button type="button" className="ui-action-secondary min-h-11" onClick={retry}>{t(data?"Refresh meetings":"Retry")}</button>}
-    {data?.role === "student" && <form className="grid gap-4 rounded-xl border bg-white p-5 sm:grid-cols-2" onSubmit={submit}>
-      <h3 className="text-lg font-semibold sm:col-span-2">Request a meeting</h3>
-      <label><UiText value="Lecturer"/> <select required disabled={pending} name="lecturerId" className={field}>
-        <option value="">Choose a lecturer</option>
-        <optgroup label="From your timetable">
-          {[...timetableLecturers].map(([name, course]) => {
-            const account = lecturerByName.get(normalizeName(name));
-            return <option key={name} value={account?.id ?? ""} disabled={!account}>
-              {name} - {course}{!account && " (account unavailable)"}
-            </option>;
-          })}
-        </optgroup>
-        {otherLecturers.length > 0 && <optgroup label="Other lecturers">
-          {otherLecturers.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-        </optgroup>}
-      </select></label>
-      <label><UiText value="Meeting date (Yerevan)"/> <input required disabled={pending} name="date" type="date" min={bounds.min} max={bounds.max} className={field} /></label>
-      <label><UiText value="Class period"/> <select required disabled={pending} name="period" className={field} defaultValue="">
-        <option value="" disabled>—</option>
-        {lessonPeriods.map(period => <option key={period.start} value={period.start}>{period.label}</option>)}
-      </select></label>
-      <label className="sm:col-span-2"><UiText value="Topic"/> <input required disabled={pending} maxLength={100} name="topic" className={field} placeholder="e.g. Questions about the Networks assignment" /></label>
-      <label className="sm:col-span-2">Question or agenda <textarea required disabled={pending} maxLength={700} name="agenda" className={field} rows={3} placeholder="What would you like to discuss?" /></label>
-      <label className="sm:col-span-2">Additional context (optional) <textarea disabled={pending} maxLength={275} name="context" className={field} rows={2} placeholder="Course, assignment, deadline, or what you have already tried" /></label>
-      {students.length > 0 && <fieldset className="space-y-2 sm:col-span-2"><legend>Invite classmates (optional)</legend>
-        {students.map((person) => <label key={person.id} className="mr-4 inline-flex items-center gap-2"><input type="checkbox" disabled={pending} name="participants" value={person.id} />{person.name}</label>)}
-      </fieldset>}
-      <button className={`${button} w-fit`} disabled={blocked || !lecturers.length}><UiText value={pending ? "Sending…" : "Send request"}/></button>
-      {data && !lecturers.length && <p>No active lecturers are available in the directory.</p>}
-    </form>}
-    {data && <div className="space-y-3"><h3 className="font-semibold"><UiText value={data.role === "lecturer" ? "Incoming requests" : "My meetings"}/></h3>
-      {!data.meetings.length && <p>No meetings yet.</p>}
-      {data.meetings.map((meeting) => <article key={meeting.id} className="space-y-2 rounded-xl border bg-white p-4">
-        <h4 className="font-semibold">{meeting.topic} <span className="rounded bg-slate-100 px-2 py-1 text-sm capitalize">{meeting.status}</span></h4>
-        <p className="text-sm">{displayTime.formatRange(new Date(meeting.startAt), new Date(Date.parse(meeting.startAt) + meeting.durationMinutes * 60_000))} - {data.role === "lecturer" ? name(meeting.studentId, "Student") : name(meeting.lecturerId, "Lecturer")}</p>
-        <p className="whitespace-pre-wrap break-words">{meeting.agenda}</p>
-        {meeting.response && <p className="whitespace-pre-wrap break-words text-sm">{"Lecturer reply:"} {meeting.response}</p>}
-        {data.role === "lecturer" && meeting.status === "pending" && Date.parse(meeting.startAt)>now && <form className="space-y-2" onSubmit={(event) => {
-          event.preventDefault();
-          const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
-          void save({ action: submitter?.value, id: meeting.id, response: new FormData(event.currentTarget).get("response") });
-        }}>
-          <label>Reply or meeting location <textarea name="response" disabled={pending} className={field} maxLength={1000} /></label>
-          <div className="flex gap-2"><button className={button} value="accept" disabled={blocked}>Accept</button>
-            <button className="rounded-lg border px-4 py-2" value="decline" disabled={blocked}>Decline</button></div>
-        </form>}
-        {meeting.studentId === data.viewer && ["pending", "accepted"].includes(meeting.status) && Date.parse(meeting.startAt)>now && <button className="rounded-lg border px-4 py-2" disabled={blocked} onClick={() => void save({ action: "cancel", id: meeting.id })}>Cancel request</button>}
-      </article>)}
-    </div>}
+  const name = (id: string, fallback: string) => data?.people.find((person) => person.id === id)?.name ?? t(fallback);
+  const filtered=filterCampusMeetings(data?.meetings??[],data?.people??[],search,statusFilter,now);
+  const meetingStatus={pending:"Pending",accepted:"Accepted",declined:"Declined",cancelled:"Cancelled"} as const;
+  const pendingCount=data?.meetings.filter(m=>m.status==="pending"&&Date.parse(m.startAt)>now).length??0;
+  const acceptedCount=data?.meetings.filter(m=>m.status==="accepted"&&Date.parse(m.startAt)>now).length??0;
+  return <section className="space-y-5" aria-label={t("Academic meetings")}>
+    <div className="jarvis-portal-heading"><div><h2>{t("Academic meetings")}</h2><p>{t("Book one 80-minute lesson period with a lecturer.")}</p></div><span className="jarvis-role-chip"><CalendarDays size={15}/>{t("Yerevan time")}</span></div>
+    {message&&<p role={failed?"alert":"status"} className="jarvis-portal-empty">{t(message)} {message.startsWith("Sign in")&&<Link href="/account" className="underline">{t("Open account")}</Link>}</p>}
+    {loading&&<p role="status">{t("Loading meeting requests…")}</p>}
+    {!guest&&needsRefresh&&!loading&&<button type="button" className="ui-action-secondary min-h-11" onClick={retry}>{t(data?"Refresh meetings":"Retry")}</button>}
+    {data&&<div className="jarvis-portal-metrics">{[["My meetings",data.meetings.length],["Pending upcoming",pendingCount],["Accepted upcoming",acceptedCount]].map(([label,value])=><div className="jarvis-console-metric" key={label}><span>{t(String(label))}</span><strong>{value}</strong></div>)}</div>}
+    <div className={`jarvis-campus-meeting-grid${data?.role==="student"?" has-request":""}`}>
+    {data?.role==="student"&&<section className="jarvis-console-section jarvis-campus-panel"><div className="jarvis-portal-heading"><div><h2>{t("Request a meeting")}</h2><p>{t("Choose an active lecturer and a future lesson period.")}</p></div></div>
+    <form className="jarvis-campus-form-grid" onSubmit={submit}>
+      <label className="jarvis-campus-form-wide">{t("Lecturer")}<select required disabled={pending} name="lecturerId" className={field}><option value="">{t("Choose a lecturer")}</option>{directory.map(({id,name})=><option key={id} value={id}>{name}</option>)}</select></label>
+      <label>{t("Meeting date (Yerevan)")}<input required disabled={pending} name="date" type="date" min={bounds.min} max={bounds.max} className={field}/></label>
+      <label>{t("Class period")}<select required disabled={pending} name="period" className={field} defaultValue=""><option value="" disabled>—</option>{lessonPeriods.map(period=><option key={period.start} value={period.start}>{period.label}</option>)}</select></label>
+      <label className="jarvis-campus-form-wide">{t("Topic")}<input required disabled={pending} maxLength={100} name="topic" className={field}/></label>
+      <label className="jarvis-campus-form-wide">{t("Question or agenda")}<textarea required disabled={pending} maxLength={700} name="agenda" className={field} rows={3}/></label>
+      <label className="jarvis-campus-form-wide">{t("Additional context (optional)")}<textarea disabled={pending} maxLength={275} name="context" className={field} rows={2}/></label>
+      {students.length>0&&<fieldset className="jarvis-campus-form-wide jarvis-campus-classmate-box"><legend>{t("Invite classmates (optional)")}</legend><label>{t("Search classmates")}<input type="search" className={field} value={classmateSearch} onChange={e=>setClassmateSearch(e.target.value)}/></label><div className="jarvis-campus-classmates">{students.map(person=><label key={person.id} className="jarvis-campus-check" hidden={!teachingMatches(classmateSearch,person.name)}><input type="checkbox" disabled={pending} name="participants" value={person.id}/>{person.name}</label>)}</div><p className="text-xs text-[var(--muted)]">{t("Choose up to eight classmates.")}</p></fieldset>}
+      <button className={`${button} justify-self-start`} disabled={blocked||!lecturers.length}>{t(pending?"Sending…":"Send request")}</button>
+      {!lecturers.length&&<p>{t("No active lecturers are available in the directory.")}</p>}
+    </form></section>}
+    {data&&<section className="jarvis-console-section jarvis-campus-panel"><div className="jarvis-portal-heading"><div><h2>{t(data.role==="lecturer"?"Incoming requests":"My meetings")}</h2><p>{t("Review requests, replies and scheduled meetings.")}</p></div><ClipboardList size={20}/></div>
+      <div className="jarvis-portal-filters"><label>{t("Search meetings")}<input type="search" value={search} onChange={e=>setSearch(e.target.value)}/></label><label>{t("Status")}<select value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}><option value="">{t("All statuses")}</option>{Object.entries(meetingStatus).map(([value,label])=><option value={value} key={value}>{t(label)}</option>)}</select></label></div>
+      <p role="status" className="jarvis-portal-count">{filtered.upcoming.length+filtered.history.length} / {data.meetings.length}</p>
+      {!data.meetings.length?<p className="jarvis-portal-empty">{t("No meetings yet.")}</p>:!filtered.upcoming.length&&!filtered.history.length?<p className="jarvis-portal-empty">{t("No meetings match the filters.")}</p>:([ ["Upcoming meetings",filtered.upcoming],["Meeting history",filtered.history] ] as const).map(([label,meetings])=>meetings.length>0&&<div className="jarvis-campus-meeting-group" key={label}><h3>{t(label)} <span>{meetings.length}</span></h3>{meetings.map(meeting=><article key={meeting.id} className="jarvis-campus-meeting-card">
+        <header><div><h4>{meeting.topic}</h4><p>{data.role==="lecturer"?name(meeting.studentId,"Student"):name(meeting.lecturerId,"Lecturer")}</p><time dateTime={meeting.startAt}>{displayTime.formatRange(new Date(meeting.startAt),new Date(Date.parse(meeting.startAt)+meeting.durationMinutes*60_000))}</time></div><span className="jarvis-campus-meeting-status" data-status={meeting.status}>{t(meetingStatus[meeting.status])}</span></header>
+        <p className="whitespace-pre-wrap break-words text-sm">{meeting.agenda}</p>
+        {meeting.response&&<p className="jarvis-campus-reply whitespace-pre-wrap break-words text-sm"><strong>{t("Lecturer reply:")}</strong> {meeting.response}</p>}
+        {data.role==="lecturer"&&meeting.status==="pending"&&Date.parse(meeting.startAt)>now&&<form className="space-y-2" onSubmit={event=>{event.preventDefault();const submitter=(event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement|null;void save({action:submitter?.value,id:meeting.id,response:new FormData(event.currentTarget).get("response")})}}><label>{t("Reply or meeting location")}<textarea name="response" disabled={pending} className={field} maxLength={1000}/></label><div className="flex flex-wrap gap-2"><button className={button} value="accept" disabled={blocked}>{t("Accept")}</button><button className="ui-action-secondary" value="decline" disabled={blocked}>{t("Decline")}</button></div></form>}
+        {meeting.studentId===data.viewer&&["pending","accepted"].includes(meeting.status)&&Date.parse(meeting.startAt)>now&&<button type="button" className="ui-action-secondary" disabled={blocked} onClick={()=>void save({action:"cancel",id:meeting.id})}>{t("Cancel request")}</button>}
+      </article>)}</div>)}
+    </section>}
+    </div>
   </section>;
 }

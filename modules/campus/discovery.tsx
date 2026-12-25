@@ -4,14 +4,14 @@ import {UiText, useInterfaceCopy} from "@/app/components/interface-language";
 
 import { lessonPeriods } from "./lesson-periods";
 import { CatalogTools, useCatalog } from "./catalog-tools";
-import { BookOpen } from "lucide-react";
+import { BookOpen, Building2, Info } from "lucide-react";
 import { useState } from "react";
 import { labels, useLibrary, LibraryLoadFeedback } from "./library-personal";
 import { digitalLibrary, type Locale } from "@/lib/locales";
 import { bookCategories, bookLanguages, filterBooks, libraryFaculties } from "./books";
 
 const input = "block min-w-0 max-w-full w-full truncate rounded-lg border border-slate-300 bg-white px-3 py-2";
-const panel = "rounded-2xl border border-slate-200 bg-white p-5";
+const panel = "jarvis-console-section jarvis-campus-panel";
 const subjects = ["Computer Networks", "Applied Mathematics", "Algorithms", "French", "Computer Architecture", "English"];
 const floorLabels = ["First floor", "Second floor", "Third floor", "Fourth floor", "Fifth floor", "Sixth floor"];
 const imaRoomCounts = [4, 5, 4];
@@ -39,11 +39,10 @@ export function RoomSimulation() {
     };
   });
 
-  return <section className="space-y-5">
+  return <section className="space-y-4" aria-label={t("Classroom simulation")}>
     <div className={panel}>
-      <h2 className="text-xl font-semibold">{t("Classroom occupancy")}</h2>
-      <p className="mb-4 mt-1 text-sm text-[var(--muted)]">{t("Classroom availability is simulated. Times are shown in Asia/Yerevan.")}</p>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="jarvis-portal-heading"><div><h2>{t("Classroom simulation")}</h2><p>{t("Classroom availability is simulated. Times are shown in Asia/Yerevan.")}</p></div><span className="jarvis-campus-demo-label"><Info size={16}/>{t("Simulation only")}</span></div>
+      <div className="jarvis-portal-filters">
         <label className="min-w-0">{t("Building")}
           <select className={input} value={building} onChange={e => {
             const next = e.target.value;
@@ -74,7 +73,7 @@ export function RoomSimulation() {
       </div>
     </div>
     <div className={panel}>
-      <h3 className="font-semibold">{t("Floor plan")}</h3>
+      <div className="jarvis-portal-heading"><div><h2>{t("Floor plan")}</h2><p>{t("Simulation only - not actual room availability.")}</p></div><span className="jarvis-role-chip">{rooms.length} {t("Rooms")}</span></div>
       <ul className="mt-4 grid auto-rows-fr grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label={t("Floor plan")}>
         {rooms.map(({ label, isHall, office, busy, subject }) => {
           const status = office ?? (busy ? "Busy" : "Free");
@@ -82,7 +81,7 @@ export function RoomSimulation() {
             ? "jarvis-status-danger"
             : "jarvis-status-success";
           return <li key={label} className={`min-w-0 rounded-xl border p-4 ${color} ${isHall ? "min-h-32 sm:col-span-2" : ""}`}>
-            <h4 className={isHall ? "text-xl font-semibold" : "text-lg font-semibold"}>{label}</h4>
+            <h4 className="flex items-center gap-2 text-lg font-semibold"><Building2 size={17} aria-hidden="true"/>{label}</h4>
             <p className="mt-1 text-sm font-medium">{t(status)}</p>
             {!office && <p className="mt-1 text-sm">{t(busy ? subject : "No class scheduled")}</p>}
           </li>;
@@ -93,6 +92,8 @@ export function RoomSimulation() {
 }
 
 export function DigitalLibrary({ locale }: { locale: Locale }) {
+  const ui=useInterfaceCopy();
+  const [limit,setLimit]=useState(12);
   const profile = useLibrary(locale);
   const controls = useCatalog(locale);
   const copy = digitalLibrary[profile.language];
@@ -106,7 +107,9 @@ export function DigitalLibrary({ locale }: { locale: Locale }) {
   const [format, setFormat] = useState("");
   const matches = filterBooks({ query, faculty, language, category, format }, controls.catalog).filter(book => !shelf || (shelf === "liked" ? saved.get(book.id)?.liked : saved.get(book.id)?.status === shelf));
 
+  const visible=matches.slice(0,limit);
   function clearFilters() {
+    setLimit(12);
     setFaculty("");
     setLanguage("");
     setCategory("");
@@ -116,38 +119,37 @@ export function DigitalLibrary({ locale }: { locale: Locale }) {
   }
 
   return <section aria-labelledby="digital-library-heading" className="space-y-4">
-    <CatalogTools controls={controls}/>
     <div className={panel}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 id="digital-library-heading" className="flex items-center gap-3 text-3xl font-semibold tracking-tight"><BookOpen className="size-7 text-[var(--success-text)]" aria-hidden="true"/><UiText value={copy.title}/></h2>
+          <h2 id="digital-library-heading" className="flex items-center gap-3 text-xl font-semibold tracking-tight"><BookOpen className="size-7 text-[var(--success-text)]" aria-hidden="true"/><UiText value={copy.title}/></h2>
           <p className="mt-1 text-sm text-[var(--muted)]"><UiText value={copy.description}/></p>
         </div>
       </div>
-      <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="jarvis-library-search mt-4">
         <label className="min-w-0"><UiText value={copy.search}/>
-          <input type="search" className={input} value={query} onChange={(event) => setQuery(event.target.value)} />
+          <input type="search" className={input} value={query} onChange={(event) => {setQuery(event.target.value);setLimit(12)}} />
         </label>
         <label className="min-w-0"><UiText value={copy.faculty}/>
-          <select className={input} value={faculty} onChange={(event) => setFaculty(event.target.value)}>
+          <select className={input} value={faculty} onChange={(event) => {setFaculty(event.target.value);setLimit(12)}}>
             <option value=""><UiText value={copy.allFaculties}/></option>
             {libraryFaculties.map((value) => <option key={value} value={value}>{value === "informatics" ? "IMA" : copy.faculties[value]}</option>)}
           </select>
         </label>
         <label className="min-w-0"><UiText value={copy.language}/>
-          <select className={input} value={language} onChange={(event) => setLanguage(event.target.value)}>
+          <select className={input} value={language} onChange={(event) => {setLanguage(event.target.value);setLimit(12)}}>
             <option value=""><UiText value={copy.allLanguages}/></option>
             {bookLanguages.map((value) => <option key={value} value={value}>{copy.languages[value]}</option>)}
           </select>
         </label>
         <label className="min-w-0"><UiText value={copy.category}/>
-          <select className={input} value={category} onChange={(event) => setCategory(event.target.value)}>
+          <select className={input} value={category} onChange={(event) => {setCategory(event.target.value);setLimit(12)}}>
             <option value=""><UiText value={copy.allCategories}/></option>
             {bookCategories.map((value) => <option key={value} value={value}>{copy.categories[value]}</option>)}
           </select>
         </label>
         <label className="min-w-0"><UiText value={copy.format}/>
-          <select className={input} value={format} onChange={(event) => setFormat(event.target.value)}>
+          <select className={input} value={format} onChange={(event) => {setFormat(event.target.value);setLimit(12)}}>
             <option value=""><UiText value={copy.allFormats}/></option>
             <option value="PDF">PDF</option>
             <option value="EPUB">EPUB</option>
@@ -156,22 +158,23 @@ export function DigitalLibrary({ locale }: { locale: Locale }) {
         </label>
       </div>
     </div>
-    {profile.user && <nav aria-label={t[0]} className="jarvis-section-nav">{["","later","reading","read","liked"].map((v,i)=><button key={v} aria-pressed={shelf===v} onClick={()=>setShelf(v)}>{i?t[i]:t[5]}</button>)}</nav>}
+    <CatalogTools controls={controls}/>
+    {profile.user && <nav aria-label={t[0]} className="jarvis-section-nav">{["","later","reading","read","liked"].map((v,i)=><button key={v} aria-pressed={shelf===v} onClick={()=>{setShelf(v);setLimit(12)}}>{i?t[i]:t[5]}</button>)}</nav>}
     <LibraryLoadFeedback status={profile.status} retry={profile.retry}/>
     {profile.notice && <p role="status"><UiText value={profile.notice}/></p>}
     <div className="flex items-center justify-between gap-3 text-sm">
-      <p role="status" className="text-[var(--muted)]">{copy.books(matches.length)}</p>
+      <p role="status" className="text-[var(--muted)]">{copy.books(matches.length)}{matches.length>visible.length&&` (${ui("Shown")}: ${visible.length})`}</p>
       {(faculty || language || category || query || format || shelf) && <button type="button" onClick={clearFilters} className="font-semibold text-[var(--success-text)] underline"><UiText value={copy.reset}/></button>}
     </div>
-    <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {matches.map(({ id, title, author, language, category, faculties, source, download }) => <li className={`${panel} flex min-w-0 flex-col border-l-4 border-l-emerald-700 shadow-sm transition-shadow hover:shadow-md`} key={id}>
+    <ul className="jarvis-library-book-grid">
+      {visible.map(({ id, title, author, language, category, faculties, source, download }) => <li className="jarvis-library-book-card" key={id}>
         <p className="text-xs font-semibold text-[var(--success-text)]">{copy.languages[language]} - {copy.categories[category]}</p>
         <h3 lang={language} className="mb-1 mt-2 break-words font-serif text-xl font-semibold leading-tight">{title}</h3>
         <p lang={language} className="text-sm text-[var(--muted)]">{author}</p>
         {faculties.length > 0 && <p className="mt-1 text-xs text-[var(--muted)]">{faculties.map((value) => copy.faculties[value]).join(" - ")}</p>}
-        <div className="mt-3 flex flex-wrap gap-3 text-sm">
-          {(!download || download.url !== source) && <a href={source} target="_blank" rel="noreferrer" className="font-semibold underline" aria-label={`${copy.read} — ${title}`}><UiText value={copy.read}/> ↗</a>}
-          {download && <a href={download.url} download={download.hosted || undefined} target={download.hosted ? undefined : "_blank"} rel="noreferrer" className="underline" aria-label={`${copy.download} ${download.format} — ${title}`}><UiText value={copy.download}/> {download.format}<UiText value={download.hosted ? "" : " ↗"}/></a>}
+        <div className="jarvis-library-book-actions">
+          {(!download || download.url !== source) && <a href={source} target="_blank" rel="noreferrer" className="ui-action-secondary" aria-label={`${copy.read} — ${title}`}><UiText value={copy.read}/> ↗</a>}
+          {download && <a href={download.url} download={download.hosted || undefined} target={download.hosted ? undefined : "_blank"} rel="noreferrer" className="ui-action-secondary" aria-label={`${copy.download} ${download.format} — ${title}`}><UiText value={copy.download}/> {download.format}<UiText value={download.hosted ? "" : " ↗"}/></a>}
         </div>
         {(controls.data?.manager || controls.data?.state === "approved") && <button type="button" className="mt-3 self-start text-sm font-semibold text-[var(--text)] underline" disabled={controls.busy}
           onClick={() => { if (window.confirm((controls.hy ? "Հեռացնե՞լ գրադարանից։ " : "Remove from the library? ") + title)) void controls.act("remove", {id}); }}>
@@ -185,6 +188,7 @@ export function DigitalLibrary({ locale }: { locale: Locale }) {
         </div>}
       </li>)}
     </ul>
+    {visible.length<matches.length&&<button type="button" className="ui-action-secondary" onClick={()=>setLimit(n=>n+12)}>{ui("Show more books")}</button>}
     {controls.data && !matches.length && <p><UiText value={copy.empty}/></p>}
   </section>;
 }

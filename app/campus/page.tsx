@@ -1,4 +1,3 @@
-
 import {UiText} from "@/app/components/interface-language";
 import { redirect } from "next/navigation";
 import Link from "next/link";
@@ -6,16 +5,10 @@ import { CampusWorkspace } from "@/modules/campus/workspace";
 
 export default async function CampusPage({ searchParams }: PageProps<"/campus">) {
   const { tab, lang } = await searchParams;
-  if (tab === "library") {
-    const language = typeof lang === "string" && ["hy", "en", "fr", "ru"].includes(lang) ? "?lang=" + lang : "?lang=hy";
-    redirect("/library/digital" + language);
-  }
-  return (
-    <main className="mx-auto max-w-6xl px-5 py-10 sm:px-8">
-      <Link href="/" className="text-sm font-semibold text-[var(--success-text)] underline underline-offset-4"><UiText value="JARVIS home"/></Link>
-      <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-6xl"><UiText value="Campus Resources"/></h1>
-      <p className="mt-3 text-[var(--muted)]">Find a study room or plan a team session.</p>
-      <CampusWorkspace />
-    </main>
-  );
+  const language=typeof lang==="string"&&["hy","en","fr","ru"].includes(lang)?`?lang=${lang}`:"";
+  if(tab==="library")redirect("/library/digital"+(language||"?lang=hy"));
+  return <main className="jarvis-campus-page space-y-5">
+    <header className="jarvis-console-header"><div><p className="jarvis-console-breadcrumb"><Link href={`/${language}`}><UiText value="JARVIS home"/></Link><span aria-hidden="true">/</span><UiText value="Campus Resources"/></p><h1><UiText value="Campus Resources"/></h1><p><UiText value="Explore campus rooms, request academic meetings and access library services."/></p></div><Link href={`/library/digital${language}`} className="ui-action-secondary"><UiText value="Library"/> →</Link></header>
+    <CampusWorkspace />
+  </main>;
 }

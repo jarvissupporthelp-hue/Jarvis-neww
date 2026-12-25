@@ -1,3 +1,4 @@
+import { BookOpen, LibraryBig, ClipboardList } from "lucide-react";
 import { ReaderLoans } from "@/modules/campus/reader-loans";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
@@ -29,12 +30,12 @@ export default async function LibraryPage({ params, searchParams }: PageProps<"/
   const linkLanguage = language === "fr" || language === "ru" ? language : locale;
   const physical = section[0] === "physical";
   const books = physical ? await physicalCatalog() : null;
-  return <main className="mx-auto max-w-6xl space-y-6 px-4 py-7 sm:px-6">
-    <h1 className="text-3xl font-semibold sm:text-4xl"><UiText value="Library"/></h1>
-    <nav className="jarvis-section-nav library-section-nav" aria-label="Library">
-      <Link href={`/library/digital?lang=${linkLanguage}`} aria-current={section[0] === "digital" ? "page" : undefined}><UiText value="Digital Library"/></Link>
-      <Link href={`/library/physical?lang=${linkLanguage}`} aria-current={physical ? "page" : undefined}><UiText value="Physical Library"/></Link>
-      <Link href={`/library/loans?lang=${linkLanguage}`} aria-current={section[0] === "loans" ? "page" : undefined}><UiText value="My loans"/></Link>
+  return <main className="jarvis-library-page space-y-5">
+    <header className="jarvis-console-header"><div><p className="jarvis-console-breadcrumb"><Link href={`/?lang=${linkLanguage}`}><UiText value="JARVIS home"/></Link><span aria-hidden="true">/</span><UiText value="Library"/></p><h1><UiText value="Library"/></h1><p><UiText value="Discover digital editions, find books on campus and manage your loans."/></p></div><Link href={`/campus?lang=${linkLanguage}`} className="ui-action-secondary"><UiText value="Campus Resources"/> →</Link></header>
+    <nav className="jarvis-portal-nav" aria-label="Library">
+      <Link href={`/library/digital?lang=${linkLanguage}`} aria-current={section[0] === "digital" ? "page" : undefined}><BookOpen size={17} aria-hidden="true"/><UiText value="Digital Library"/></Link>
+      <Link href={`/library/physical?lang=${linkLanguage}`} aria-current={physical ? "page" : undefined}><LibraryBig size={17} aria-hidden="true"/><UiText value="Physical Library"/></Link>
+      <Link href={`/library/loans?lang=${linkLanguage}`} aria-current={section[0] === "loans" ? "page" : undefined}><ClipboardList size={17} aria-hidden="true"/><UiText value="My loans"/></Link>
     </nav>
     {section[0] === "loans" ? <ReaderLoans locale={linkLanguage}/> : physical ? <PhysicalLibrary initialBooks={books} /> : <DigitalLibrary locale={locale}/>}
   </main>;

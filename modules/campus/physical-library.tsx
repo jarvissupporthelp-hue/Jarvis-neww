@@ -124,7 +124,7 @@ export function PhysicalLibrary({ initialBooks }: { initialBooks: PhysicalBook[]
           {t(label)}{role && label !== "All books" && (label !== "Liked books" || shelf.status === "ready") ? ` (${label === "My waitlist" ? waiting.size : books?.filter(book => liked.has(book.id)).length ?? 0})` : ""}
         </button>)}
       </nav>
-      <div className="grid grid-cols-1 gap-3 pt-2 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="jarvis-library-search pt-2">
         <label className="grid min-w-0 gap-1 text-sm">{t("Search")}
           <input className="w-full min-w-0 max-w-full" type="search" value={query} placeholder={t("Title, author, or shelf")} onChange={event => { setQuery(event.target.value); setLimit(12); }}/>
         </label>
@@ -152,6 +152,7 @@ export function PhysicalLibrary({ initialBooks }: { initialBooks: PhysicalBook[]
           </select>
         </label>
       </div>
+      {(query||language||category||faculty||availability)&&<button type="button" className="ui-action-secondary" onClick={()=>{setQuery("");setLanguage("");setCategory("");setFaculty("");setAvailability("");setLimit(12)}}>{t("Clear filters")}</button>}
     </header>
     <LibraryLoadFeedback status={shelf.status} retry={shelf.retry}/>
     {shelf.notice && <p role="status">{t(shelf.notice)}</p>}
@@ -171,13 +172,13 @@ export function PhysicalLibrary({ initialBooks }: { initialBooks: PhysicalBook[]
     {books ? <p role="status" className="text-sm text-[var(--muted)]">{matches.length} / {books.length} {t("books")}</p>
       : <p role="status">{t("Loading the catalog…")}</p>}
     {books && !matches.length && !(view === "Liked books" && (shelf.status === "loading" || shelf.status === "error")) && <p className="jarvis-panel">{view !== "All books" && !role ? <Link href="/account" className="underline">{t("Sign in")}</Link> : view === "My waitlist" && !waiting.size ? t("Your waitlist is empty.") : view === "Liked books" && !books.some(book => liked.has(book.id)) ? t("Like a book to save it here.") : t("No books match these filters.")}</p>}
-    <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+    <ul className="jarvis-library-book-grid">
       {matches.slice(0, limit).map(book => {
         const due = book.expected_return;
-        return <li key={book.id} className="jarvis-panel flex min-w-0 flex-col gap-3">
+        return <li key={book.id} className="jarvis-library-book-card">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="font-semibold text-[var(--muted)]">{t(digitalLibrary.en.categories[book.category])} - {t(digitalLibrary.en.languages[book.language])}</span>
-            <span className={due ? "rounded-full border border-[var(--stroke)] bg-[var(--panel-raised)] px-2 py-1 font-semibold" : "rounded-full bg-[#234c3c] px-2 py-1 font-semibold text-white"}>{t(due ? "On loan" : "Available")}</span>
+            <span className={due ? "rounded-full border border-[var(--stroke)] bg-[var(--panel-raised)] px-2 py-1 font-semibold" : "rounded-full bg-[var(--success-surface)] text-[var(--success-text)] px-2 py-1 font-semibold"}>{t(due ? "On loan" : "Available")}</span>
           </div>
           <div>
             <h3 className="break-words text-lg font-semibold" lang={book.language}>{book.title}</h3>
