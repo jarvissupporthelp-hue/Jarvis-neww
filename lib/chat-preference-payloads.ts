@@ -27,35 +27,36 @@ export function confirmsMemory(value: unknown, expected: MemoryPatch): value is 
   return actual !== null && memoryFields.every(key => !Object.hasOwn(expected, key) || actual[key] === expected[key]);
 }
 
-export type UsageWindow = { limit: number; used: number; remaining: number; inputTokens: number; outputTokens: number; tokenReportedAttempts: number; resetsAt: string };
-export type Usage = UsageWindow & { weekly?: UsageWindow };
+export type UsageWindow = { limit: number; used: number; remaining: number; inputTokens: number; outputTokens: number; estimatedTokens: number; pendingTokens: number; unclassifiedTokens: number; resetsAt: string };
+export type Usage = UsageWindow & { weekly: UsageWindow };
 
 function readUsageWindow(value: unknown): UsageWindow | null {
   if (!object(value)) return null;
-  const { limit, used, remaining, inputTokens, outputTokens, tokenReportedAttempts, resetsAt } = value;
+  const { limit, used, remaining, inputTokens, outputTokens, estimatedTokens, pendingTokens, unclassifiedTokens, resetsAt } = value;
   const count = (n: unknown): n is number => typeof n === "number" && Number.isSafeInteger(n) && n >= 0;
-  if (!count(limit) || limit === 0 || !count(used) || !count(remaining) || used + remaining !== limit ||
-      !count(inputTokens) || !count(outputTokens) || !Number.isSafeInteger(inputTokens + outputTokens) ||
-      !count(tokenReportedAttempts) || tokenReportedAttempts > limit ||
+  if (!count(limit) || limit === 0 || !count(used) || !count(remaining) ||
+      !count(inputTokens) || !count(outputTokens) || !count(estimatedTokens) || !count(pendingTokens) || !count(unclassifiedTokens) ||
+      !Number.isSafeInteger(inputTokens + outputTokens + unclassifiedTokens) ||
+      used !== inputTokens + outputTokens + unclassifiedTokens ||
+      estimatedTokens > used || unclassifiedTokens > estimatedTokens ||
+      !Number.isSafeInteger(used + pendingTokens) || remaining !== Math.max(0, limit - used - pendingTokens) ||
       typeof resetsAt !== "string" || !Number.isFinite(Date.parse(resetsAt))) return null;
-  return { limit, used, remaining, inputTokens, outputTokens, tokenReportedAttempts, resetsAt };
+  return { limit, used, remaining, inputTokens, outputTokens, estimatedTokens, pendingTokens, unclassifiedTokens, resetsAt };
 }
 
 export function readChatUsage(value: unknown): Usage | null {
   const daily = readUsageWindow(value);
   if (!daily || !object(value)) return null;
-  // Older snapshots remain readable while the database and web app roll out.
-  if (!Object.hasOwn(value, "weekly")) return daily;
   const weekly = readUsageWindow(value.weekly);
-  if (!weekly || weekly.limit !== daily.limit * 7 || weekly.used < daily.used ||
+  if (!weekly || weekly.limit < daily.limit || weekly.used < daily.used ||
       weekly.inputTokens < daily.inputTokens || weekly.outputTokens < daily.outputTokens ||
-      weekly.tokenReportedAttempts < daily.tokenReportedAttempts ||
+      weekly.pendingTokens < daily.pendingTokens || weekly.estimatedTokens < daily.estimatedTokens ||
+      weekly.unclassifiedTokens < daily.unclassifiedTokens ||
       Date.parse(weekly.resetsAt) < Date.parse(daily.resetsAt)) return null;
   return { ...daily, weekly };
 }
 
 export function usagePercentRemaining(window: UsageWindow): number {
-  // Keep a nonzero remaining allowance visibly nonzero even when rounded.
   const percentage = window.remaining / window.limit * 100;
   return window.remaining === 0 ? 0 : Math.max(1, Math.floor(percentage));
 }

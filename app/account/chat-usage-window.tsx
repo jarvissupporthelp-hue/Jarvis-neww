@@ -21,16 +21,18 @@ export function ChatUsageWindow({ label, window }: { label: string; window: Usag
       className="h-2 overflow-hidden rounded-full bg-[var(--stroke)]">
       <div className="h-full rounded-full bg-[var(--violet)]" style={{ width: (window.remaining / window.limit * 100) + "%" }}/>
     </div>
-    <p className="text-xs tabular-nums text-[var(--chat-secondary)]">{number.format(window.remaining)} / {number.format(window.limit)} {t("AI messages")}</p>
+    <p className="text-xs tabular-nums text-[var(--chat-secondary)]">{number.format(window.remaining)} / {number.format(window.limit)} {t("tokens")}</p>
     <p className="text-xs text-[var(--chat-secondary)]">{t("Resets")}: <time dateTime={window.resetsAt}>{reset}</time></p>
-    <p className="text-xs text-[var(--chat-secondary)]">{t("Reported tokens")}: <span className="font-medium tabular-nums text-[var(--text)]">{number.format(window.inputTokens + window.outputTokens)}</span></p>
+    <p className="text-xs text-[var(--chat-secondary)]">{t("Tokens used")}: <span className="font-medium tabular-nums text-[var(--text)]">{number.format(window.used)}</span></p>
+    {window.pendingTokens > 0 && <p className="text-xs text-[var(--chat-secondary)]">{t("Reserved tokens")}: {number.format(window.pendingTokens)}</p>}
     <details className="text-xs text-[var(--chat-secondary)]">
       <summary className="cursor-pointer font-medium">{t("Token usage")}</summary>
       <dl className="mt-1 grid grid-cols-[minmax(0,1fr)_auto] gap-x-1 gap-y-1">
         <dt>{t("Input tokens")}</dt><dd className="tabular-nums">{number.format(window.inputTokens)}</dd>
         <dt>{t("Output tokens")}</dt><dd className="tabular-nums">{number.format(window.outputTokens)}</dd>
+        {window.estimatedTokens > 0 && <><dt>{t("Estimated tokens")}</dt><dd className="tabular-nums">{number.format(window.estimatedTokens)}</dd></>}
+        {window.unclassifiedTokens > 0 && <><dt>{t("Unclassified tokens")}</dt><dd className="tabular-nums">{number.format(window.unclassifiedTokens)}</dd></>}
       </dl>
     </details>
-    {window.tokenReportedAttempts < window.used && <p className="text-xs text-[var(--chat-secondary)]">{t("Some replies have no token report.")}</p>}
   </section>;
 }

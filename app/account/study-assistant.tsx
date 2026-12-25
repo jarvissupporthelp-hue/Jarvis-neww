@@ -461,9 +461,9 @@ export function StudyAssistant({ offeringId, initialPdfMode = false }: { offerin
       {usage && !usageLoading && !usageError ? <>
         <ChatUsageWindow label="Daily limit" window={usage}/>
         <div className="border-t border-[var(--stroke)] pt-3">
-          {usage.weekly ? <ChatUsageWindow label="Weekly limit" window={usage.weekly}/> : <p className="text-xs text-[var(--chat-secondary)]">{translate("Weekly usage unavailable.")}</p>}
+          <ChatUsageWindow label="Weekly limit" window={usage.weekly}/>
         </div>
-        <p className="border-t border-[var(--stroke)] pt-2 text-xs text-[var(--chat-secondary)]">{translate("Yerevan time")}. {translate("Message limits apply to AI-generated replies. Tokens show reported consumption.")}</p>
+        <p className="border-t border-[var(--stroke)] pt-2 text-xs text-[var(--chat-secondary)]">{translate("Yerevan time")}. {translate("Both token limits apply to AI-generated replies. PDF search does not consume tokens.")}</p>
       </> : <p className="text-sm text-[var(--chat-secondary)]"><UiText value={usageError ? "Usage is unavailable. Try reloading." : "Checking usage…"}/></p>}
     </div>
     <details className="shrink-0 rounded-xl border border-[var(--stroke)] bg-[var(--panel)] p-3">

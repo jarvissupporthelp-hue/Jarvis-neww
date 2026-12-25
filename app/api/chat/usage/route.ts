@@ -9,7 +9,7 @@ export async function GET(request: Request) {
   const token = request.headers.get("authorization");
   const client = token && createStudyClient(token);
   if (!client) return Response.json({ error: "Usage unavailable." }, { status: 503, headers });
-  const { data, error } = await client.rpc("get_chat_usage");
+  const { data, error } = await client.rpc("get_chat_token_usage");
   const usage = readChatUsage(data);
   if (error || !usage) return Response.json({ error: "Usage unavailable." }, { status: 503, headers });
   return Response.json(usage, { headers });
