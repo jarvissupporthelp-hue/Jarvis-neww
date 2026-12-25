@@ -75,11 +75,19 @@ export async function POST(request: Request) {
       case "return": case "staff-borrow": case "resource": {
         if (identity.role === "student") return privateJson({ error: "Staff access required." }, 403);
         if (body.action === "return") {
-          await db.campusLoan.updateMany({ where: { id, returnedAt: null }, data: { returnedAt: new Date() } });
+          if (!uuid.test(id)) reject("Choose a valid loan.");
+          const select = { id: true, returnedAt: true } as const;
+          const [updated] = await db.campusLoan.updateManyAndReturn({
+            where: { id, returnedAt: null }, data: { returnedAt: new Date() }, select,
+          });
+          const returned = updated ?? await db.campusLoan.findFirst({ where: { id, returnedAt: { not: null } }, select });
+          if (!returned?.returnedAt) return privateJson({ error: "Loan not found." }, 404);
+          return privateJson({ ok: true, action: "return", ...returned });
         } else if (body.action === "staff-borrow") {
           const borrower = String(body.borrower ?? "");
           if (!uuid.test(borrower) || !await db.student.findFirst({ where: { userId: borrower, deletedAt: null } })) reject("Enter an active student account ID.");
-          await borrow(borrower, id);
+          const loan = await borrow(borrower, id);
+          return privateJson({ ok: true, action: "staff-borrow", id: loan.id, resourceId: loan.resourceId, ownerId: loan.ownerId, dueAt: loan.dueAt });
         } else {
           const kind = String(body.kind);
           const title = String(body.title ?? "").trim();
@@ -93,9 +101,9 @@ export async function POST(request: Request) {
           const fields = { title, building, capacity, floor, position, opens, closes, features: strings(body.features), accessible: body.accessible === "on" };
           const previous = await db.campusResource.findUnique({ where: { id } });
           if (previous && previous.kind !== kind) reject("A resource’s type cannot be changed.");
-          await db.campusResource.upsert({ where: { id }, create: { id, kind, ...fields }, update: fields });
+          const saved = await db.campusResource.upsert({ where: { id }, create: { id, kind, ...fields }, update: fields });
+          return privateJson({ ok: true, action: "resource", id: saved.id, title: saved.title, kind: saved.kind });
         }
-        break;
       }
       default: reject("Unknown campus action.");
     }
