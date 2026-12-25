@@ -16,6 +16,7 @@ export async function GET(request: Request) {
   const params = new URL(request.url).searchParams;
   const offeringId = params.get("offering");
   const assignmentView = params.get("view") === "assignments";
+  const overviewView = params.get("view") === "overview";
   if (assignmentView && caller.role === "admin") return reply({}, 403);
   if (offeringId !== null && !offeringIdPattern.test(offeringId)) return reply({}, 404);
   const query = client.from("course_offerings")
@@ -27,7 +28,7 @@ export async function GET(request: Request) {
   if (offeringId && !courses.length) return reply({}, 404);
   if (offeringId && courses.length !== 1) return reply({}, 503);
 
-  const assignmentQuery = (offeringId || assignmentView) && caller.role !== "admin"
+  const assignmentQuery = (offeringId || assignmentView || overviewView) && caller.role !== "admin"
     ? client.from("course_assignments").select("id,offering_id,title,brief,due_on,due_at")
       .order("due_on").order("due_at").order("id")
     : null;

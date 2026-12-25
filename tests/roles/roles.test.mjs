@@ -399,3 +399,17 @@ test("timetable rejects impossible dates and mismatched administrator acknowledg
   assert.equal(response.headers.get("cache-control"),"private, no-store");
  }
 });
+
+test("academic portal overview shares only authorized course assignments and never includes admin deadlines", async () => {
+  const path="/api/academic-portal?view=overview";
+  const lecturer=await call("GET",path,tokens.lecturer);
+  assert.equal(lecturer.status,200);
+  assert.equal((await lecturer.json()).assignments[0].title,"Exercise");
+  const partial=await call("GET",path,"portal-bad-assignment-lecturer-token");
+  assert.equal(partial.status,200);assert.equal((await partial.json()).assignments,null);
+  const admin=await call("GET",path,tokens.admin);
+  assert.equal(admin.status,200);assert.equal((await admin.json()).assignments,null);
+  assert.equal((await call("GET","/api/academic-portal?view=assignments",tokens.admin)).status,403);
+  assert.equal((await call("GET","/api/academic-portal",tokens.lecturer)).status,200);
+  assert.equal((await (await call("GET","/api/academic-portal",tokens.lecturer)).json()).assignments,null);
+});
