@@ -97,7 +97,7 @@ end;
 $$;
 revoke execute on function jarvis_private.reserve_chat_tokens(uuid,uuid,integer) from public, anon, authenticated, service_role;
 create function public.reserve_chat_tokens(p_student uuid,p_request uuid,p_tokens integer)
-returns text language sql security definer set search_path = '' as $
+returns text language sql security definer set search_path = '' as $$
   select jarvis_private.reserve_chat_tokens(p_student,p_request,p_tokens);
 $$;
 revoke execute on function public.reserve_chat_tokens(uuid,uuid,integer) from public, anon, authenticated, service_role;
@@ -126,7 +126,7 @@ end;
 $$;
 revoke execute on function jarvis_private.settle_chat_tokens(uuid,uuid,integer,integer,boolean,boolean) from public, anon, authenticated, service_role;
 create function public.settle_chat_tokens(p_student uuid,p_request uuid,p_input integer,p_output integer,p_estimated boolean,p_release boolean)
-returns boolean language sql security definer set search_path = '' as $
+returns boolean language sql security definer set search_path = '' as $$
   select jarvis_private.settle_chat_tokens(p_student,p_request,p_input,p_output,p_estimated,p_release);
 $$;
 revoke execute on function public.settle_chat_tokens(uuid,uuid,integer,integer,boolean,boolean) from public, anon, authenticated, service_role;
