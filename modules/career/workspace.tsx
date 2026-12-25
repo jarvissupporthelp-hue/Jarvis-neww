@@ -6,15 +6,18 @@ import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useLearningData } from "@/modules/learning/storage";
 import { pathways } from "./pathways";
+import { teachingMatches } from "@/lib/teaching-workspace";
+import { matchesOpportunity } from "./directory";
+import { ClipboardList, FileText, GraduationCap, Search, ShieldCheck } from "lucide-react";
 import { getAccessToken, getClient } from "@/lib/browser-supabase";
 import { confirmsCareerReview, confirmsCareerSave, readCareerSnapshot, type CareerSnapshot } from "./payloads";
 import { mentors, postings, skills } from "./catalog";
-import { canonicalSkill, cvFields, newProfile, portfolioScore, sampleCv, stages,
+import { cvFields, newProfile, portfolioScore, sampleCv, stages,
   type Cv, type Profile, type Project } from "./rules";
 
-const panel = "rounded-2xl border border-slate-200 bg-white p-5";
-const field = "mt-1 block w-full rounded-lg border border-slate-300 bg-white p-2.5 text-sm";
-const primary = "inline-block rounded-lg bg-[#214c3b] px-4 py-2 text-sm font-semibold text-white disabled:opacity-50";
+const panel = "jarvis-console-section min-w-0";
+const field = "jarvis-professional-field mt-1 block w-full text-sm";
+const primary = "jarvis-primary-button inline-block min-h-11 rounded-lg px-4 py-2 text-sm font-semibold text-white disabled:opacity-50";
 const secondary = "ui-action-secondary";
 const sections = ["Opportunities", "Applications", "CV builder", "Skill portfolio"] as const;
 type Section = typeof sections[number] | "Review";
@@ -22,7 +25,6 @@ type Posting = typeof postings[number];
 type Save = (values: Record<string, unknown>) => Promise<boolean>;
 const date = (value: string) => new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeZone: "UTC" }).format(new Date(value));
 const docs = ["Agreement", "Learning objectives", "Supervisor evaluation"];
-const badge = "rounded-full bg-[var(--highlight)] px-2 py-1 text-xs font-semibold text-[var(--violet)]";
 
 class CareerValidationError extends Error {}
 
@@ -73,42 +75,54 @@ function WorkSample({ project }: { project: Project }) {
 }
 
 function Opportunities({ profile, save, pending }: { profile: Profile; save: Save; pending: boolean }) {
+  const t = useInterfaceCopy();
   const [type, setType] = useState("");
   const [location, setLocation] = useState("");
   const [skill, setSkill] = useState("");
   const [deadline, setDeadline] = useState("");
   const [query, setQuery] = useState("");
-  const items = postings.filter((job) => (!type || job.type === type) && (!location || job.location === location)
-    && (!deadline || job.deadline <= deadline) && (!skill || job.requirements.some((item) => canonicalSkill(item) === skill))
-    && `${job.title} ${job.employer}`.toLowerCase().includes(query.trim().toLowerCase()));
-  return <section className="space-y-4">
-    <div className={`${panel} grid gap-3 sm:grid-cols-2 lg:grid-cols-5`}>
-      <label><UiText value="Search"/><input type="search" className={field} value={query} onChange={(e) => setQuery(e.target.value)} /></label>
-      <label><UiText value="Type"/><select className={field} value={type} onChange={(e) => setType(e.target.value)}><option value="">All types</option><option>Job</option><option>Internship</option></select></label>
-      <label>Location<select className={field} value={location} onChange={(e) => setLocation(e.target.value)}><option value="">All locations</option>{["Yerevan", "Remote", "Hybrid"].map((item) => <option key={item}>{item}</option>)}</select></label>
-      <label>Deadline by<input type="date" className={field} value={deadline} onChange={(e) => setDeadline(e.target.value)} /></label>
-      <label>Skill<select className={field} value={skill} onChange={(e) => setSkill(e.target.value)}><option value="">All skills</option>{skills.map(([name]) => <option key={name}>{name}</option>)}</select></label>
+  const [boardOnly, setBoardOnly] = useState(false);
+  const [limit, setLimit] = useState(8);
+  const filtered = !!(query || type || location || skill || deadline || boardOnly);
+  const filters = { type, location, skill, deadline, query, boardOnly };
+  const items = postings.filter(job => matchesOpportunity(job, filters, !!profile.applications[job.id]));
+  const reset = () => { setType(""); setLocation(""); setSkill(""); setDeadline(""); setQuery(""); setBoardOnly(false); setLimit(8); };
+  return <section className={panel}>
+    <div className="jarvis-portal-heading"><div><h2><UiText value="Opportunity directory"/></h2><p><UiText value="Practice with sample listings only. These are not verified live vacancies, and saving does not submit an application."/></p></div>
+      <span className="jarvis-status-warning rounded-full px-3 py-1 text-xs font-semibold"><UiText value="Sample catalog"/></span></div>
+    <div className="jarvis-portal-filters">
+      <label><UiText value="Search opportunities"/><input type="search" value={query} placeholder={t("Title, employer or skill")} onChange={(e) => { setQuery(e.target.value); setLimit(8); }} /></label>
+      <label><UiText value="Type"/><select value={type} onChange={(e) => { setType(e.target.value); setLimit(8); }}><option value="">{t("All types")}</option><option value="Job">{t("Job")}</option><option value="Internship">{t("Internship")}</option></select></label>
+      <label><UiText value="Location"/><select value={location} onChange={(e) => { setLocation(e.target.value); setLimit(8); }}><option value="">{t("All locations")}</option>{["Yerevan", "Remote", "Hybrid"].map((item) => <option value={item} key={item}>{t(item)}</option>)}</select></label>
+      <label><UiText value="Deadline by"/><input type="date" value={deadline} onChange={(e) => { setDeadline(e.target.value); setLimit(8); }} /></label>
+      <label><UiText value="Skill"/><select value={skill} onChange={(e) => { setSkill(e.target.value); setLimit(8); }}><option value="">{t("All skills")}</option>{skills.map(([name]) => <option key={name}>{name}</option>)}</select></label>
     </div>
-    <p role="status" className="text-sm text-[var(--muted)]">{items.length} {"sample opportunities"}</p>
-    <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{items.map((job) => <li className={`${panel} flex flex-col gap-3`} key={job.id}>
-      <p className="text-xs font-semibold uppercase tracking-wide text-[var(--success-text)]">{job.type} - {job.location}</p>
-      <div><h2 className="text-lg font-semibold"><Link href={`/career/${job.id}`} className="hover:underline">{job.title}</Link></h2>
-      <p className="text-sm text-[var(--muted)]">{job.employer} {"- Due"} {date(job.deadline)}</p></div>
-      <div className="flex flex-wrap gap-2">{job.requirements.map((item) => <span key={item} className="rounded-full bg-slate-100 px-2 py-1 text-xs">{item}</span>)}</div>
-      <button className={`${secondary} mt-auto w-fit`} disabled={pending || !!profile.applications[job.id]} onClick={() => void save({ action: "application", id: job.id, stage: "saved" })}>
+    <div className="flex flex-wrap items-center justify-between gap-3 py-3">
+      <p role="status" className="jarvis-portal-count !my-0">{items.length} / {postings.length} <UiText value="Sample opportunities"/></p>
+      <div className="flex flex-wrap items-center gap-3"><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={boardOnly} onChange={e=>{setBoardOnly(e.target.checked);setLimit(8);}}/><UiText value="On your board"/></label>
+      {filtered && <button type="button" className={secondary} onClick={reset}><UiText value="Clear filters"/></button>}</div>
+    </div>
+    <ul className="jarvis-portal-courses">{items.slice(0,limit).map((job) => <li className="jarvis-portal-course-card" key={job.id}>
+      <div className="jarvis-portal-course-top"><span className="jarvis-role-chip" data-role="student">{t(job.type)}</span><span className="text-xs text-[var(--muted)]">{t(job.location)}</span></div>
+      <div><h3><Link href={`/career/${job.id}`} className="hover:underline">{job.title}</Link></h3>
+      <p>{job.employer}</p><p><UiText value="Due date"/>: <time dateTime={job.deadline}>{date(job.deadline)}</time></p></div>
+      <div className="flex flex-wrap gap-2">{job.requirements.map((item) => <span key={item} className="rounded-full bg-[var(--highlight)] px-2 py-1 text-xs text-[var(--text)]">{item}</span>)}</div>
+      <Link className="jarvis-portal-open" href={`/career/${job.id}`}><UiText value="View opportunity"/><span aria-hidden="true">→</span></Link>
+      <button className={secondary} disabled={pending || !!profile.applications[job.id]} onClick={() => void save({ action: "application", id: job.id, stage: "saved" })}>
         <UiText value={profile.applications[job.id] ? "On your board" : "Save opportunity"}/>
       </button>
     </li>)}</ul>
-    {!items.length && <p>No opportunities match your filters.</p>}
+    {!items.length && <p className="jarvis-portal-empty"><UiText value="No opportunities match your filters."/></p>}
+    {items.length>limit && <div className="mt-4 flex flex-wrap items-center justify-center gap-3"><p className="text-xs text-[var(--muted)]">{t("Showing")} {Math.min(items.length,limit)} / {items.length}</p><button className={secondary} type="button" onClick={()=>setLimit(value=>value+8)}>{t("Show more opportunities")}</button></div>}
   </section>;
 }
 
 function Job({ job, profile, save, pending }: { job: Posting; profile: Profile; save: Save; pending: boolean }) {
   const checklist = profile.internship[job.id];
   return <section className="space-y-4">
-    <Link className={secondary} href="/career">All opportunities</Link>
+    <Link className={secondary} href="/career"><UiText value="All opportunities"/></Link>
     <article className={panel}>
-      <p className="text-sm font-semibold text-[var(--success-text)]">{job.type} - {job.location} {"- Sample posting"}</p>
+      <p className="text-sm font-semibold text-[var(--success-text)]">{job.type} - {job.location} {"- "}<UiText value="Sample posting"/></p><p className="mt-2 text-sm text-[var(--muted)]"><UiText value="Practice with sample listings only. These are not verified live vacancies, and saving does not submit an application."/></p>
       <h2 className="mt-2 text-3xl font-semibold">{job.title}</h2><p>{job.employer} {"- Due"} {date(job.deadline)}</p>
       <p className="my-4">{job.description}</p>
       <h3 className="font-semibold">Requirements</h3><ul className="my-2 list-disc pl-5">{job.requirements.map((item) => <li key={item}>{item}</li>)}</ul>
@@ -130,19 +144,31 @@ function Job({ job, profile, save, pending }: { job: Posting; profile: Profile; 
 }
 
 function Board({ profile, save, pending }: { profile: Profile; save: Save; pending: boolean }) {
-  return <section className="space-y-4">
-    <h2 className="text-xl font-semibold">Application board</h2>
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">{stages.map((stage) => <div key={stage} className="min-w-0 rounded-xl border border-[var(--stroke)] bg-[var(--panel-raised)] p-3">
-      <h3 className="mb-3 font-semibold capitalize">{stage}</h3>
-      {Object.entries(profile.applications).filter(([, value]) => value.stage === stage).map(([id, value]) => <form key={id} className={`${panel} mb-3 space-y-2 !p-3`} onSubmit={(event) => void save({ ...formValues(event), action: "application", id })}>
-        <Link href={`/career/${id}`} className="font-semibold underline">{postings.find((job) => job.id === id)?.title}</Link>
-        <label className="block">Stage<select name="stage" className={field} defaultValue={value.stage}>{stages.map((item) => <option key={item}>{item}</option>)}</select></label>
-        <label className="block"><UiText value="Notes"/><textarea name="notes" className={field} rows={2} maxLength={2500} defaultValue={value.notes} /></label>
-        <button className={secondary} disabled={pending}>Save update</button>
-        <details><summary className="cursor-pointer text-sm">Stage history</summary><ul className="text-sm">{value.history.map(({ stage, at }, index) => <li key={index} className="capitalize">{stage} - {date(at)}</li>)}</ul></details>
-      </form>)}
-    </div>)}</div>
-    {!Object.keys(profile.applications).length && <p>Save an opportunity to start your board.</p>}
+  const t = useInterfaceCopy();
+  const [filter, setFilter] = useState("");
+  const [query, setQuery] = useState("");
+  const entries = Object.entries(profile.applications);
+  const count = entries.filter(([id,value]) => (!filter || value.stage===filter) && teachingMatches(query, postings.find(j=>j.id===id)?.title ?? "", postings.find(j=>j.id===id)?.employer ?? "")).length;
+  return <section className={panel}>
+    <div className="jarvis-portal-heading"><div><h2><UiText value="Application board"/></h2><p><UiText value="Track your own practice applications and notes. JARVIS does not send them to employers."/></p></div></div>
+    <div className="jarvis-portal-metrics mb-4">{stages.map(stage=><button type="button" key={stage} aria-pressed={filter===stage} className="jarvis-console-metric jarvis-professional-metric text-left" onClick={()=>setFilter(filter===stage?"":stage)}><span className="capitalize">{t(stage)}</span><strong>{entries.filter(([,value])=>value.stage===stage).length}</strong></button>)}</div>
+    <div className="jarvis-portal-filters"><label><UiText value="Search applications"/><input type="search" value={query} onChange={e=>setQuery(e.target.value)}/></label><label><UiText value="Stage"/><select value={filter} onChange={e=>setFilter(e.target.value)}><option value="">{t("All stages")}</option>{stages.map(stage=><option value={stage} key={stage}>{t(stage)}</option>)}</select></label><button type="button" className={secondary} onClick={()=>{setFilter("");setQuery("");}}><UiText value="Clear filters"/></button></div>
+    <p role="status" className="jarvis-portal-count">{count} / {entries.length} <UiText value="Applications"/></p>
+    <div className="jarvis-professional-board">{stages.map(stage=><section key={stage} hidden={!!filter && filter!==stage} className="jarvis-professional-tab min-w-0 rounded-xl border border-[var(--stroke)] bg-[var(--panel)] p-3">
+      <h3 className="mb-3 flex items-center justify-between gap-2 font-semibold capitalize">{t(stage)} <span className="rounded bg-[var(--highlight)] px-2 py-1 text-xs">{entries.filter(([,value])=>value.stage===stage).length}</span></h3>
+      {entries.filter(([,value])=>value.stage===stage).map(([id,value])=>{
+        const job=postings.find(j=>j.id===id);
+        return <form hidden={!teachingMatches(query,job?.title ?? "",job?.employer ?? "")} key={id} className="jarvis-professional-tab mb-3 min-w-0 space-y-2 rounded-lg border border-[var(--stroke)] bg-[var(--panel-raised)] p-3" onSubmit={event=>void save({...formValues(event),action:"application",id})}>
+          <Link href={`/career/${id}`} className="font-semibold underline">{job?.title}</Link><p className="text-xs text-[var(--muted)]">{job?.employer}</p>
+          <label className="block"><UiText value="Stage"/><select name="stage" className={field} defaultValue={value.stage}>{stages.map(item=><option value={item} key={item}>{t(item)}</option>)}</select></label>
+          <label className="block"><UiText value="Notes"/><textarea name="notes" className={field} rows={2} maxLength={2500} defaultValue={value.notes}/></label>
+          <button className={secondary} disabled={pending}><UiText value="Save update"/></button>
+          <details><summary className="cursor-pointer text-sm"><UiText value="Stage history"/></summary><ul className="text-sm">{value.history.map(({stage,at},index)=><li key={index} className="capitalize">{t(stage)} - {date(at)}</li>)}</ul></details>
+        </form>;
+      })}
+      {!entries.some(([id,value])=>value.stage===stage&&teachingMatches(query,postings.find(j=>j.id===id)?.title??"",postings.find(j=>j.id===id)?.employer??""))&&<p className="text-sm text-[var(--muted)]"><UiText value="No matching applications"/></p>}
+    </section>)}</div>
+    {!entries.length && <p className="jarvis-portal-empty mt-3"><UiText value="Save an opportunity to start your board."/></p>}
   </section>;
 }
 
@@ -193,27 +219,27 @@ function CvBuilder({ initial, uploaded, save, pending }: { initial: Cv; uploaded
   }
   return <section className="space-y-4">
     <form className={`${panel} space-y-3`} onSubmit={(event) => void upload(event)}>
-      <h2 className="text-xl font-semibold">Upload an existing CV</h2>
-      <label className="block max-w-md">CV PDF (up to 1 MB)<input required name="cv" type="file" accept=".pdf,application/pdf" className={field} /></label>
+      <h2 className="text-xl font-semibold"><UiText value="Upload an existing CV"/></h2>
+      <label className="block max-w-md"><UiText value="CV PDF (up to 1 MB)"/><input required name="cv" type="file" accept=".pdf,application/pdf" className={field} /></label>
       <button className={primary} disabled={pending}><UiText value={uploaded ? "Replace PDF" : "Upload PDF"}/></button>
       {uploaded && <div className="flex flex-wrap items-center gap-2 text-sm">
         <span className="break-all">{uploaded.name}</span>
         <button type="button" className={secondary} onClick={downloadUpload}><UiText value="Download"/></button>
-        <button type="button" className={secondary} disabled={pending} onClick={() => void save({ action: "remove-cv" })}>Remove PDF</button>
+        <button type="button" className={secondary} disabled={pending} onClick={() => void save({ action: "remove-cv" })}><UiText value="Remove PDF"/></button>
       </div>}
     </form>
     {exportMessage && <p role="status">{exportMessage}</p>}
     <div className="grid gap-4 lg:grid-cols-2">
 
     <form className={`${panel} space-y-3`} onSubmit={(event) => { event.preventDefault(); void save({ action: "cv", cv }); }}>
-      <h2 className="text-xl font-semibold">CV builder</h2>
-      {cvFields.map((name) => <label key={name} className="block capitalize">{name}<textarea className={field} maxLength={2200} rows={2} disabled={pending} value={cv[name]} onChange={(e) => setCv({ ...cv, [name]: e.target.value })} /></label>)}
-      <div className="flex flex-wrap gap-2"><button className={primary} disabled={pending}>Save CV</button><button type="button" className={secondary} disabled={pending} onClick={() => setCv(sampleCv)}>Use sample</button>
+      <h2 className="text-xl font-semibold"><UiText value="CV builder"/></h2>
+      {cvFields.map((name) => <label key={name} className="block capitalize"><UiText value={name}/><textarea className={field} maxLength={2200} rows={2} disabled={pending} value={cv[name]} onChange={(e) => setCv({ ...cv, [name]: e.target.value })} /></label>)}
+      <div className="flex flex-wrap gap-2"><button className={primary} disabled={pending}><UiText value="Save CV"/></button><button type="button" className={secondary} disabled={pending} onClick={() => setCv(sampleCv)}><UiText value="Use sample"/></button>
       <button type="button" className={secondary} disabled={exporting} onClick={() => void exportPdf()}><UiText value={exporting ? "Exporting…" : "Export PDF"}/></button>
-      <Link className={secondary} href="/api/career/pdf" prefetch={false}>Sample PDF</Link></div>
+      <Link className={secondary} href="/api/career/pdf" prefetch={false}><UiText value="Sample PDF"/></Link></div>
     </form>
-    <article className={`${panel} space-y-4`}><h2 className="text-xl font-semibold">Live preview</h2>
-      {cvFields.map((name) => cv[name] && <div key={name}><h3 className="font-semibold capitalize">{name}</h3><p className="whitespace-pre-wrap break-words">{cv[name]}</p></div>)}
+    <article className={`${panel} space-y-4`}><h2 className="text-xl font-semibold"><UiText value="Live preview"/></h2>
+      {cvFields.map((name) => cv[name] && <div key={name}><h3 className="font-semibold capitalize"><UiText value={name}/></h3><p className="whitespace-pre-wrap break-words">{cv[name]}</p></div>)}
     </article>
     </div>
   </section>;
@@ -263,10 +289,10 @@ function Portfolio({ profile, completed, save, pending, demo }: { profile: Profi
     if (await save({ action: "project", skill, title: values.get("title"), level: values.get("level"), link: values.get("link"), file: sample })) form.reset();
   }
   return <section className="space-y-4">
-    <div className="jarvis-contrast-hero rounded-2xl bg-[#183b30] p-6 text-white sm:p-8">
-      <h2 className="text-2xl font-semibold">Skill Portfolio <span className={badge}>Smart</span></h2>
-      <p className="mt-2 text-sm text-emerald-50">Choose a profession, review its requirements, and attach evidence of your skills.</p>
-      <label className="mt-5 block max-w-md text-sm font-semibold">Target profession
+    <div className={panel}>
+      <h2 className="text-xl font-semibold"><UiText value="Skill portfolio"/></h2>
+      <p className="mt-2 text-sm text-[var(--muted)]"><UiText value="Choose a profession, review its requirements, and attach evidence of your skills."/></p>
+      <label className="mt-5 block max-w-md text-sm font-semibold"><UiText value="Target profession"/>
         <select className={`${field} text-[var(--text)]`} value={profession} onChange={(event) => chooseProfession(event.target.value)}>
           {pathways.map(({ title }) => <option key={title}>{title}</option>)}
         </select>
@@ -278,7 +304,7 @@ function Portfolio({ profile, completed, save, pending, demo }: { profile: Profi
         <p className="jarvis-status-success rounded-full px-3 py-1 text-sm font-semibold">{count} {"of"} {requirements.length} {"complete -"} {evidenced} {"with evidence"}</p>
       </div>
       {"qualifications" in pathway && <p className="rounded-xl jarvis-theme-surface p-3 text-sm">{pathway.qualifications}</p>}
-      {demo && <p className="text-sm text-[var(--muted)]">Your checklist is saved in this browser. Sign in to track skills in your Career profile.</p>}
+      {demo && <p className="text-sm text-[var(--muted)]">Your checklist is saved in this browser. The project evidence shown is an example. Sign in to track your own skills.</p>}
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {requirements.map(({ name, description, priority, evidence }) => <li key={name} className={`rounded-xl border p-4 ${skill === name ? "jarvis-theme-selected" : "border-slate-200"}`}>
           <p className="text-xs font-semibold text-[var(--muted)]">{priority} - {evidence.score}{"% evidence"}</p>
@@ -323,7 +349,10 @@ function Portfolio({ profile, completed, save, pending, demo }: { profile: Profi
 }
 
 export function CareerWorkspace({ initialJob }: { initialJob?: string }) {
-  const [section, setSection] = useState<Section>("Opportunities");
+  const [section, setSection] = useState<Section>(initialJob ? "Opportunities" : "Review");
+  const [reviewQuery, setReviewQuery] = useState("");
+  const [reviewStatus, setReviewStatus] = useState("all");
+  const [visited, setVisited] = useState<Section[]>(["Opportunities"]);
   const [selected, setSelected] = useState(initialJob ?? "");
   const t = useInterfaceCopy();
   const [snapshot, setSnapshot] = useState<CareerSnapshot>();
@@ -374,25 +403,43 @@ export function CareerWorkspace({ initialJob }: { initialJob?: string }) {
   const completed = snapshot?.role === "student" ? snapshot.completed : [];
   const review = snapshot && snapshot.role !== "student" ? snapshot.review : undefined;
   const job = postings.find(({ id }) => id === selected);
+  const active = section === "Review" && !review ? "Opportunities" : section;
+  const tabs = review ? ["Review", "Opportunities"] as const : sections;
+  const icons = { Opportunities: Search, Applications: ClipboardList, "CV builder": FileText, "Skill portfolio": GraduationCap, Review: ShieldCheck };
+  const student = snapshot?.role === "student";
+  const visibleReview = review?.map(item=>({...item,
+    projects:item.projects.filter(project=>(reviewStatus==="all" || reviewStatus==="unverified"&&!project.verified)&&teachingMatches(reviewQuery,project.title,project.skill)),
+    requests:item.requests.filter(request=>(reviewStatus==="all" || reviewStatus==="pending"&&request.status==="pending")&&teachingMatches(reviewQuery,request.message,mentors.find(m=>m.id===request.mentorId)?.name??"")),
+  })).filter(item=>item.projects.length||item.requests.length);
   return <div className="space-y-5">
-    <nav aria-label="Career tools" className="jarvis-section-nav">{[...sections, ...(review ? ["Review" as const] : [])].map((tab) =>
-      <button key={tab} aria-pressed={section === tab} type="button" disabled={pending} onClick={() => { setSection(tab); if (tab === "Opportunities") setSelected(""); }}>{tab}</button>
-    )}</nav>
+    {student && <div className="jarvis-portal-metrics">
+      {([["Sample opportunities",postings.length],["Applications",Object.keys(profile.applications).length],["Projects",profile.projects.length],["Verified samples",profile.projects.filter(p=>p.verified).length]] as const).map(([label,count])=><div key={label} className="jarvis-console-metric"><span>{t(label)}</span><strong>{count}</strong></div>)}
+    </div>}
+    <nav aria-label={t("Career tools")} className="jarvis-portal-nav">{tabs.map(tab=>{
+      const Icon = icons[tab];
+      return <button key={tab} aria-pressed={active===tab} type="button" disabled={pending} onClick={()=>{setSection(tab);setVisited(value=>value.includes(tab)?value:[...value,tab]);if(tab==="Opportunities")setSelected("");}}><Icon size={17} aria-hidden="true"/>{t(tab)}</button>;
+    })}</nav>
     {notice && <p role={saveFailed ? "alert" : "status"} className="rounded-lg bg-slate-100 p-3">{t(notice)} {notice.startsWith("Sign in") && <Link href="/account" className="underline"><UiText value="Open account"/></Link>}</p>}
     {loadFailed && <div className="jarvis-panel space-y-2"><p role="alert">{t("Could not load your Career workspace. Please retry.")}</p>
       <button type="button" className={secondary} onClick={() => { setLoading(true); setLoadFailed(false); setLoadAttempt(value => value + 1); }}>{t("Retry")}</button></div>}
     {loading && <p role="status">{t("Loading…")}</p>}
     {!loading && !loadFailed && !snapshot && !notice && <p className="text-sm text-[var(--muted)]">Browse sample opportunities, or <Link href="/account" className="underline">sign in</Link> to save your work.</p>}
-    {section === "Opportunities" && (job ? <Job key={job.id} job={job} profile={profile} save={save} pending={actionsBlocked} /> :
-      <Opportunities profile={profile} save={save} pending={actionsBlocked} />)}
-    {section === "Applications" && !loading && !loadFailed && <Board profile={profile} save={save} pending={pending} />}
-    {section === "CV builder" && !loading && !loadFailed && <CvBuilder initial={profile.cv} uploaded={profile.uploadedCv} save={save} pending={pending} />}
-    {section === "Skill portfolio" && !loading && !loadFailed && <Portfolio profile={profile} completed={completed} save={save} pending={pending} demo={!snapshot} />}
-    {section === "Review" && review && <section className="space-y-3"><h2 className="text-xl font-semibold">Review work samples and mentoring requests</h2>
-      {!review.length && <p>Nothing to review.</p>}
-      {review.map(({ userId, projects, requests }) => <div className={`${panel} space-y-3`} key={userId}>
+    <div hidden={active!=="Opportunities"} className="jarvis-professional-tab">{job ? <Job key={job.id} job={job} profile={profile} save={save} pending={actionsBlocked || !!review}/> :
+      <Opportunities profile={profile} save={save} pending={actionsBlocked || !!review}/>}</div>
+    {!review&&!loading&&!loadFailed&&visited.includes("Applications")&&<div hidden={active!=="Applications"} className="jarvis-professional-tab"><Board profile={profile} save={save} pending={pending}/></div>}
+    {!review&&!loading&&!loadFailed&&visited.includes("CV builder")&&<div hidden={active!=="CV builder"} className="jarvis-professional-tab"><CvBuilder initial={profile.cv} uploaded={profile.uploadedCv} save={save} pending={pending}/></div>}
+    {!review&&!loading&&!loadFailed&&visited.includes("Skill portfolio")&&<div hidden={active!=="Skill portfolio"} className="jarvis-professional-tab"><Portfolio profile={profile} completed={completed} save={save} pending={pending} demo={!snapshot}/></div>}
+    {active === "Review" && review && <section className="space-y-3"><div className="jarvis-portal-heading"><div><h2><UiText value="Review work samples and mentoring requests"/></h2><p><UiText value="Review only the samples and requests assigned to your role."/></p></div></div>
+      <div className="jarvis-portal-metrics">
+        <div className="jarvis-console-metric"><span>{t("Review records")}</span><strong>{review.length}</strong></div>
+        <div className="jarvis-console-metric"><span>{t("Unverified samples")}</span><strong>{review.reduce((sum,item)=>sum+item.projects.filter(p=>!p.verified).length,0)}</strong></div>
+        <div className="jarvis-console-metric"><span>{t("Pending requests")}</span><strong>{review.reduce((sum,item)=>sum+item.requests.filter(r=>r.status==="pending").length,0)}</strong></div>
+      </div>
+      <div className={panel}><div className="jarvis-portal-filters"><label>{t("Search review items")}<input type="search" value={reviewQuery} onChange={e=>setReviewQuery(e.target.value)}/></label><label>{t("Status")}<select value={reviewStatus} onChange={e=>setReviewStatus(e.target.value)}><option value="all">{t("All")}</option><option value="unverified">{t("Unverified samples")}</option><option value="pending">{t("Pending requests")}</option></select></label><button className={secondary} onClick={()=>{setReviewQuery("");setReviewStatus("all");}}>{t("Clear filters")}</button></div></div>
+      {!visibleReview?.length && <p className="jarvis-portal-empty"><UiText value="Nothing to review."/></p>}
+      {visibleReview?.map(({ userId, projects, requests }) => <div className={`${panel} space-y-3`} key={userId}>
         {projects.map((project) => <article key={project.id} className="space-y-2 border-b pb-3"><h3 className="font-semibold">{project.title} - {project.skill}</h3>
-          <WorkSample project={project} /><button className={primary} disabled={pending} onClick={() => void save({ action: "verify", userId, id: project.id })}>Verify sample</button>
+          <WorkSample project={project} /><button className={primary} disabled={pending || project.verified || !(project.link || project.file)} onClick={() => void save({ action: "verify", userId, id: project.id })}><UiText value={project.verified ? "Verified" : "Verify sample"}/></button>
         </article>)}
         {requests.map((item) => <article key={item.id} className="space-y-2"><h3 className="font-semibold">{mentors.find(({ id }) => id === item.mentorId)?.name} - {item.status}</h3><p className="whitespace-pre-wrap break-words">{item.message}</p>
           {item.status === "pending" && <div className="flex gap-2">{(["accepted", "declined"] as const).map((status) => <button key={status} className={secondary} disabled={pending} onClick={() => void save({ action: "respond", userId, id: item.id, status })}><UiText value={status === "accepted" ? "Accept" : "Decline"}/></button>)}</div>}
