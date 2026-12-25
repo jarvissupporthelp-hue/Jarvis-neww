@@ -1,6 +1,7 @@
 "use client";
 import { displayLabel } from "@/lib/display-label";
-import {UiText} from "@/app/components/interface-language";
+import { matchesSavedPlan, orderedSavedPlans, studyPlanCounts } from "@/lib/study-plan-directory";
+import {UiText, useInterfaceCopy} from "@/app/components/interface-language";
 
 
 import Link from "next/link";
@@ -18,8 +19,8 @@ const bounded = (signal?: AbortSignal) => signal
   ? AbortSignal.any([signal, AbortSignal.timeout(15000)]) : AbortSignal.timeout(15000);
 
 const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const field = "w-full rounded border border-[#789181] bg-white p-2";
-const card = "space-y-3 rounded-xl border border-[#afbeb3] bg-white p-4 sm:p-5";
+const field = "jarvis-professional-field mt-1 block w-full";
+const card = "jarvis-console-section space-y-3";
 const button = "min-h-11 rounded jarvis-primary-button px-4 py-2 text-white disabled:opacity-50";
 
 function minutesAt(time: string) {
@@ -28,14 +29,15 @@ function minutesAt(time: string) {
 }
 
 function PlanDetails({ plan }: { plan: Pick<Draft, "course" | "examDate" | "target" | "minutes" | "start" | "end" | "studyDays" | "topics"> }) {
+  const t = useInterfaceCopy();
   return (
     <div className="space-y-2">
-      <p><strong>{plan.course}</strong> {"- Exam"} {plan.examDate}</p>
-      <p className="break-words"><strong>Goal:</strong> {plan.target}</p>
-      <p>{plan.minutes} {"min per session -"} {plan.start.slice(0, 5)}–{plan.end.slice(0, 5)} {"Yerevan time"}</p>
-      <p><strong>Study days:</strong> {plan.studyDays.map((day) => days[day - 1]).join(", ")}</p>
+      <p><strong>{plan.course}</strong> - <UiText value="Exam date"/>: {plan.examDate}</p>
+      <p className="break-words"><strong><UiText value="Goal"/>:</strong> {plan.target}</p>
+      <p>{plan.minutes} <UiText value="min per session"/> - {plan.start.slice(0, 5)}–{plan.end.slice(0, 5)} <UiText value="Yerevan time"/></p>
+      <p><strong><UiText value="Study days"/>:</strong> {plan.studyDays.map((day) => t(days[day - 1])).join(", ")}</p>
       <ol className="list-decimal space-y-1 pl-5">{plan.topics.map((topic, index) => (
-        <li key={index} className="break-words">{topic.name} {"- Confidence"} {topic.confidence}/5</li>
+        <li key={index} className="break-words">{topic.name} - <UiText value="Confidence"/> {topic.confidence}/5</li>
       ))}</ol>
     </div>
   );
@@ -52,6 +54,9 @@ async function readPlans(signal?: AbortSignal) {
 }
 
 export function StudyPlanWorkspace() {
+  const t = useInterfaceCopy();
+  const [planQuery, setPlanQuery] = useState("");
+  const [planFilter, setPlanFilter] = useState("all");
   const [courses, setCourses] = useState<Course[] | null>(null);
   const [plans, setPlans] = useState<SavedPlan[]>([]);
   const [topics, setTopics] = useState<Topic[]>([{ name: "", confidence: 3 }]);
@@ -273,86 +278,105 @@ export function StudyPlanWorkspace() {
     </div>
   ) : <p role="status"><UiText value={"Loading your study plans…"}/></p>;
 
+  const counts = studyPlanCounts(plans,today);
+  const matches = (plan: SavedPlan) => matchesSavedPlan(plan,planQuery,planFilter,today);
+  const sortedPlans = orderedSavedPlans(plans,today);
   return (
     <div className="space-y-4">
+      <div className="jarvis-portal-metrics">
+        {([["Saved study plans",counts.plans],["Upcoming plans",counts.upcoming],["Study sessions",counts.sessions],["Sessions completed",counts.completed]] as const).map(([label,count])=><div className="jarvis-console-metric" key={label}><span>{t(label)}</span><strong>{count}</strong></div>)}
+      </div>
+      {summaryStale&&<p className="jarvis-status-warning rounded-lg p-3 text-sm"><UiText value="Showing the last loaded plans. Refresh before making changes."/></p>}
+      <div className="jarvis-study-layout">
+      <div className="space-y-3 min-w-0">
       {!courses.length && <p className={card}>You need an enrolled course before creating a plan.</p>}
       {courses.length > 0 && (
-        <form key={revision} hidden={!showForm} className={card} onSubmit={preview}>
-          <h2 id="study-plan-form-heading" tabIndex={-1} className="text-xl font-semibold"><UiText value={revisionSource ? "Revised study plan draft" : "New study plan"}/></h2>
+        <form key={revision} hidden={!showForm} className={`${card} jarvis-professional-tab`} onSubmit={preview}>
+          <div className="jarvis-portal-heading"><div><h2 id="study-plan-form-heading" tabIndex={-1}><UiText value={revisionSource ? "Revised study plan draft" : "New study plan"}/></h2><p><UiText value="Set a goal, choose your availability, then preview before saving."/></p></div></div>
           {quizFeedback && <p className="text-sm">Quiz feedback prefilled the topics that need practice. Review their confidence ratings before saving.</p>}
           {revisionSource && <p className="text-sm">This draft is a copy. Your existing sessions and progress stay with the original plan.</p>}
           {topics.length > 10 && <p role="status">Remove topics until ten or fewer remain.</p>}
+          <div className="jarvis-study-fields">
           <label className="block"><UiText value="Course"/>
             <select name="course" defaultValue={quizFeedback?.offeringId ?? (prefill && courses.length === 1 ? courses[0].id : "")} required className={field}>
-              <option value="" disabled>Choose an enrolled course</option>
+              <option value="" disabled>{t("Choose course")}</option>
               {courses.map((course) => <option key={course.id} value={course.id}>{course.name} - {displayLabel(course.semester)}</option>)}
             </select>
           </label>
           <label className="block"><UiText value="Exam date"/><input className={field} name="examDate" type="date" min={today} defaultValue={revisionSource?.exam_date ?? prefill?.examDate} required /></label>
           <label className="block"><UiText value={"Target outcome"}/><input className={field} name="target" maxLength={240} defaultValue={revisionSource?.target_outcome} required /></label>
-          <label className="block">Session duration in minutes<input className={field} name="minutes" type="number" min={15} max={180} defaultValue={revisionSource?.session_minutes ?? prefill?.minutes ?? 45} required /></label>
-          <fieldset className="grid gap-2 sm:grid-cols-2">
-            <legend className="font-semibold">Daily study window (Yerevan time)</legend>
-            <label className="block">Available from<input className={field} name="start" type="time" defaultValue={revisionSource?.study_start.slice(0, 5) ?? "17:00"} required /></label>
-            <label className="block">Available until<input className={field} name="end" type="time" defaultValue={revisionSource?.study_end.slice(0, 5) ?? "20:00"} required /></label>
+          <label className="block"><UiText value="Session duration in minutes"/><input className={field} name="minutes" type="number" min={15} max={180} defaultValue={revisionSource?.session_minutes ?? prefill?.minutes ?? 45} required /></label>
+          </div>
+          <fieldset className="jarvis-study-fields jarvis-study-step">
+            <legend className="font-semibold"><UiText value="Daily study window (Yerevan time)"/></legend>
+            <label className="block"><UiText value="Available from"/><input className={field} name="start" type="time" defaultValue={revisionSource?.study_start.slice(0, 5) ?? "17:00"} required /></label>
+            <label className="block"><UiText value="Available until"/><input className={field} name="end" type="time" defaultValue={revisionSource?.study_end.slice(0, 5) ?? "20:00"} required /></label>
           </fieldset>
-          <fieldset className="flex flex-wrap gap-3">
-            <legend className="font-semibold">Available days</legend>
+          <fieldset className="jarvis-study-step flex flex-wrap gap-2">
+            <legend className="font-semibold"><UiText value="Available days"/></legend>
             {days.map((day, index) => (
-              <label key={day} className="flex gap-1"><input name="studyDays" type="checkbox" value={index + 1} defaultChecked={revisionSource?.study_days.includes(index + 1) ?? true} />{day}</label>
+              <label key={day} className="jarvis-study-day"><input name="studyDays" type="checkbox" value={index + 1} defaultChecked={revisionSource?.study_days.includes(index + 1) ?? true} />{t(day)}</label>
             ))}
           </fieldset>
-          <fieldset className="space-y-2">
-            <legend className="font-semibold">Topics and current confidence</legend>
+          <fieldset className="jarvis-study-step space-y-2">
+            <legend className="font-semibold"><UiText value="Topics and current confidence"/></legend>
             {topics.map((topic, index) => (
-              <div key={index} className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_12rem_auto]">
+              <div key={index} className="jarvis-study-topic">
                 <label><UiText value="Topic"/> {index + 1}<input className={field} maxLength={120} required value={topic.name}
                   onChange={(event) => setTopics((items) => items.map((item, i) => i === index ? { ...item, name: event.target.value } : item))} /></label>
-                <label>Confidence
+                <label><UiText value="Confidence"/>
                   <select className={field} value={topic.confidence}
                     onChange={(event) => setTopics((items) => items.map((item, i) => i === index ? { ...item, confidence: Number(event.target.value) } : item))}>
-                    <option value={1}>1 - Very low</option><option value={2}>2 - Low</option><option value={3}>3 - Medium</option>
-                    <option value={4}>4 - High</option><option value={5}>5 - Very high</option>
+                    <option value={1}>1 - {t("Very low")}</option><option value={2}>2 - {t("Low")}</option><option value={3}>3 - {t("Medium")}</option>
+                    <option value={4}>4 - {t("High")}</option><option value={5}>5 - {t("Very high")}</option>
                   </select>
                 </label>
-                {topics.length > 1 && <button type="button" className="self-end underline" onClick={() => setTopics((items) => items.filter((_, i) => i !== index))}>{"Remove topic"} {index + 1}</button>}
+                {topics.length > 1 && <button type="button" className="self-end ui-action-secondary" onClick={() => setTopics((items) => items.filter((_, i) => i !== index))}><UiText value="Remove topic"/> {index + 1}</button>}
               </div>
             ))}
-            <button type="button" className="underline" disabled={topics.length >= 10} onClick={() => setTopics((items) => [...items, { name: "", confidence: 3 }])}>Add another topic</button>
+            <button type="button" className="underline" disabled={topics.length >= 10} onClick={() => setTopics((items) => [...items, { name: "", confidence: 3 }])}><UiText value="Add another topic"/></button>
           </fieldset>
           <button className={button} disabled={busy || summaryStale}><UiText value={"Preview study plan"}/></button>
         </form>
       )}
       {!showForm && draft && (
         <section className={card} aria-label="Draft preview">
-          <h2 id="study-plan-preview-heading" tabIndex={-1} className="text-xl font-semibold">Review your study plan</h2>
+          <div className="jarvis-portal-heading"><div><h2 id="study-plan-preview-heading" tabIndex={-1}><UiText value="Review your study plan"/></h2></div></div>
           <PlanDetails plan={draft} />
           <div className="flex flex-wrap gap-3">
             <button type="button" className={button} disabled={busy || retryBlocked || summaryStale} onClick={() => void save()}><UiText value={busy ? "Saving…" : "Save draft"}/></button>
-            <button type="button" className="underline" disabled={busy || uncertainDraft} onClick={() => { setShowForm(true); setError(""); requestAnimationFrame(() => document.getElementById("study-plan-form-heading")?.focus()); }}>Edit inputs</button>
+            <button type="button" className="underline" disabled={busy || uncertainDraft} onClick={() => { setShowForm(true); setError(""); requestAnimationFrame(() => document.getElementById("study-plan-form-heading")?.focus()); }}><UiText value="Edit inputs"/></button>
           </div>
         </section>
       )}
       {error && <p role="alert"><UiText value={error}/></p>}
       {message && <p role="status"><UiText value={message}/></p>}
+      </div>
       <section id="saved-plans" className={card}>
-        <h2 className="text-xl font-semibold"><UiText value={"Saved study plans"}/></h2>
+        <div className="jarvis-portal-heading"><div><h2><UiText value="Saved study plans"/></h2><p><UiText value="Open a plan to view details, generate or manage sessions."/></p></div></div>
+        <div className="jarvis-portal-filters">
+          <label><UiText value="Search study plans"/><input type="search" value={planQuery} onChange={e=>setPlanQuery(e.target.value)}/></label>
+          <label><UiText value="Status"/><select value={planFilter} onChange={e=>setPlanFilter(e.target.value)}><option value="all">{t("All")}</option><option value="upcoming">{t("Upcoming")}</option><option value="past">{t("Past")}</option><option value="draft">{t("No sessions yet")}</option></select></label>
+          {(planQuery||planFilter!=="all")&&<button type="button" className="ui-action-secondary" onClick={()=>{setPlanQuery("");setPlanFilter("all");}}><UiText value="Clear filters"/></button>}
+        </div>
+        <p role="status" className="jarvis-portal-count">{plans.filter(matches).length} / {plans.length} <UiText value="Saved study plans"/></p>
         {(summaryStale || uncertainDraft) && <button type="button" className={button} disabled={busy}
           onClick={() => void refreshDraft()}><UiText value={busy ? "Refreshing saved plans…" : "Refresh saved plans"}/></button>}
         {plans.length === 0 && !summaryStale && <p><UiText value="No study plans saved yet."/></p>}
-        {plans.map((plan) => (
-          <details key={plan.id} className="rounded jarvis-muted-panel p-3">
-            <summary className="cursor-pointer break-words py-2 font-semibold">{plan.course_name} - {plan.exam_date}</summary>
+        {plans.length>0&&!plans.some(matches)&&<p className="jarvis-portal-empty"><UiText value="No study plans match your filters."/></p>}
+        {sortedPlans.map((plan) => (
+          <details key={plan.id} hidden={!matches(plan)} className="jarvis-professional-tab jarvis-study-plan">
+            <summary className="cursor-pointer break-words py-2">
+              <span className="font-semibold">{plan.course_name}</span>
+              <span className="block text-xs text-[var(--muted)] mt-1"><UiText value="Exam date"/>: <time dateTime={plan.exam_date}>{plan.exam_date}</time> - {t(plan.exam_date>=today?"Upcoming":"Past")}</span>
+              <span className="block text-xs text-[var(--muted)] mt-1">{plan.study_sessions.length? <>{plan.study_sessions.filter(session=>session.completed_at).length}/{plan.study_sessions.length} <UiText value="Sessions completed"/></>:<UiText value="No sessions yet"/>}</span>
+              {plan.study_sessions.length>0&&<progress className="jarvis-study-progress" aria-label={t("Sessions completed")} max={plan.study_sessions.length} value={plan.study_sessions.filter(session=>session.completed_at).length}/>}
+            </summary>
             <div className="mt-2"><PlanDetails plan={{
               course: plan.course_name, examDate: plan.exam_date, target: plan.target_outcome,
               minutes: plan.session_minutes, start: plan.study_start, end: plan.study_end,
               studyDays: plan.study_days, topics: [...plan.study_plan_topics].sort((a, b) => a.position - b.position),
             }} /></div>
-            {plan.study_sessions.length > 0 && (
-              <p className="mt-2 font-semibold">
-                {plan.study_sessions.filter((session) => session.completed_at).length} {"of"} {plan.study_sessions.length} {"sessions completed"}
-              </p>
-            )}
             {quizFeedback?.offeringId === plan.offering_id && plan.exam_date >= today && (
               <button type="button" className="mt-2 font-semibold underline" disabled={busy || uncertainDraft || summaryStale}
                 onClick={() => reviseFromQuiz(plan)}>Revise a copy using quiz feedback</button>
@@ -363,6 +387,7 @@ export function StudyPlanWorkspace() {
           </details>
         ))}
       </section>
+      </div>
     </div>
   );
 }

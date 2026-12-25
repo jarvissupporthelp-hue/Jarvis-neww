@@ -161,12 +161,12 @@ function ExamPlan({ exams, slots }: { exams: Exam[]; slots: Slot[] }) {
   });
   const dates = [...new Set(plan?.blocks.map((block) => day.format(block.start)) ?? [])];
   return <div className="space-y-4">
-    <p><UiText value="Choose exams and set topic confidence and weight. Times use Asia/Yerevan and free slots from Academics."/></p>
+    <p className="jarvis-status-warning rounded-lg p-3 text-sm"><UiText value="This planner uses sample exams and availability, not your personal calendar."/></p><Link href="/study-plans" className="ui-action-secondary"><UiText value="Create your own study plan"/></Link><p><UiText value="Choose exams and set topic confidence and weight. Times use Asia/Yerevan and free slots from Academics."/></p>
     {exams.length ? exams.map((exam) => <label className="block" key={exam.id}>
       <input type="checkbox" checked={selected.includes(exam.id)} onChange={(event) => {
         setSelected(event.target.checked ? [...selected, exam.id] : selected.filter((id) => id !== exam.id)); setPlan(null);
       }} /> {exam.title} - {time.format(exam.start)}
-    </label>) : <p><UiText value="No upcoming exams in Academics."/></p>}
+    </label>) : <p><UiText value="No upcoming sample exams."/></p>}
     {inputs.map((exam) => <fieldset className="space-y-3 rounded border p-3" key={exam.id}><legend className="font-semibold">{exam.title}</legend>
       {exam.topics.map((topic) => <div className="flex flex-wrap items-center gap-3" key={topic.title}>
         <span className="font-medium">{topic.title}</span>
@@ -197,8 +197,8 @@ function DailyStudy({ lessons, date }: { lessons: TimetableLesson[]; date: strin
   const [day, setDay] = useState(date);
   const scheduled = [...new Set(lessons.filter((lesson) => lesson.start.startsWith(day) && lesson.status !== "Cancelled").map(({ course }) => course))];
   const available = learningCourses.filter(({ code }) => scheduled.includes(code));
-  return <section className="space-y-3 rounded-xl border bg-white p-5">
-    <h2 className="text-xl font-semibold"><UiText value="Study from your timetable"/></h2>
+  return <section className="jarvis-console-section space-y-3">
+    <div className="jarvis-portal-heading"><div><h2><UiText value="Practice from a sample timetable"/></h2><p><UiText value="This example is not your personal timetable. Open your dashboard for your actual classes."/></p></div><Link href="/account/calendar" className="ui-action-secondary"><UiText value="Open calendar"/></Link></div>
     <label><UiText value="Class date"/> <input className={field} type="date" value={day} onChange={(event) => setDay(event.target.value)} /></label>
     {available.length ? <ul className="space-y-2">{available.map(({ code, title }) => (
       <li key={code} className="flex flex-wrap items-center gap-3">
@@ -226,18 +226,17 @@ export function Learning({ page, exams, slots, lessons, date, initialCourse }: {
     "code-trace": <CodeTrace />,
     "exam-plan": <ExamPlan exams={exams} slots={slots} />,
   }[page];
-  return <main className="mx-auto max-w-6xl space-y-6 px-4 py-8 sm:px-8">
-    <header><Link href="/" className="text-sm font-semibold underline"><UiText value="JARVIS home"/></Link>
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-        <h1 id="learning-title" className="text-4xl font-semibold"><UiText value="Learning tools"/></h1>
-        <Link href="/quizzes" className="ui-action-secondary"><UiText value="Practice quizzes"/></Link>
-      </div>
+  return <main className="jarvis-professional-workspace mx-auto space-y-5 px-4 py-6 sm:px-6">
+    <header className="jarvis-console-header"><div><p className="jarvis-console-breadcrumb"><Link href="/account"><UiText value="Back to dashboard"/></Link><span aria-hidden="true">/</span><UiText value="Learning tools"/></p>
+      <h1 id="learning-title"><UiText value="Learning tools"/></h1>
+      <p><UiText value="Practice course topics, organize materials and prepare for exams."/></p></div>
+      <div className="jarvis-console-header-actions"><Link href="/study-plans" className="ui-action-secondary"><UiText value="Study Plans"/></Link><Link href="/quizzes" className="ui-action-secondary"><UiText value="Practice quizzes"/></Link></div>
     </header>
-    <nav aria-labelledby="learning-title" className="jarvis-section-nav">
+    <nav aria-labelledby="learning-title" className="jarvis-portal-nav">
       <Link href="/learning" aria-current={page === "overview" ? "page" : undefined}><UiText value="Overview"/></Link>
       {pages.map(([key, label]) => <Link key={key} href={`/learning/${key}`} aria-current={page === key ? "page" : undefined}><UiText value={label}/></Link>)}
     </nav>
-    {title ? <section className="space-y-4 rounded-xl border border-[#c5d0c6] bg-white p-5">
+    {title ? <section className="jarvis-console-section space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="flex items-center gap-2 text-2xl font-semibold"><UiText value={title}/></h2>
         {page !== "exam-plan" && page !== "code-trace" && <CoursePicker course={course.code} onChange={setCode} />}
       </div>

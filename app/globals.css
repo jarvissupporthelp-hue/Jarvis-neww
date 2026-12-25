@@ -1487,3 +1487,35 @@ html[data-theme="light"] {
 @container jarvis-campus (min-width:560px) { .jarvis-campus-form-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @container jarvis-campus (min-width:850px) { .jarvis-campus-staff-grid { grid-template-columns:minmax(250px,.8fr) minmax(0,1.25fr); } .jarvis-campus-meeting-grid.has-request { grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); } }
 @container jarvis-campus (max-width:420px) { .jarvis-campus-panel { padding:12px; } .jarvis-campus-page .jarvis-portal-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); } .jarvis-campus-page .jarvis-console-metric { padding:12px; } }
+
+/* Career and study workspaces share the directory and console design system. */
+.jarvis-main-area > main.jarvis-professional-workspace { width:100%; max-width:1400px; }
+.jarvis-professional-workspace { width:100%; max-width:1400px; min-width:0; overflow-wrap:anywhere; container:jarvis-professional / inline-size; }
+.jarvis-professional-workspace .jarvis-console-header > div { min-width:0; }
+.jarvis-professional-workspace .jarvis-console-breadcrumb a:hover { color:var(--text); text-decoration:underline; }
+.jarvis-professional-tab[hidden] { display:none!important; }
+.jarvis-professional-field { width:100%; min-width:0; min-height:44px; color:var(--text); background:var(--input); border:1px solid var(--stroke); border-radius:9px; padding:8px 10px; }
+.jarvis-professional-workspace textarea { max-width:100%; }
+.jarvis-professional-metric[aria-pressed=true] { border-color:var(--violet); background:var(--highlight); }
+.jarvis-professional-board { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr)); gap:10px; align-items:start; }
+.jarvis-study-layout { display:grid; grid-template-columns:minmax(0,1fr); gap:16px; align-items:start; }
+.jarvis-study-layout #saved-plans { scroll-margin-top:110px; }
+.jarvis-study-fields { display:grid; grid-template-columns:minmax(0,1fr); gap:12px; min-width:0; }
+.jarvis-study-fields label,.jarvis-study-topic label { display:block; min-width:0; font-size:13px; font-weight:650; }
+.jarvis-study-step { padding-top:12px; min-width:0; border-top:1px solid var(--stroke); }
+.jarvis-study-step legend { padding:0 8px 0 0; font-size:14px; }
+.jarvis-study-day { padding:8px 10px; min-height:44px; display:flex; align-items:center; gap:6px; border:1px solid var(--stroke); border-radius:8px; font-size:13px; background:var(--panel); }
+.jarvis-study-day:has(input:checked) { background:var(--highlight); border-color:var(--violet); color:var(--text); }
+.jarvis-study-topic { display:grid; gap:8px; grid-template-columns:minmax(0,1fr); min-width:0; padding:10px; background:var(--panel); border:1px solid var(--stroke); border-radius:10px; }
+.jarvis-study-plan { border:1px solid var(--stroke); border-radius:11px; background:var(--panel); padding:13px; min-width:0; }
+.jarvis-study-plan[open] { border-color:var(--violet); }
+.jarvis-study-progress { display:block; width:100%; height:6px; margin-top:8px; appearance:none; border:0; border-radius:6px; overflow:hidden; background:var(--stroke); }
+.jarvis-study-progress::-webkit-progress-bar { background:var(--stroke); border-radius:6px; }
+.jarvis-study-progress::-webkit-progress-value { background:var(--violet); border-radius:6px; }
+.jarvis-study-progress::-moz-progress-bar { background:var(--violet); border-radius:6px; }
+@container jarvis-professional (max-width:430px) {
+  .jarvis-professional-workspace .jarvis-portal-metrics { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+  .jarvis-professional-workspace .jarvis-console-metric { padding:12px; }
+}
+@container jarvis-professional (min-width:620px) { .jarvis-study-fields { grid-template-columns:repeat(2,minmax(0,1fr)); } .jarvis-study-topic { grid-template-columns:minmax(0,1fr) minmax(0,140px); } .jarvis-study-topic button { grid-column:1/-1; justify-self:start; } }
+@container jarvis-professional (min-width:950px) { .jarvis-study-layout { grid-template-columns:minmax(0,1.12fr) minmax(0,1fr); } }
