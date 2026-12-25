@@ -1560,7 +1560,7 @@ html[data-theme="light"] {
 .jarvis-chat-mode:disabled label { cursor:not-allowed; opacity:.65; }
 .jarvis-chat-mode-description { color:var(--chat-secondary); font-size:11px; line-height:1.45; }
 .jarvis-chat-mode-description a { color:var(--violet); }
-.jarvis-chat-compose-footer { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; }
+.jarvis-chat-compose-footer { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px; }
 .jarvis-chat-action-dialog { position:fixed; inset:0; margin:auto; width:min(440px,calc(100vw - 28px)); max-height:calc(100dvh - 28px); overflow-y:auto; padding:20px; border:1px solid var(--stroke); border-radius:16px; background:var(--panel); color:var(--text); box-shadow:0 24px 60px #0005; }
 .jarvis-chat-action-dialog::backdrop { background:#080b14a8; backdrop-filter:blur(2px); }
 .jarvis-chat-action-heading { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
@@ -1589,7 +1589,6 @@ html[data-theme="light"] {
  .jarvis-chat-mode label svg { width:14px; }
  .jarvis-chat-composer { padding-inline:10px; }
  .jarvis-chat-header { padding-inline:10px; }
- .jarvis-chat-compose-footer p { font-size:10px; }
  .jarvis-chat-empty-message { padding-block:12px; }
  .jarvis-chat-action-dialog { padding:14px; }
 }
