@@ -47,3 +47,77 @@ export function isAdminPayload(value: unknown): value is Row {
     && rows(value.assignments, item => strings(item, "user_id", "offering_id"))
     && rows(value.audit, item => strings(item, "id", "actor_id", "action", "resource_id", "created_at"));
 }
+
+export type AdminOption = { id: string; name: string };
+type AdminCatalogItem = AdminOption & { code: string };
+type AdminGroup = AdminCatalogItem & { program_id: string; academic_year: number };
+type AdminSemester = AdminCatalogItem & { starts_on: string; ends_on: string };
+export type AdminUser = { id: string; display_name: string; email: string; role: string; status: string; student_group_id: string | null };
+export type AdminWorkspacePayload = {
+  actor: string;
+  users: AdminUser[];
+  groups: AdminGroup[];
+  programs: AdminOption[];
+  semesters: AdminSemester[];
+  courses: AdminCatalogItem[];
+  offerings: { id: string; label: string }[];
+  assignments: { user_id: string; offering_id: string }[];
+  audit: { id: string; actor_id: string; action: string; resource_id: string; created_at: string }[];
+};
+const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+const isId = (value: unknown): value is string => typeof value === "string" && uuid.test(value);
+const sameId = (a: unknown, b: unknown) => isId(a) && isId(b) && a.toLowerCase() === b.toLowerCase();
+const uniqueIds = (items: {id: string}[]) => items.every(item => isId(item.id)) && new Set(items.map(item => item.id.toLowerCase())).size === items.length;
+
+export function readAdminWorkspace(value: unknown, expectedActor?: string): AdminWorkspacePayload | null {
+  if (!isAdminPayload(value) || !isId(value.actor) || (expectedActor && !sameId(value.actor, expectedActor))) return null;
+  const snapshot = value as unknown as AdminWorkspacePayload;
+  if (![snapshot.users, snapshot.groups, snapshot.programs, snapshot.semesters, snapshot.courses, snapshot.offerings, snapshot.audit].every(uniqueIds) ||
+      !snapshot.users.every(u => ["admin", "student", "lecturer"].includes(u.role) && ["active", "pending", "disabled"].includes(u.status)
+        && (u.student_group_id === null || isId(u.student_group_id))) ||
+      !snapshot.groups.every(g => isId(g.program_id)) ||
+      !snapshot.assignments.every(a => isId(a.user_id) && isId(a.offering_id)) ||
+      !snapshot.audit.every(a => isId(a.actor_id) && isId(a.resource_id) && Number.isFinite(Date.parse(a.created_at)))) return null;
+  return snapshot;
+}
+
+// A successful RPC must identify precisely the requested account or record.
+// An insert receives its new UUID; all other actions already have a target.
+export function adminChangeId(value: unknown, action: string, fields: Row, before?: AdminWorkspacePayload): string | null {
+  if (!row(value) || !isId(value.id)) return null;
+  const creating = action === "offering" || ((action === "group" || action === "course") && (fields.id == null || fields.id === ""));
+  if (creating) {
+    const existing = action === "offering" ? before?.offerings : action === "group" ? before?.groups : before?.courses;
+    return existing?.some(item => sameId(item.id, value.id)) ? null : value.id;
+  }
+  return sameId(value.id, fields.id) ? value.id : null;
+}
+
+export function adminChangeVisible(snapshot: AdminWorkspacePayload, action: string, fields: Row, id: string): boolean {
+  const user = snapshot.users.find(item => sameId(item.id, id));
+  switch (action) {
+    case "user_role":
+      return !!user && user.role === fields.role && user.status === fields.expectedStatus &&
+        (fields.role === "student" ? sameId(user.student_group_id, fields.groupId) : user.student_group_id === null);
+    case "user_status": case "admin_status":
+      return !!user && user.status === fields.status && (fields.expectedRole == null || user.role === fields.expectedRole);
+    case "user_group":
+      return !!user && sameId(user.student_group_id, fields.groupId);
+    case "assign": case "unassign":
+      return !!user && snapshot.offerings.some(item => sameId(item.id, fields.offeringId)) &&
+        snapshot.assignments.some(item => sameId(item.user_id, id) && sameId(item.offering_id, fields.offeringId)) === (action === "assign");
+    case "course": case "group": {
+      const record = (action === "course" ? snapshot.courses : snapshot.groups).find(item => sameId(item.id, id));
+      if (!record || typeof fields.name !== "string" || typeof fields.code !== "string" ||
+          record.name !== fields.name.replace(/^ +| +$/g, "") || record.code !== fields.code.trim().toUpperCase()) return false;
+      return action === "course" || ("program_id" in record && "academic_year" in record && sameId(record.program_id, fields.programId) && record.academic_year === Number(fields.year));
+    }
+    case "offering": {
+      const course = snapshot.courses.find(item => sameId(item.id, fields.courseId));
+      const group = snapshot.groups.find(item => sameId(item.id, fields.groupId));
+      const semester = snapshot.semesters.find(item => sameId(item.id, fields.semesterId));
+      return !!course && !!group && !!semester && snapshot.offerings.some(item => sameId(item.id, id) && item.label === course.name + " / " + group.code + " / " + semester.code);
+    }
+    default: return false;
+  }
+}

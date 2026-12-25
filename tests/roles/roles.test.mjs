@@ -377,3 +377,14 @@ test("AI preferences and usage reject malformed success and confirm exactly the 
   assert.equal(usage.status,200);
   assert.equal((await usage.json()).remaining,48);
 });
+
+test("MFA administrator writes do not accept an acknowledgement for another record", async () => {
+  for(const action of ["course","group","user_role","admin_status","user_status","user_group","assign","unassign"]){
+    const response=await fetch(origin+"/api/admin",{method:"POST",headers:{
+      Authorization:"Bearer mock.eyJhYWwiOiJhYWwyIn0.wrong-admin-ack","Content-Type":"application/json"},
+      body:JSON.stringify({action,data:{id}})});
+    assert.equal(response.status,503,action);
+    assert.match((await response.json()).error,/before retrying/);
+    assert.equal(response.headers.get("cache-control"),"private, no-store");
+  }
+});

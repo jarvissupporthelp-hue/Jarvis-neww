@@ -3,6 +3,7 @@
 import { createServer } from "node:http";
 
 export const identities = {
+  "mock.eyJhYWwiOiJhYWwyIn0.wrong-admin-ack": { id:"10000000-0000-4000-8000-000000000003",role:"admin",active:true },
   "bad-chat-preferences-token": { id: "10000000-0000-4000-8000-000000000001", role: "student", active: true },
   "bad-arena-student-token": { id: "10000000-0000-4000-8000-000000000007", role: "student", active: true },
   "bad-resource-lecturer-token": { id: "10000000-0000-4000-8000-000000000002", role: "lecturer", active: true },
@@ -169,6 +170,7 @@ export function startMockSupabase(port, { demoPassword } = {}) {
       if (rpc === "admin_workspace" && payload.p_action === "list")
         return send(200, {users:[],groups:[],programs:[],semesters:[],courses:[],offerings:[],assignments:[],audit:[]});
       if (rpc === "timetable" && payload.p_action === "list") return send(200, []);
+      if (["admin_workspace","manage_membership"].includes(rpc) && token.endsWith("wrong-admin-ack")) return send(200,{id:"20000000-0000-4000-8000-000000000099"});
       if (["admin_workspace","manage_membership","timetable"].includes(rpc))
         return send(200, {id:"20000000-0000-4000-8000-000000000001"});
       return send(200, null);
