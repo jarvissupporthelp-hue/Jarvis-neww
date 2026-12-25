@@ -58,11 +58,19 @@ test("seeded roles authenticate, persist locale, and isolate notifications", {
       assert.equal(notices.length, 5);
       studentNotice = notices[0].id;
       const read = await fetch(origin + "/api/foundation/notifications", { method: "PATCH", headers, body: JSON.stringify({ id: studentNotice }) });
-      assert.equal(read.status, 204);
+      assert.equal(read.status, 200);
+      const confirmation = await read.json();
+      assert.equal(confirmation.id, studentNotice);
+      assert.ok(confirmation.readAt);
+      const repeated = await fetch(origin + "/api/foundation/notifications", { method: "PATCH", headers, body: JSON.stringify({ id: studentNotice }) });
+      assert.equal(repeated.status, 200);
+      assert.deepEqual(await repeated.json(), confirmation);
       const refreshed = await (await fetch(origin + "/api/foundation/notifications", { headers })).json();
       assert.ok(refreshed.find((item) => item.id === studentNotice)?.readAt);
     } else {
       assert.ok(notices.every(({ id }) => id !== studentNotice));
+      const foreign = await fetch(origin + "/api/foundation/notifications", { method: "PATCH", headers, body: JSON.stringify({ id: studentNotice }) });
+      assert.equal(foreign.status, 404);
     }
   }
 });

@@ -28,9 +28,18 @@ export function listNotifications(userId: string) {
   });
 }
 
-export function markNotificationRead(userId: string, id: string) {
-  return foundationDb().notification.updateMany({
-    where: { id, userId, deletedAt: null, readAt: null },
+export async function markNotificationRead(userId: string, id: string) {
+  const notification = foundationDb().notification;
+  const scope = { id, userId, deletedAt: null };
+  const select = { id: true, readAt: true } as const;
+  const [updated] = await notification.updateManyAndReturn({
+    where: { ...scope, readAt: null },
     data: { readAt: new Date() },
+    select,
+  });
+  // A repeated request is idempotent and preserves the original timestamp.
+  // Missing, deleted and another user's notification are indistinguishable.
+  return updated ?? await notification.findFirst({
+    where: { ...scope, readAt: { not: null } }, select,
   });
 }
