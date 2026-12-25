@@ -10,6 +10,7 @@ import { getCourseProfessorGuides } from "@/lib/professor-guides";
 import { searchChroma } from "@/lib/chroma-retrieval";
 import { assignmentDeadlines, type AssignmentDeadline } from "@/lib/course-assignments";
 import { offeringIdPattern } from "@/modules/academics/portal-types";
+import { confirmedTurn } from "@/lib/chat-conversation-payloads";
 import { MAX_STUDY_PROMPT } from "@/lib/study-chat-limits";
 
 function reply(body: object, status = 200) {
@@ -198,8 +199,9 @@ export async function POST(request: Request) {
   const saved = await supabase.from("study_turns")
     .insert({ conversation_id: conversationId, prompt, answer, ...update })
     .select("id,prompt,answer").single();
-  if (saved.error) return reply({ error: "Could not save the reply. Your draft is still here." }, 503);
+  const turn = saved.error ? null : confirmedTurn(saved.data, prompt, [], answer);
+  if (!turn) return reply({ error: "Could not confirm the saved reply. Your draft is still here." }, 503);
   const fields: Record<string, string> = { preferredColor: "preferred_color", interest: "interest", currentGoal: "current_goal", learningPreference: "learning_preferences" };
   const memoryPatch = update ? { [fields[update.profile_field]]: update.profile_value } : undefined;
-  return reply({ turn: saved.data, memoryPatch });
+  return reply({ turn, memoryPatch });
 }
