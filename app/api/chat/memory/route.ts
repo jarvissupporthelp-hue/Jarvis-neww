@@ -2,7 +2,7 @@ import { parseJsonRequest } from "@/lib/api-json";
 import { authorize } from "@/lib/authorization";
 import { createStudyClient } from "@/lib/study-context";
 
-const blank = { learning_preferences: "", current_goal: "", topics_to_practice: "", preferred_color: "", interest: "" };
+import { blankMemory, confirmsMemory, readMemory, readMemoryPatch } from "@/lib/chat-preference-payloads";
 const headers = { "Cache-Control": "private, no-store" };
 const reply = (body: object, status = 200) => Response.json(body, { status, headers });
 
@@ -20,7 +20,8 @@ export async function GET(request: Request) {
   const { data, error } = await auth.client.from("student_ai_preferences")
     .select("learning_preferences,current_goal,topics_to_practice,preferred_color,interest")
     .eq("student_id", auth.userId).maybeSingle();
-  return error ? reply({ error: "Could not load your preferences." }, 503) : reply({ memory: data ?? blank });
+  const memory = data === null ? blankMemory : readMemory(data);
+  return error || !memory ? reply({ error: "Could not load your preferences." }, 503) : reply({ memory });
 }
 
 export async function PUT(request: Request) {
@@ -28,20 +29,19 @@ export async function PUT(request: Request) {
   if ("response" in auth) return auth.response;
   const parsed = await parseJsonRequest(request, 64 * 1024);
   if (!parsed.ok) return parsed.response;
-  const input = parsed.input;
-  const values = Object.fromEntries(Object.keys(blank).filter(key => Object.hasOwn(input ?? {}, key)).map((key) => [key, input?.[key]]));
-  if (!input || typeof input !== "object" || !Object.keys(values).length || Object.values(values).some((value) => typeof value !== "string" || value.length > 1000)) {
+  const values = readMemoryPatch(parsed.input);
+  if (!values) {
     return reply({ error: "Each preference field must be under 1,000 characters." }, 400);
   }
   const { data, error } = await auth.client.from("student_ai_preferences")
     .upsert([values], { onConflict: "student_id", defaultToNull: false })
     .select("learning_preferences,current_goal,topics_to_practice,preferred_color,interest").single();
-  return error ? reply({ error: "Could not save your preferences." }, 503) : reply({ memory: data });
+  return error || !confirmsMemory(data, values) ? reply({ error: "Could not save your preferences." }, 503) : reply({ memory: readMemory(data) });
 }
 
 export async function DELETE(request: Request) {
   const auth = await access(request);
   if ("response" in auth) return auth.response;
   const { error } = await auth.client.from("student_ai_preferences").delete().eq("student_id", auth.userId);
-  return error ? reply({ error: "Could not clear your preferences." }, 503) : reply({ memory: blank });
+  return error ? reply({ error: "Could not clear your preferences." }, 503) : reply({ memory: blankMemory });
 }
